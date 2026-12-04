@@ -3,7 +3,6 @@ import { MONTHS_PT, fmt, fmtCompact, useFadeOut } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
 import { ChartControls } from './price-card.jsx'
 import { EdgebeeefChart, EdgebeeefControls } from './beef-us-tab.jsx'
-import { MultiContinuousChart } from './continuous-chart.jsx'
 
 // Aba Tupy (Capital Goods) — dados da planilha Caminhões.xlsm.
 // A Tupy vende blocos e cabeçotes para motores de caminhões pesados; o ciclo
@@ -523,49 +522,62 @@ function NetOrdersCard({ data }) {
   );
 }
 
-// ── Card Frete Spot Van (WKDTVNRT = bruto, TRUCCHAR = diesel, Linehaul = bruto − diesel)
-// Linehaul é o protagonista: é a parte do frete que remunera o frotista e
+// ── Card Frete Spot Van: foco no Linehaul (WKDTVNRT − TRUCCHAR) ─────────────
+// Linehaul = frete bruto menos o diesel: é o que remunera o frotista e
 // sinaliza aperto de capacidade (e portanto pedidos de caminhão à frente).
-// Histórico: área empilhada diesel + linehaul, cujo topo é o frete bruto.
-const FREIGHT_METRICS = [
-  { key: 'linehaul',    label: 'Linehaul',    short: 'Linehaul',  color: 'oklch(0.82 0.18 155)', desc: 'frete sem o diesel' },
-  { key: 'van_spot',    label: 'Frete bruto', short: 'Bruto',     color: 'oklch(0.92 0.01 260)', desc: 'WKDTVNRT · spot van' },
-  { key: 'diesel_mile', label: 'Diesel',      short: 'Diesel',    color: 'oklch(0.78 0.16 70)',  desc: 'TRUCCHAR · diesel por milha' },
-];
-const FM = Object.fromEntries(FREIGHT_METRICS.map(m => [m.key, m]));
+// Contínuo segue o layout do Bloomberg: painel de cima com frete bruto (eixo
+// esquerdo) e diesel (eixo direito); painel de baixo, maior, com o Linehaul.
+const FM = {
+  linehaul:    { key: 'linehaul',    label: 'Linehaul',    color: 'oklch(0.82 0.18 155)', desc: 'frete bruto − diesel' },
+  van_spot:    { key: 'van_spot',    label: 'Frete bruto', color: 'oklch(0.92 0.01 260)', desc: 'WKDTVNRT · spot van' },
+  diesel_mile: { key: 'diesel_mile', label: 'Diesel',      color: 'oklch(0.78 0.16 70)',  desc: 'TRUCCHAR · diesel por milha' },
+};
 const FREIGHT_UNIT = 'US$/milha';
 const _DOY = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 const tOf = r => r.year + (_DOY[r.month - 1] + r.day - 1) / 365.25;
 const fmt2 = v => v == null ? '—' : Number(v).toFixed(2).replace('.', ',');
 const fmtDate = r => `${String(r.day).padStart(2, '0')}/${String(r.month).padStart(2, '0')}/${String(r.year).slice(-2)}`;
 
-function FreightStackChart({ rows, height = 290 }) {
-  const W = 1000, H = height;
-  const padL = 14, padR = 64, padT = 14, padB = 30;
-  const chartW = W - padL - padR, chartH = H - padT - padB;
-  const [hover, setHover] = useState(null);
-  const pts = rows.filter(r => r.van_spot != null && r.diesel_mile != null);
-  if (pts.length < 2) return <div className="chart-wrap" style={{ height: H }}/>;
+function axisRange(vals, padFrac = 0.08, target = 4) {
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (!isFinite(lo)) { lo = 0; hi = 1; }
+  const pad = (hi - lo) * padFrac || 0.1;
+  const step = niceStep(hi - lo + 2 * pad, target);
+  const min = Math.floor((lo - pad) / step) * step, max = Math.ceil((hi + pad) / step) * step;
+  const ticks = []; for (let v = min; v <= max + step * 0.01; v += step) ticks.push(+v.toFixed(6));
+  return { min, max, ticks };
+}
 
+function FreightPanels({ rows, showAvg }) {
+  const W = 1000;
+  const padL = 50, padR = 64;
+  const topT = 10, topH = 120, gap = 22, botH = 190, axisH = 26;
+  const botT = topT + topH + gap;
+  const H = botT + botH + axisH;
+  const chartW = W - padL - padR;
+  const [hover, setHover] = useState(null);
+
+  const pts = rows.filter(r => r.linehaul != null);
+  if (pts.length < 2) return <div className="chart-wrap" style={{ height: 200 }}/>;
   const t0 = tOf(pts[0]), t1 = tOf(pts[pts.length - 1]);
   const x = t => padL + ((t - t0) / (t1 - t0 || 1)) * chartW;
-  const maxV = Math.max(...pts.map(r => r.van_spot));
-  const step = niceStep(maxV * 1.12, 5);
-  const yMax = Math.ceil((maxV * 1.12) / step) * step;
-  const y = v => padT + (1 - v / yMax) * chartH;
-  const ticks = []; for (let v = 0; v <= yMax + step * 0.01; v += step) ticks.push(+v.toFixed(6));
 
-  const line = f => pts.map((r, i) => `${i ? 'L' : 'M'}${x(tOf(r)).toFixed(1)},${y(f(r)).toFixed(1)}`).join(' ');
-  const band = (lo, hi) => {
-    const top = pts.map((r, i) => `${i ? 'L' : 'M'}${x(tOf(r)).toFixed(1)},${y(hi(r)).toFixed(1)}`).join(' ');
-    const bot = [...pts].reverse().map(r => `L${x(tOf(r)).toFixed(1)},${y(lo(r)).toFixed(1)}`).join(' ');
-    return `${top} ${bot} Z`;
-  };
+  const L = FM.linehaul, B = FM.van_spot, D = FM.diesel_mile;
+  const rB = axisRange(pts.map(r => r.van_spot), 0.06, 4);
+  const rD = axisRange(pts.map(r => r.diesel_mile), 0.06, 4);
+  const rL = axisRange(pts.map(r => r.linehaul), 0.08, 5);
+  const yB = v => topT + (1 - (v - rB.min) / (rB.max - rB.min)) * topH;
+  const yD = v => topT + (1 - (v - rD.min) / (rD.max - rD.min)) * topH;
+  const yL = v => botT + (1 - (v - rL.min) / (rL.max - rL.min)) * botH;
+  const path = (f, y) => pts.map((r, i) => `${i ? 'L' : 'M'}${x(tOf(r)).toFixed(1)},${y(f(r)).toFixed(1)}`).join(' ');
+  const lPath = path(r => r.linehaul, yL);
+  const lArea = `${lPath} L${x(t1).toFixed(1)},${botT + botH} L${x(t0).toFixed(1)},${botT + botH} Z`;
+  const avg = pts.reduce((s, r) => s + r.linehaul, 0) / pts.length;
 
-  // Eixo X: anos (ou semestres se a janela for curta)
   const span = t1 - t0;
   const xTicks = [];
-  for (let yr = Math.ceil(t0); yr <= t1; yr++) xTicks.push({ t: yr, label: String(yr) });
+  const every = span > 8 ? 2 : 1;
+  for (let yr = Math.ceil(t0); yr <= t1; yr++) if ((yr % every) === 0 || every === 1) xTicks.push({ t: yr, label: String(yr) });
   if (span < 3.5) for (let yr = Math.floor(t0); yr <= t1; yr++) if (yr + 0.5 > t0 && yr + 0.5 < t1) xTicks.push({ t: yr + 0.5, label: `jul/${String(yr).slice(-2)}` });
 
   const onMove = e => {
@@ -577,48 +589,79 @@ function FreightStackChart({ rows, height = 290 }) {
     setHover(best);
   };
   const hx = hover ? x(tOf(hover)) : 0;
-  const L = FM.linehaul, B = FM.van_spot, D = FM.diesel_mile;
+  const gid = 'tupy-linehaul-grad';
+  const label = (txt, c) => ({ fontFamily: 'var(--font-mono)', fontSize: 9, fill: c, fontWeight: 600, letterSpacing: '0.04em' });
 
   return (
     <div className="chart-wrap">
       <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+        <defs>
+          <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor={L.color} stopOpacity="0.28"/>
+            <stop offset="100%" stopColor={L.color} stopOpacity="0"/>
+          </linearGradient>
+        </defs>
+
+        {/* Painel de cima: frete bruto (eixo esq.) e diesel (eixo dir.) */}
         <g className="grid">
-          {ticks.map(t => (
-            <g key={t}>
-              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} className="grid-line"/>
-              <text x={W - padR + 6} y={y(t)} className="tick-label" textAnchor="start" dominantBaseline="middle">{fmt2(t)}</text>
+          {rB.ticks.map(t => (
+            <g key={'b' + t}>
+              <line x1={padL} x2={W - padR} y1={yB(t)} y2={yB(t)} className="grid-line"/>
+              <text x={padL - 6} y={yB(t)} className="tick-label" textAnchor="end" dominantBaseline="middle" style={{ fill: B.color, opacity: 0.75 }}>{fmt2(t)}</text>
+            </g>
+          ))}
+          {rD.ticks.map(t => (
+            <text key={'d' + t} x={W - padR + 6} y={yD(t)} className="tick-label" textAnchor="start" dominantBaseline="middle" style={{ fill: D.color, opacity: 0.85 }}>{fmt2(t)}</text>
+          ))}
+        </g>
+        <path d={path(r => r.diesel_mile, yD)} fill="none" stroke={D.color} strokeWidth="1.3" strokeLinejoin="round"/>
+        <path d={path(r => r.van_spot, yB)} fill="none" stroke={B.color} strokeWidth="1.3" strokeLinejoin="round"/>
+        <text x={padL + 4} y={topT + 10} style={label('', B.color)}>FRETE BRUTO · eixo esq.</text>
+        <text x={padL + 150} y={topT + 10} style={label('', D.color)}>DIESEL · eixo dir.</text>
+
+        {/* Painel de baixo: Linehaul */}
+        <g className="grid">
+          {rL.ticks.map(t => (
+            <g key={'l' + t}>
+              <line x1={padL} x2={W - padR} y1={yL(t)} y2={yL(t)} className="grid-line"/>
+              <text x={W - padR + 6} y={yL(t)} className="tick-label" textAnchor="start" dominantBaseline="middle">{fmt2(t)}</text>
             </g>
           ))}
         </g>
-        <path d={band(() => 0, r => r.diesel_mile)} fill={D.color} fillOpacity="0.35"/>
-        <path d={band(r => r.diesel_mile, r => r.van_spot)} fill={L.color} fillOpacity="0.28"/>
-        <path d={line(r => r.diesel_mile)} fill="none" stroke={D.color} strokeWidth="1.2" strokeLinejoin="round"/>
-        <path d={line(r => r.van_spot)} fill="none" stroke={B.color} strokeWidth="1.6" strokeLinejoin="round"/>
+        <line x1={padL} x2={W - padR} y1={botT - gap / 2} y2={botT - gap / 2} stroke="var(--border)" strokeWidth="1"/>
+        <path d={lArea} fill={`url(#${gid})`}/>
+        <path d={lPath} fill="none" stroke={L.color} strokeWidth="1.8" strokeLinejoin="round"/>
+        {showAvg && (<>
+          <line x1={padL} x2={W - padR} y1={yL(avg)} y2={yL(avg)} stroke="var(--fg)" strokeOpacity="0.45" strokeDasharray="4 4"/>
+          <text x={padL + 4} y={yL(avg) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: 'var(--fg-dim)' }}>média do período · {fmt2(avg)}</text>
+        </>)}
+        <text x={padL + 4} y={botT + 10} style={label('', L.color)}>LINEHAUL · frete bruto − diesel</text>
+
         <g className="x-ticks">
           {xTicks.map(tk => (
-            <text key={tk.t} x={x(tk.t)} y={H - padB + 16} className="tick-label" textAnchor="middle">{tk.label}</text>
+            <text key={tk.t} x={x(tk.t)} y={H - 8} className="tick-label" textAnchor="middle">{tk.label}</text>
           ))}
         </g>
-        <line x1={padL} x2={W - padR} y1={y(0)} y2={y(0)} className="axis-line"/>
+        <line x1={padL} x2={W - padR} y1={botT + botH} y2={botT + botH} className="axis-line"/>
+
         {hover && (
           <g>
-            <line x1={hx} x2={hx} y1={padT} y2={y(0)} stroke="var(--fg)" strokeOpacity="0.25"/>
-            {/* colchete do linehaul: distância entre diesel e bruto */}
-            <line x1={hx} x2={hx} y1={y(hover.van_spot)} y2={y(hover.diesel_mile)} stroke={L.color} strokeWidth="3" strokeLinecap="round"/>
-            <circle cx={hx} cy={y(hover.van_spot)} r="3.5" fill="var(--bg)" stroke={B.color} strokeWidth="1.8"/>
-            <circle cx={hx} cy={y(hover.diesel_mile)} r="3.5" fill="var(--bg)" stroke={D.color} strokeWidth="1.8"/>
+            <line x1={hx} x2={hx} y1={topT} y2={botT + botH} stroke="var(--fg)" strokeOpacity="0.25"/>
+            <circle cx={hx} cy={yB(hover.van_spot)} r="3" fill="var(--bg)" stroke={B.color} strokeWidth="1.6"/>
+            <circle cx={hx} cy={yD(hover.diesel_mile)} r="3" fill="var(--bg)" stroke={D.color} strokeWidth="1.6"/>
+            <circle cx={hx} cy={yL(hover.linehaul)} r="4" fill="var(--bg)" stroke={L.color} strokeWidth="2"/>
           </g>
         )}
       </svg>
       {hover && (
         <div className="hover-card" style={{
-          left: `${(hx / W * 100).toFixed(1)}%`, top: 24,
+          left: `${(hx / W * 100).toFixed(1)}%`, top: Math.round(H * 0.42),
           transform: hx > W * 0.7 ? 'translateX(calc(-100% - 16px))' : 'translateX(16px)',
         }}>
           <div className="hover-month" style={{ color: 'var(--fg)' }}>Semana de {fmtDate(hover)}</div>
           <div className="hover-rows">
-            {[B, L, D].map(m => (
+            {[L, B, D].map(m => (
               <div key={m.key} className="hover-row">
                 <span className="hover-year" style={{ color: m.color }}>{m.label}</span>
                 <span className="hover-val">{fmt2(hover[m.key])}<span className="hover-unit"> {FREIGHT_UNIT}</span></span>
@@ -636,19 +679,14 @@ function FreightStackChart({ rows, height = 290 }) {
 }
 
 function FreightCard({ data }) {
-  const rows = useMemo(() => (data.tupy_freight_weekly || []).filter(r => r.van_spot != null), [data]);
+  const rows = useMemo(() => (data.tupy_freight_weekly || []).filter(r => r.linehaul != null), [data]);
   const [view, setView] = useState('sazonal');
-  const [metric, setMetric] = useState('linehaul');
-  // Sazonal
+  // Sazonal (Linehaul)
   const byYear = useMemo(() => {
     const out = {};
-    for (const r of rows) {
-      const v = r[metric];
-      if (v == null) continue;
-      (out[r.year] = out[r.year] || []).push({ doy: _DOY[r.month - 1] + r.day, value: v });
-    }
+    for (const r of rows) (out[r.year] = out[r.year] || []).push({ doy: _DOY[r.month - 1] + r.day, value: r.linehaul });
     return out;
-  }, [rows, metric]);
+  }, [rows]);
   const allYears = useMemo(() => Object.keys(byYear).map(Number).sort((a, b) => a - b), [byYear]);
   const [selectedYears, setSelectedYears] = useState(() => allYears.slice(-5));
   const [chartStyle, setChartStyle] = useState('line');
@@ -658,11 +696,10 @@ function FreightCard({ data }) {
   React.useEffect(() => {
     if (allYears.length && !selectedYears.some(y => allYears.includes(y))) setSelectedYears(allYears.slice(-5));
   }, [allYears.join(',')]);
-  React.useEffect(() => { setPinnedYear(null); }, [selectedYears.join(','), metric]);
-  // Histórico
-  const [range, setRange] = useState('5');
-  const [histMode, setHistMode] = useState('lines');
-  const [pinnedSeries, setPinnedSeries] = useState(null);
+  React.useEffect(() => { setPinnedYear(null); }, [selectedYears.join(',')]);
+  // Contínuo
+  const [range, setRange] = useState('all');
+  const [showAvg, setShowAvg] = useState(true);
   const histRows = useMemo(() => {
     if (!rows.length || range === 'all') return rows;
     const cut = tOf(rows[rows.length - 1]) - parseInt(range);
@@ -674,7 +711,7 @@ function FreightCard({ data }) {
       <section className="card card-full" data-card-id="card-tupy-freight">
         <div className="card-head"><div>
           <div className="card-eyebrow">DAT · Frete spot van · EUA</div>
-          <h3 className="card-title">Frete Spot</h3>
+          <h3 className="card-title">Linehaul</h3>
           <div style={{ fontSize: 13, color: 'var(--fg-dim)', marginTop: 8 }}>Sem dados. Atualize a planilha Caminhões.xlsm (aba BBG_Dados).</div>
         </div></div>
       </section>
@@ -682,7 +719,6 @@ function FreightCard({ data }) {
   }
 
   const last = rows[rows.length - 1];
-  // YoY: semana mais próxima de 1 ano antes
   const tl = tOf(last);
   let ago = null, bd = Infinity;
   for (const r of rows) { const d = Math.abs(tOf(r) - (tl - 1)); if (d < bd) { bd = d; ago = r; } }
@@ -694,35 +730,31 @@ function FreightCard({ data }) {
   const deltaCls = v => `card-delta ${v == null ? '' : v >= 0 ? 'is-up' : 'is-down'}`;
   const share = last.diesel_mile != null ? Math.round(last.diesel_mile / last.van_spot * 100) : null;
 
-  const seg = (opts, val, set) => (
-    <div className="seg">
-      {opts.map(([v, l]) => <button key={v} className={`seg-btn ${val === v ? 'is-on' : ''}`} onClick={() => set(v)}>{l}</button>)}
-    </div>
-  );
-  const m = FM[metric];
-
   return (
     <section className="card card-full" data-card-id="card-tupy-freight">
       <div className="card-head">
         <div>
-          <div className="card-eyebrow">DAT · Frete spot van (dry van) · EUA · semanal</div>
-          <h3 className="card-title">Frete Spot · Linehaul</h3>
+          <div className="card-eyebrow">DAT · Frete spot van · EUA · semanal · frete bruto − diesel</div>
+          <h3 className="card-title">Linehaul</h3>
           <div className="card-price">
-            <span className="card-value" style={{ color: FM.linehaul.color }}>{fmt2(last.linehaul)}</span>
+            <span className="card-value">{fmt2(last.linehaul)}</span>
             <span className="card-unit">{FREIGHT_UNIT}</span>
             <span className={deltaCls(wow)}>{fmtPct(wow)}<span className="card-delta-label"> WoW</span></span>
             <span className={deltaCls(yoy)}>{fmtPct(yoy)}<span className="card-delta-label"> YoY</span></span>
             <span className="card-date">{fmtDate(last)}</span>
           </div>
           <div style={{ display: 'flex', gap: 16, marginTop: 6, fontSize: 12, color: 'var(--fg-dim)', fontVariantNumeric: 'tabular-nums' }}>
-            <span><span style={{ color: FM.van_spot.color }}>Bruto</span> {fmt2(last.van_spot)}</span>
+            <span><span style={{ color: FM.van_spot.color }}>Frete bruto</span> {fmt2(last.van_spot)}</span>
             <span><span style={{ color: FM.diesel_mile.color }}>Diesel</span> {fmt2(last.diesel_mile)}{share != null && ` (${share}% do frete)`}</span>
           </div>
         </div>
         <div className="card-head-right">
-          {seg([['sazonal', 'Sazonal'], ['historico', 'Histórico']], view, setView)}
-          {view === 'sazonal' ? (<>
-            {seg(FREIGHT_METRICS.map(x => [x.key, x.short]), metric, setMetric)}
+          <div className="seg">
+            {[['sazonal', 'Sazonal'], ['continuo', 'Contínuo']].map(([v, l]) => (
+              <button key={v} className={`seg-btn ${view === v ? 'is-on' : ''}`} onClick={() => setView(v)}>{l}</button>
+            ))}
+          </div>
+          {view === 'sazonal' ? (
             <EdgebeeefControls
               years={allYears}
               selectedYears={selectedYears} setSelectedYears={setSelectedYears}
@@ -730,21 +762,20 @@ function FreightCard({ data }) {
               showEvents={showEvents} setShowEvents={setShowEvents}
               chartStyle={chartStyle} setChartStyle={setChartStyle}
             />
-          </>) : (<>
+          ) : (<>
             <div className="year-seg">
               {[['3a', '3'], ['5a', '5'], ['10a', '10'], ['Todos', 'all']].map(([l, v]) => (
                 <button key={v} className={`year-seg-btn ${range === v ? 'is-on' : ''}`} onClick={() => setRange(v)}>{l}</button>
               ))}
             </div>
-            {seg([['lines', 'Linhas'], ['stack', 'Composição']], histMode, setHistMode)}
+            <div className="ctrl-btn-group">
+              <button className={`ctrl-btn ${showAvg ? 'is-on' : ''}`} onClick={() => setShowAvg(v => !v)}>MÉDIA</button>
+            </div>
           </>)}
         </div>
       </div>
 
-      {view === 'sazonal' ? (<>
-        <div style={{ fontSize: 11, color: 'var(--fg-dim)', margin: '-4px 0 4px' }}>
-          <span style={{ color: m.color, fontWeight: 600 }}>{m.label}</span> · {m.desc}
-        </div>
+      {view === 'sazonal' ? (
         <EdgebeeefChart
           byYear={byYear} allYears={allYears}
           selectedYears={selectedYears}
@@ -753,38 +784,13 @@ function FreightCard({ data }) {
           showStats={showStats} showEvents={false} events={[]}
           accent={TUPY_CHART_ACCENT}
           unit={FREIGHT_UNIT} decimals={2}
-          chartId={`tupy-freight-${metric}`}
+          chartId="tupy-linehaul"
         />
-      </>) : histMode === 'stack' ? (<>
-        <FreightStackChart rows={histRows}/>
-        <div className="ciclo-legend">
-          <span className="legend-year" style={{ padding: '2px 6px' }}>
-            <span style={{ display: 'inline-block', width: 16, height: 2, background: FM.van_spot.color }}/>Frete bruto (topo)
-          </span>
-          <span className="legend-year" style={{ padding: '2px 6px' }}>
-            <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: FM.linehaul.color, opacity: 0.55 }}/>Linehaul (faixa entre diesel e bruto)
-          </span>
-          <span className="legend-year" style={{ padding: '2px 6px' }}>
-            <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: FM.diesel_mile.color, opacity: 0.6 }}/>Diesel
-          </span>
-          <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}><span data-ds-slot="" style={{ display: 'flex', alignItems: 'center' }}/></span>
-        </div>
-      </>) : (<>
-        <MultiContinuousChart
-          rows={histRows}
-          fields={[FM.linehaul, FM.van_spot, FM.diesel_mile].map(f => ({ key: f.key, label: f.label, color: f.color }))}
-          unit={FREIGHT_UNIT} decimals={2} height={290}
-          chartId="tupy-freight-lines" chartStyle="line"
-          pinnedSeries={pinnedSeries} setPinnedSeries={setPinnedSeries}
-          zeroBaseline
-        />
+      ) : (<>
+        <FreightPanels rows={histRows} showAvg={showAvg}/>
         <div className="ciclo-legend">
           {[FM.linehaul, FM.van_spot, FM.diesel_mile].map(f => (
-            <span key={f.key} className="legend-year"
-              onClick={() => setPinnedSeries(p => p === f.key ? null : f.key)}
-              style={{ padding: '2px 6px', cursor: 'pointer', userSelect: 'none', borderRadius: 4,
-                opacity: pinnedSeries && pinnedSeries !== f.key ? 0.35 : 1,
-                outline: pinnedSeries === f.key ? `1px solid ${f.color}` : 'none' }}>
+            <span key={f.key} className="legend-year" style={{ padding: '2px 6px' }}>
               <span className="legend-line" style={{ background: f.color }}/>{f.label} · {f.desc}
             </span>
           ))}
@@ -794,6 +800,7 @@ function FreightCard({ data }) {
     </section>
   );
 }
+
 
 // Sub-abas da Tupy: por enquanto só "EUA" (ciclo de caminhões americano).
 export function TupyTab({ data }) {

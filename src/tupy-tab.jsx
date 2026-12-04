@@ -590,7 +590,6 @@ function FreightPanels({ rows, showAvg }) {
   };
   const hx = hover ? x(tOf(hover)) : 0;
   const gid = 'tupy-linehaul-grad';
-  const label = (txt, c) => ({ fontFamily: 'var(--font-mono)', fontSize: 9, fill: c, fontWeight: 600, letterSpacing: '0.04em' });
 
   return (
     <div className="chart-wrap">
@@ -617,8 +616,6 @@ function FreightPanels({ rows, showAvg }) {
         </g>
         <path d={path(r => r.diesel_mile, yD)} fill="none" stroke={D.color} strokeWidth="1.3" strokeLinejoin="round"/>
         <path d={path(r => r.van_spot, yB)} fill="none" stroke={B.color} strokeWidth="1.3" strokeLinejoin="round"/>
-        <text x={padL + 4} y={topT + 10} style={label('', B.color)}>FRETE BRUTO · eixo esq.</text>
-        <text x={padL + 150} y={topT + 10} style={label('', D.color)}>DIESEL · eixo dir.</text>
 
         {/* Painel de baixo: Linehaul */}
         <g className="grid">
@@ -636,7 +633,6 @@ function FreightPanels({ rows, showAvg }) {
           <line x1={padL} x2={W - padR} y1={yL(avg)} y2={yL(avg)} stroke="var(--fg)" strokeOpacity="0.45" strokeDasharray="4 4"/>
           <text x={padL + 4} y={yL(avg) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: 'var(--fg-dim)' }}>média do período · {fmt2(avg)}</text>
         </>)}
-        <text x={padL + 4} y={botT + 10} style={label('', L.color)}>LINEHAUL · frete bruto − diesel</text>
 
         <g className="x-ticks">
           {xTicks.map(tk => (
@@ -710,8 +706,8 @@ function FreightCard({ data }) {
     return (
       <section className="card card-full" data-card-id="card-tupy-freight">
         <div className="card-head"><div>
-          <div className="card-eyebrow">DAT · Frete spot van · EUA</div>
-          <h3 className="card-title">Linehaul</h3>
+          <div className="card-eyebrow">Bloomberg · Frete Spot · Frete bruto (WKDTVNRT Index) − Diesel (TRUCCHAR Index)</div>
+          <h3 className="card-title">Frete Linehaul</h3>
           <div style={{ fontSize: 13, color: 'var(--fg-dim)', marginTop: 8 }}>Sem dados. Atualize a planilha Caminhões.xlsm (aba BBG_Dados).</div>
         </div></div>
       </section>
@@ -734,8 +730,8 @@ function FreightCard({ data }) {
     <section className="card card-full" data-card-id="card-tupy-freight">
       <div className="card-head">
         <div>
-          <div className="card-eyebrow">DAT · Frete spot van · EUA · semanal · frete bruto − diesel</div>
-          <h3 className="card-title">Linehaul</h3>
+          <div className="card-eyebrow">Bloomberg · Frete Spot · Frete bruto (WKDTVNRT Index) − Diesel (TRUCCHAR Index)</div>
+          <h3 className="card-title">Frete Linehaul</h3>
           <div className="card-price">
             <span className="card-value">{fmt2(last.linehaul)}</span>
             <span className="card-unit">{FREIGHT_UNIT}</span>

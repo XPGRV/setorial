@@ -160,6 +160,7 @@ export const SOURCES = {
 
   // Tupy
   'man:tupy_act':      man('ACT Research · Classe 8 (manual)', 'tupy', 'tupy_act', ['net_orders']),
+  'bbg:tupy_freight':  bbg('Frete spot van · WKDTVNRT/TRUCCHAR', 'tupy', 'tupy_freight_weekly', ['van_spot', 'diesel_mile'], { lagDias: 6 }),
 }
 
 // ── Card → fontes ───────────────────────────────────────────────────────────
@@ -251,6 +252,7 @@ export const CARD_SOURCES = {
   'card-software-peers-pe': ['bbg:software_peers'],
   // Tupy
   'card-tupy-net-orders': ['man:tupy_act'],
+  'card-tupy-freight': ['bbg:tupy_freight'],
 }
 
 // ── Datas ───────────────────────────────────────────────────────────────────

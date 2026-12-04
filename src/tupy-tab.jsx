@@ -806,7 +806,7 @@ function FreightCard({ data }) {
 // { key, label, color, type: 'bar' | 'line', axis: 'left' | 'right', width, desc }
 const tMonth = r => r.year + (r.month - 1) / 12;
 const ptNum = (v, d) => v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
-const COMBO_RANGES = [['5a', '5'], ['10a', '10'], ['Desde 2000', '2000'], ['Todos', 'all']];
+const COMBO_RANGES = [['3a', '3'], ['5a', '5'], ['10a', '10'], ['Todos', 'all']];
 
 function niceAxis(maxV, target = 5) {
   const top = maxV > 0 ? maxV * 1.08 : 1;
@@ -816,7 +816,7 @@ function niceAxis(maxV, target = 5) {
   return { max, ticks };
 }
 
-function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], height = 300, chartId }) {
+function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], height = 300, chartId, actualUntil = null }) {
   const W = 1000, H = height;
   const shown = series.filter(s => visible[s.key]);
   const hasRight = shown.some(s => s.axis === 'right');
@@ -836,15 +836,19 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
   const yR = v => padT + (1 - v / aR.max) * chartH;
   const yOf = s => s.axis === 'right' ? yR : yL;
 
-  const linePath = s => {
+  // part: 'all' | 'actual' (até actualUntil) | 'proj' (de actualUntil em diante)
+  const linePath = (s, part = 'all') => {
     const y = yOf(s); let d = '', pen = false;
     for (const r of pts) {
-      const v = r[s.key];
+      const t = tMonth(r), v = r[s.key];
+      if (part === 'actual' && t > actualUntil + 1e-6) break;
+      if (part === 'proj' && t < actualUntil - 1e-6) continue;
       if (v == null) { pen = false; continue; }
-      d += `${pen ? 'L' : 'M'}${x(tMonth(r)).toFixed(1)},${y(v).toFixed(1)}`; pen = true;
+      d += `${pen ? 'L' : 'M'}${x(t).toFixed(1)},${y(v).toFixed(1)}`; pen = true;
     }
     return d;
   };
+  const splitAt = actualUntil != null && actualUntil >= t0 && actualUntil < t1;
   const bars = shown.filter(s => s.type === 'bar');
   const barW = Math.max(0.8, slot * 0.72 / Math.max(bars.length, 1));
 
@@ -882,9 +886,9 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
         {bars.map((s, bi) => (
           <g key={s.key}>
             {pts.map(r => r[s.key] != null && (
-              <rect key={tMonth(r)} x={x(tMonth(r)) - (bars.length * barW) / 2 + bi * barW} y={yOf(s)(r[s.key])}
+              <rect key={tMonth(r)} className="rx-bar" x={x(tMonth(r)) - (bars.length * barW) / 2 + bi * barW} y={yOf(s)(r[s.key])}
                 width={barW} height={Math.max(0, padT + chartH - yOf(s)(r[s.key]))}
-                fill={s.color} opacity={s.opacity ?? 0.5}/>
+                fill={s.color} fillOpacity={s.opacity ?? 0.5}/>
             ))}
           </g>
         ))}
@@ -895,7 +899,16 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
             <text x={padL + 4} y={(l.axis === 'right' ? yR : yL)(l.value) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: 'var(--fg-dim)', stroke: 'var(--bg-panel)', strokeWidth: 3, paintOrder: 'stroke' }}>{l.label}</text>
           </g>
         ))}
-        {shown.filter(s => s.type === 'line').map(s => (
+        {splitAt && (<>
+          <line x1={x(actualUntil)} x2={x(actualUntil)} y1={padT} y2={padT + chartH} stroke="var(--fg)" strokeOpacity="0.3" strokeDasharray="2 3"/>
+          <text x={x(actualUntil) + 5} y={padT + 10} style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: 'var(--fg-dim)' }}>projeção →</text>
+        </>)}
+        {shown.filter(s => s.type === 'line').map(s => splitAt ? (
+          <g key={s.key}>
+            <path d={linePath(s, 'actual')} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8} strokeLinejoin="round" strokeLinecap="round"/>
+            <path d={linePath(s, 'proj')} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8} strokeDasharray="4 4" strokeLinecap="butt"/>
+          </g>
+        ) : (
           <path key={s.key} d={linePath(s)} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8}
             strokeLinejoin="round" strokeLinecap="round"/>
         ))}
@@ -936,12 +949,11 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
 
 // Card contínuo: cabeçalho com o último valor de cada série, janelas de tempo,
 // e (opcional) botões para ligar/desligar séries.
-function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, refLines, toggles = false, note, height }) {
-  const [range, setRange] = useState('2000');
+function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, refLines, toggles = false, note, height, actualUntil }) {
+  const [range, setRange] = useState('all');
   const [visible, setVisible] = useState(() => Object.fromEntries(series.map(s => [s.key, s.defaultOn !== false])));
   const filtered = useMemo(() => {
     if (range === 'all') return rows;
-    if (range === '2000') return rows.filter(r => r.year >= 2000);
     const end = tMonth(rows[rows.length - 1]);
     return rows.filter(r => tMonth(r) > end - parseInt(range));
   }, [rows, range]);
@@ -973,13 +985,13 @@ function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, re
           <div className="card-eyebrow">{eyebrow}</div>
           <h3 className="card-title">{title}</h3>
           <div className="card-price">
-            <span className="card-value" style={{ color: main.color }}>{(main.axis === 'right' ? rightFmt : leftFmt)(mainRow?.[main.key])}</span>
+            <span className="card-value">{(main.axis === 'right' ? rightFmt : leftFmt)(mainRow?.[main.key])}</span>
             <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{main.label}</span>
             {series.slice(1).map(s => {
               const r = lastOf(s.key);
               return r && (
                 <span key={s.key} style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4, fontVariantNumeric: 'tabular-nums' }}>
-                  <span style={{ fontSize: 15, color: s.color }}>{(s.axis === 'right' ? rightFmt : leftFmt)(r[s.key])}</span>
+                  <span style={{ fontSize: 15, color: 'var(--fg)' }}>{(s.axis === 'right' ? rightFmt : leftFmt)(r[s.key])}</span>
                   <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{s.label}</span>
                 </span>
               );
@@ -1003,7 +1015,7 @@ function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, re
         </div>
       </div>
       <ComboChart rows={filtered} series={series} visible={visible} leftFmt={leftFmt} rightFmt={rightFmt}
-        refLines={refLines} height={height} chartId={cardId}/>
+        refLines={refLines} height={height} chartId={cardId} actualUntil={actualUntil}/>
       <div className="ciclo-legend">
         {series.map(s => (
           <span key={s.key} className="legend-year" onClick={() => toggle(s.key)}
@@ -1025,7 +1037,7 @@ function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, re
 
 const C_BLUE  = 'oklch(0.66 0.13 245)';
 const C_RED   = 'oklch(0.66 0.20 25)';
-const C_GREEN = 'oklch(0.78 0.17 140)';
+const C_GREEN = TUPY_CHART_ACCENT;     // linha principal: verde padrão da dashboard
 const C_ORANGE = 'oklch(0.74 0.16 55)';
 const C_GREY  = 'oklch(0.70 0.01 260)';
 const fmtK = (v, tick) => v == null ? '—' : tick ? fmtCompact(v, { big: true, decimals: 0 }) : ptNum(v, 0);
@@ -1054,8 +1066,8 @@ function BookToBillCard({ data }) {
       rows={rows} toggles leftFmt={fmtX(2)} rightFmt={fmtX(2)}
       refLines={[{ axis: 'left', value: 1, label: '1,0x · pedidos = produção' }]}
       series={[
-        { key: 'b2b_mm3',  label: 'MM3M',   short: 'MM3M',   color: C_RED,   type: 'line', axis: 'left', width: 2 },
-        { key: 'b2b_mm12', label: 'MM12M',  short: 'MM12M',  color: C_GREEN, type: 'line', axis: 'left', width: 2 },
+        { key: 'b2b_mm12', label: 'MM12M',  short: 'MM12M',  color: C_GREEN, type: 'line', axis: 'left', width: 2.2 },
+        { key: 'b2b_mm3',  label: 'MM3M',   short: 'MM3M',   color: C_RED,   type: 'line', axis: 'left', width: 1.8 },
         { key: 'b2b',      label: 'Mensal', short: 'Mensal', color: C_BLUE,  type: 'bar',  axis: 'left', opacity: 0.55 },
       ]}/>
   );
@@ -1068,7 +1080,7 @@ function BacklogCard({ data }) {
     <ComboCard cardId="card-tupy-backlog" title="Backlog"
       eyebrow="ACT Research · Backlog ÷ Build médio · Classe 8 · EUA"
       rows={rows} leftFmt={fmtX(1)} rightFmt={fmtX(1)}
-      series={[{ key: 'backlog_builds', label: 'Backlog / Build médio', color: C_RED, type: 'line', axis: 'left', width: 2.2 }]}/>
+      series={[{ key: 'backlog_builds', label: 'Backlog / Build médio', color: C_GREEN, type: 'line', axis: 'left', width: 2.2 }]}/>
   );
 }
 
@@ -1084,14 +1096,19 @@ function InventoryCard({ data }) {
       eyebrow="ACT Research · Estoque e vendas no varejo · Classe 8 · EUA"
       rows={rows} leftFmt={fmtK} rightFmt={fmtX(1)}
       series={[
-        { key: 'inv_sales', label: 'Inventory / Sales MM12M', color: C_RED,   type: 'line', axis: 'right', width: 2.2, desc: 'eixo dir.' },
-        { key: 'inventory', label: 'Inventory',               color: C_BLUE,  type: 'bar',  axis: 'left' },
-        { key: 'sales',     label: 'Sales',                   color: C_GREEN, type: 'line', axis: 'left', width: 1.6 },
+        { key: 'inv_sales', label: 'Inventory / Sales MM12M', color: C_GREEN,  type: 'line', axis: 'right', width: 2.2, desc: 'eixo dir.' },
+        { key: 'inventory', label: 'Inventory',               color: C_BLUE,   type: 'bar',  axis: 'left' },
+        { key: 'sales',     label: 'Sales',                   color: C_ORANGE, type: 'line', axis: 'left', width: 1.6 },
       ]}/>
   );
 }
 
 function TruckCycleCard({ data }) {
+  // Último mês com dado efetivo da ACT; daí em diante as linhas deslocadas são projeção.
+  const actualUntil = useMemo(() => {
+    const act = (data.tupy_act || []).filter(r => r.net_orders != null);
+    return act.length ? tMonth(act[act.length - 1]) : null;
+  }, [data]);
   const rows = useMemo(() => (data.tupy_act || [])
     .filter(r => r.net_orders_ltm_t6 != null || r.builds_ltm != null || r.sales_ltm != null)
     .map(r => ({ year: r.year, month: r.month, net_ltm: r.net_orders_ltm_t6, builds_ltm: r.builds_ltm,
@@ -1099,7 +1116,7 @@ function TruckCycleCard({ data }) {
   return (
     <ComboCard cardId="card-tupy-truck-cycle" title="Projeção do Ciclo do Caminhão"
       eyebrow="ACT Research · Acumulados de 12 meses, com Net Orders adiantados 6 meses · Classe 8 · EUA"
-      rows={rows} leftFmt={fmtK} rightFmt={fmtPctAxis} height={320}
+      rows={rows} leftFmt={fmtK} rightFmt={fmtPctAxis} height={320} actualUntil={actualUntil}
       note="Net Orders deslocados: pedidos de hoje viram produção ~6 meses à frente"
       series={[
         { key: 'net_ltm',    label: 'LTM Net Order (t-6 a t-17)', color: C_BLUE,   type: 'line', axis: 'left', width: 2.4 },
@@ -1115,13 +1132,13 @@ export function TupyTab({ data }) {
   return (
     <main className="main">
       <NetOrdersCard data={data}/>
+      <FreightCard data={data}/>
       <NetOrdersCard data={data} field="builds" title="Builds" cardId="card-tupy-builds"
         eyebrow="ACT Research · Produção de caminhões Classe 8 · EUA" events={[]} monthEvents={[]}/>
       <BookToBillCard data={data}/>
       <BacklogCard data={data}/>
       <InventoryCard data={data}/>
       <TruckCycleCard data={data}/>
-      <FreightCard data={data}/>
     </main>
   );
 }

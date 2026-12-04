@@ -949,7 +949,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
 
 // Card contínuo: cabeçalho com o último valor de cada série, janelas de tempo,
 // e (opcional) botões para ligar/desligar séries.
-function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, refLines, toggles = false, note, height, actualUntil }) {
+function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, refLines, toggles = false, note, height, actualUntil, headerAll = false, mainLabel = true }) {
   const [range, setRange] = useState('10');
   const [visible, setVisible] = useState(() => Object.fromEntries(series.map(s => [s.key, s.defaultOn !== false])));
   const filtered = useMemo(() => {
@@ -984,10 +984,10 @@ function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, re
         <div>
           <div className="card-eyebrow">{eyebrow}</div>
           <h3 className="card-title">{title}</h3>
-          <div className="card-price">
+          <div className="card-price" style={{ alignItems: 'baseline' }}>
             <span className="card-value">{(main.axis === 'right' ? rightFmt : leftFmt)(mainRow?.[main.key])}</span>
-            <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{main.label}</span>
-            {series.slice(1).map(s => {
+            {mainLabel && <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{main.label}</span>}
+            {headerAll && series.slice(1).map(s => {
               const r = lastOf(s.key);
               return r && (
                 <span key={s.key} style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4, fontVariantNumeric: 'tabular-nums' }}>
@@ -996,7 +996,7 @@ function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, re
                 </span>
               );
             })}
-            {mainRow && <span className="card-date">{MONTHS_PT[mainRow.month - 1]}/{String(mainRow.year).slice(-2)}</span>}
+            {mainRow && <span className="card-date" style={{ marginLeft: 0, top: 0 }}>{MONTHS_PT[mainRow.month - 1]}/{String(mainRow.year).slice(-2)}</span>}
           </div>
         </div>
         <div className="card-head-right">
@@ -1077,7 +1077,7 @@ function BacklogCard({ data }) {
   const rows = useMemo(() => (data.tupy_act || []).filter(r => r.backlog_builds != null)
     .map(r => ({ year: r.year, month: r.month, backlog_builds: r.backlog_builds })), [data]);
   return (
-    <ComboCard cardId="card-tupy-backlog" title="Backlog"
+    <ComboCard mainLabel={false} cardId="card-tupy-backlog" title="Backlog"
       eyebrow="ACT Research · Backlog ÷ Build médio · Classe 8 · EUA"
       rows={rows} leftFmt={fmtX(1)} rightFmt={fmtX(1)}
       series={[{ key: 'backlog_builds', label: 'Backlog / Build médio', color: C_GREEN, type: 'line', axis: 'left', width: 2.2 }]}/>
@@ -1092,7 +1092,7 @@ function InventoryCard({ data }) {
       inv_sales: r.inventory != null && salesMM12[i] ? r.inventory / salesMM12[i] : null }));
   }, [data]);
   return (
-    <ComboCard cardId="card-tupy-inventory" title="Inventory"
+    <ComboCard mainLabel={false} cardId="card-tupy-inventory" title="Inventory"
       eyebrow="ACT Research · Estoque e vendas no varejo · Classe 8 · EUA"
       rows={rows} leftFmt={fmtK} rightFmt={fmtX(1)}
       series={[
@@ -1116,7 +1116,7 @@ function TruckCycleCard({ data }) {
   return (
     <ComboCard cardId="card-tupy-truck-cycle" title="Projeção do Ciclo do Caminhão"
       eyebrow="ACT Research · Acumulados de 12 meses, com Net Orders adiantados 6 meses · Classe 8 · EUA"
-      rows={rows} leftFmt={fmtK} rightFmt={fmtPctAxis} actualUntil={actualUntil}
+      rows={rows} leftFmt={fmtK} rightFmt={fmtPctAxis} headerAll actualUntil={actualUntil}
       note="Net Orders deslocados: pedidos de hoje viram produção ~6 meses à frente"
       series={[
         { key: 'net_ltm',    label: 'LTM Net Order (t-6 a t-17)', color: C_BLUE,   type: 'line', axis: 'left', width: 2.4 },

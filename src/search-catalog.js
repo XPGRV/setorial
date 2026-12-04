@@ -48,7 +48,7 @@ const RAW_ITEMS = [
   ['weg','transformadores',null,'WEG · Transformadores','transformador transformadores transformer ppi secex exportacao'],
   ['weg','eie',null,'WEG · EIE','eie motores automacao exportacao exportacoes secex sh6 brasil santa catarina sc'],
   ['tupy','eua',null,'Tupy · EUA','caminhoes caminhao trucks classe 8 act eua pedidos'],
-  ['tupy','eua','card-tupy-freight','Tupy · Frete Spot (Linehaul)','frete spot van dat wkdtvnrt trucchar diesel linehaul eua caminhoes'],
+  ['tupy','eua','card-tupy-freight','Tupy · Frete Linehaul','frete spot van dat wkdtvnrt trucchar diesel linehaul eua caminhoes'],
   ['tupy','eua','card-tupy-net-orders','Tupy · Net Orders','net orders pedidos liquidos caminhoes classe 8 act sazonal historico anual ciclo epa frete'],
   ['rental','precos',null,'Rental · Carros','rental carros automoveis veiculos precos spreads'],
   ['rental','precos','card-rental-car-prices','Preços e Spreads · Carros','automovel novo usado spread preco indice'],

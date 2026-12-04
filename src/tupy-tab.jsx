@@ -950,7 +950,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
 // Card contínuo: cabeçalho com o último valor de cada série, janelas de tempo,
 // e (opcional) botões para ligar/desligar séries.
 function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, refLines, toggles = false, note, height, actualUntil }) {
-  const [range, setRange] = useState('all');
+  const [range, setRange] = useState('10');
   const [visible, setVisible] = useState(() => Object.fromEntries(series.map(s => [s.key, s.defaultOn !== false])));
   const filtered = useMemo(() => {
     if (range === 'all') return rows;

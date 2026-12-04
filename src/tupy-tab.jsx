@@ -87,7 +87,7 @@ function niceStep(range, target = 5) {
 }
 
 function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRecent, completeTo, unit, seriesLabel = 'Net Orders', patternId = 'tupy-ytd-hatch' }) {
-  const W = 1000, H = 290;
+  const W = 1000, H = 260;
   const padL = 14, padR = 64, padT = 26, padB = 30;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -511,7 +511,7 @@ function NetOrdersCard({ data, field = 'net_orders', title = 'Net Orders', cardI
           showStats={showStats} showEvents={showMonthEvents}
           events={monthEvents} chartStyle={chartStyle}
           accent={TUPY_CHART_ACCENT} unit={UNIT} decimals={0}
-          height={280}
+          height={260}
         />
       ) : (
         <AnnualBarsChart
@@ -554,7 +554,7 @@ function axisRange(vals, padFrac = 0.08, target = 4) {
 function FreightPanels({ rows, showAvg }) {
   const W = 1000;
   const padL = 50, padR = 64;
-  const topT = 10, topH = 120, gap = 22, botH = 190, axisH = 26;
+  const topT = 10, topH = 80, gap = 20, botH = 150, axisH = 26;
   const botT = topT + topH + gap;
   const H = botT + botH + axisH;
   const chartW = W - padL - padR;
@@ -816,7 +816,7 @@ function niceAxis(maxV, target = 5) {
   return { max, ticks };
 }
 
-function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], height = 300, chartId, actualUntil = null }) {
+function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], height = 260, chartId, actualUntil = null }) {
   const W = 1000, H = height;
   const shown = series.filter(s => visible[s.key]);
   const hasRight = shown.some(s => s.axis === 'right');
@@ -1116,7 +1116,7 @@ function TruckCycleCard({ data }) {
   return (
     <ComboCard cardId="card-tupy-truck-cycle" title="Projeção do Ciclo do Caminhão"
       eyebrow="ACT Research · Acumulados de 12 meses, com Net Orders adiantados 6 meses · Classe 8 · EUA"
-      rows={rows} leftFmt={fmtK} rightFmt={fmtPctAxis} height={320} actualUntil={actualUntil}
+      rows={rows} leftFmt={fmtK} rightFmt={fmtPctAxis} actualUntil={actualUntil}
       note="Net Orders deslocados: pedidos de hoje viram produção ~6 meses à frente"
       series={[
         { key: 'net_ltm',    label: 'LTM Net Order (t-6 a t-17)', color: C_BLUE,   type: 'line', axis: 'left', width: 2.4 },

@@ -69,7 +69,7 @@ function trimSifLag(arr, field, lagMonths = 2) {
 
 // Recebe um workbook JÁ LIDO pelo SheetJS (com cellDates:true, cellStyles:true)
 // e a instância XLSX, e devolve o objeto de dados.
-export function parseWorkbookData(wb, XLSX, { parseBR = true, parseUS = true, parsePoultryUS = false, parseSelic = false, parseRental = false, parseTransportes = false, parseAgro = false, parseSoftware = false } = {}) {
+export function parseWorkbookData(wb, XLSX, { parseBR = true, parseUS = true, parsePoultryUS = false, parseSelic = false, parseRental = false, parseTransportes = false, parseAgro = false, parseSoftware = false, parseTupy = false } = {}) {
   _XLSX = XLSX;
   const sheets = wb.SheetNames;
   // Case-insensitive sheet lookup
@@ -336,6 +336,66 @@ export function parseWorkbookData(wb, XLSX, { parseBR = true, parseUS = true, pa
       software_peers.sort((a, b) =>
         a.year !== b.year ? a.year - b.year : a.month !== b.month ? a.month - b.month : a.day - b.day);
       result.software_peers = software_peers;
+    }
+  }
+
+  // Tupy · ACT (Caminhões.xlsm · aba ACT) — caminhões Classe 8 nos EUA, mensal.
+  // Linha 2 = cabeçalho; dados da linha 3 em diante. B=mês (data).
+  // C..I = unidades; K..N = razões; O..R = acumulados 12m. "Net Order LTM (t-6)"
+  // já vem deslocado 6 meses à frente na planilha (indicador antecedente).
+  if (parseTupy && findSheet('ACT')) {
+    const raw = XLSX.utils.sheet_to_json(wb.Sheets[findSheet('ACT')], { header: 1, raw: true });
+    const ACT_COLS = {
+      new_orders: 2, cancellations: 3, net_orders: 4, builds: 5, sales: 6,
+      backlog: 7, inventory: 8, book_to_bill: 10, book_to_bill_mm12: 11,
+      backlog_builds: 12, inventory_sales: 13, net_orders_ltm_t6: 14,
+      builds_ltm: 15, sales_ltm: 16, cancellations_ltm: 17,
+    };
+    const tupy_act = [];
+    for (let i = 2; i < raw.length; i++) {
+      const r = raw[i];
+      if (!r) continue;
+      const pd = parseDate(r[1]);
+      if (!pd) continue;
+      const row = { year: pd.year, month: pd.month };
+      let hasAny = false;
+      for (const [key, col] of Object.entries(ACT_COLS)) {
+        const v = parseNum(r[col]);
+        row[key] = v;
+        if (v != null) hasAny = true;
+      }
+      if (hasAny) tupy_act.push(row);
+    }
+    if (tupy_act.length) {
+      tupy_act.sort((a, b) => a.year - b.year || a.month - b.month);
+      result.tupy_act = tupy_act;
+    }
+  }
+
+  // Tupy · Fretes EUA (Caminhões.xlsm · aba BBG_Dados) — semanal.
+  // D=data (linha 5 em diante). E=WKDTVNRT (frete spot van, US$/milha),
+  // F=TRUCCHAR (diesel por milha), G=Linehaul (E-F), H=CASSSHIP (Cass embarques).
+  // Erros do Bloomberg (#N/A, #VALUE!) viram null via parseNum.
+  if (parseTupy && findSheet('BBG_Dados')) {
+    const raw = XLSX.utils.sheet_to_json(wb.Sheets[findSheet('BBG_Dados')], { header: 1, raw: true });
+    const BBG_COLS = { van_spot: 4, diesel_mile: 5, linehaul: 6, cass_shipments: 7 };
+    const tupy_freight_weekly = [];
+    for (let i = 4; i < raw.length; i++) {
+      const r = raw[i];
+      if (!r) continue;
+      const pd = parseDate(r[3]);
+      if (!pd) continue;
+      const row = { year: pd.year, month: pd.month, day: pd.day };
+      let hasAny = false;
+      for (const [key, col] of Object.entries(BBG_COLS)) {
+        const v = parseNum(r[col]);
+        if (v != null) { row[key] = v; hasAny = true; }
+      }
+      if (hasAny) tupy_freight_weekly.push(row);
+    }
+    if (tupy_freight_weekly.length) {
+      tupy_freight_weekly.sort((a, b) => a.year - b.year || a.month - b.month || a.day - b.day);
+      result.tupy_freight_weekly = tupy_freight_weekly;
     }
   }
 

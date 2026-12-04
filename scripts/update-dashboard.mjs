@@ -39,6 +39,7 @@ const ARQUIVOS = [
   { dir: DB_DIR, nome: 'Transportes.xlsm' },
   { dir: DB_DIR, nome: 'Agro.xlsm' },
   { dir: DB_DIR, nome: 'TOTVS - Setorial.xlsm' },
+  { dir: DB_DIR, nome: 'Caminhões.xlsm' },
 ];
 const SB_URL   = process.env.SUPABASE_URL || 'https://wmxjdveucxbousoquwmc.supabase.co';
 const SB_KEY   = process.env.SUPABASE_SERVICE_ROLE;
@@ -56,12 +57,13 @@ function flagsFor(nome) {
   const forceTransportes = lc.includes('transportes');
   const forceAgro      = lc.includes('agro');
   const forceSoftware  = lc.includes('totvs');
-  const metaKey = forceSoftware ? 'software' : forceAgro ? 'agro' : forceTransportes ? 'transportes' : forceRental ? 'rental' : forceWeg ? 'weg' : forceSelic ? 'selic' : forceUS ? 'us' : forcePoultryUS ? 'poultry_us' : forcePoultryBR ? 'poultry_br' : 'br';
+  const forceTupy      = lc.normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes('caminhoes');
+  const metaKey = forceTupy ? 'tupy' : forceSoftware ? 'software' : forceAgro ? 'agro' : forceTransportes ? 'transportes' : forceRental ? 'rental' : forceWeg ? 'weg' : forceSelic ? 'selic' : forceUS ? 'us' : forcePoultryUS ? 'poultry_us' : forcePoultryBR ? 'poultry_br' : 'br';
   // Nome do dataset = nome do arquivo no Storage (data-<dataset>.json)
-  const dataset = { software: 'software', agro: 'agro', transportes: 'transportes', rental: 'rental', weg: 'weg', selic: 'macro', us: 'beef_us', poultry_us: 'poultry_us', poultry_br: 'poultry_br', br: 'beef_br' }[metaKey];
+  const dataset = { tupy: 'tupy', software: 'software', agro: 'agro', transportes: 'transportes', rental: 'rental', weg: 'weg', selic: 'macro', us: 'beef_us', poultry_us: 'poultry_us', poultry_br: 'poultry_br', br: 'beef_br' }[metaKey];
   return {
     opts: {
-      parseBR: !forceUS && !forcePoultry && !forceSelic && !forceWeg && !forceRental && !forceTransportes && !forceAgro && !forceSoftware,
+      parseBR: !forceUS && !forcePoultry && !forceSelic && !forceWeg && !forceRental && !forceTransportes && !forceAgro && !forceSoftware && !forceTupy,
       parseUS: forceUS,
       parsePoultryUS: forcePoultryUS,
       parseSelic: forceSelic,
@@ -69,6 +71,7 @@ function flagsFor(nome) {
       parseTransportes: forceTransportes,
       parseAgro: forceAgro,
       parseSoftware: forceSoftware,
+      parseTupy: forceTupy,
     },
     metaKey,
     dataset,

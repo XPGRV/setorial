@@ -14,6 +14,7 @@ const DATASET_OBJECTS = {
   transportes: 'data-transportes.json',
   agro: 'data-agro.json',
   software: 'data-software.json',
+  tupy: 'data-tupy.json',
 };
 const LEGACY_OBJECT = 'data.json';
 

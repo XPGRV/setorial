@@ -81,6 +81,9 @@ const CHECKS = {
     { label: 'Peers Software preco', min: 20, count: data => countAny(data, 'software_peers', ['totvs', 'sap', 'oracle', 'microsoft']) },
     { label: 'Peers Software P/E', min: 20, count: data => countAny(data, 'software_peers', ['totvs_pe', 'sap_pe', 'oracle_pe', 'microsoft_pe']) },
   ],
+  tupy: [
+    { label: 'ACT Net Orders', min: 24, count: data => countField(data, 'tupy_act', 'net_orders') },
+  ],
 };
 
 export function validateDashboardPayload(dataset, parsed) {

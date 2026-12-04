@@ -73,6 +73,16 @@ const DATASETS = {
     metaKey: 'software',
     opts: { parseBR: false, parseUS: false, parsePoultryUS: false, parseSelic: false, parseSoftware: true },
   },
+  tupy: {
+    fileName: 'Caminhões.xlsm',
+    // Nome com acento: o Drive compara byte a byte, então tenta também a forma
+    // decomposta (NFD, comum em arquivos vindos do Mac) e a versão sem acento.
+    altFileNames: ['Caminhões.xlsm'.normalize('NFD'), 'Caminhoes.xlsm'],
+    fileIdEnv: 'GOOGLE_DRIVE_TUPY_FILE_ID',
+    folderIdEnv: 'GOOGLE_DRIVE_DATABASE_FOLDER_ID',
+    metaKey: 'tupy',
+    opts: { parseBR: false, parseUS: false, parsePoultryUS: false, parseSelic: false, parseTupy: true },
+  },
 };
 
 function json(res, status, body) {
@@ -127,18 +137,20 @@ async function resolveFileId(drive, cfg) {
     throw new Error(`Defina ${envs} no Vercel.`);
   }
 
-  const escapedName = cfg.fileName.replace(/'/g, "\\'");
-  const res = await drive.files.list({
-    q: `'${folderId}' in parents and name = '${escapedName}' and trashed = false`,
-    fields: 'files(id,name)',
-    pageSize: 1,
-    includeItemsFromAllDrives: true,
-    supportsAllDrives: true,
-  });
-
-  const file = res.data.files?.[0];
-  if (!file?.id) throw new Error(`Planilha nao encontrada no Drive: ${cfg.fileName}`);
-  return file.id;
+  const names = [cfg.fileName.normalize('NFC'), ...(cfg.altFileNames || [])];
+  for (const name of [...new Set(names)]) {
+    const escapedName = name.replace(/'/g, "\\'");
+    const res = await drive.files.list({
+      q: `'${folderId}' in parents and name = '${escapedName}' and trashed = false`,
+      fields: 'files(id,name)',
+      pageSize: 1,
+      includeItemsFromAllDrives: true,
+      supportsAllDrives: true,
+    });
+    const file = res.data.files?.[0];
+    if (file?.id) return file.id;
+  }
+  throw new Error(`Planilha nao encontrada no Drive: ${cfg.fileName}`);
 }
 
 async function downloadWorkbookBuffer(drive, fileId) {

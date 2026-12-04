@@ -252,6 +252,11 @@ export const CARD_SOURCES = {
   'card-software-peers-pe': ['bbg:software_peers'],
   // Tupy
   'card-tupy-net-orders': ['man:tupy_act'],
+  'card-tupy-builds': ['man:tupy_act'],
+  'card-tupy-book-to-bill': ['man:tupy_act'],
+  'card-tupy-backlog': ['man:tupy_act'],
+  'card-tupy-inventory': ['man:tupy_act'],
+  'card-tupy-truck-cycle': ['man:tupy_act'],
   'card-tupy-freight': ['bbg:tupy_freight'],
 }
 

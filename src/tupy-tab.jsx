@@ -86,7 +86,7 @@ function niceStep(range, target = 5) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRecent, completeTo, unit }) {
+function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRecent, completeTo, unit, seriesLabel = 'Net Orders', patternId = 'tupy-ytd-hatch' }) {
   const W = 1000, H = 290;
   const padL = 14, padR = 64, padT = 26, padB = 30;
   const chartW = W - padL - padR;
@@ -176,7 +176,7 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
       <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => { setHover(null); setHoverEvent(null); }}>
         <defs>
-          <pattern id="tupy-ytd-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <pattern id={patternId} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="5" height="5" fill={BAR_COLOR} opacity="0.25"/>
             <line x1="0" y1="0" x2="0" y2="5" stroke={BAR_COLOR} strokeWidth="2.2"/>
           </pattern>
@@ -203,7 +203,7 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
               <rect key={a.year}
                 x={xMid(a.year) - barW / 2} y={y(a.value)}
                 width={barW} height={y(0) - y(a.value)}
-                fill={partial ? 'url(#tupy-ytd-hatch)' : isHover ? BAR_COLOR_HOVER : BAR_COLOR}
+                fill={partial ? `url(#${patternId})` : isHover ? BAR_COLOR_HOVER : BAR_COLOR}
                 stroke={partial ? BAR_COLOR : 'none'} strokeWidth={partial ? 1 : 0}
                 opacity={dim ? 0.3 : 1} rx={1}
                 className="rx-bar" style={{ animationDelay: `${i * 0.012}s`, transition: 'opacity .2s' }}
@@ -290,7 +290,7 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
           </div>
           <div className="hover-rows">
             <div className="hover-row">
-              <span className="hover-year">Net Orders</span>
+              <span className="hover-year">{seriesLabel}</span>
               <span className="hover-val">{fmtUn(hovered.value)}<span className="hover-unit"> {unit}</span></span>
             </div>
             {hovered.prevSame != null && (
@@ -334,11 +334,11 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
       <div className="ciclo-legend">
         <span className="legend-year" style={{ padding: '2px 6px' }}>
           <span style={{ display: 'inline-block', width: 10, height: 10, background: BAR_COLOR, borderRadius: 2 }}/>
-          Net Orders no ano
+          {seriesLabel} no ano
         </span>
         {annual.some(a => a.months < 12) && (
           <span className="legend-year" style={{ padding: '2px 6px' }}>
-            <svg width="10" height="10"><rect width="10" height="10" fill="url(#tupy-ytd-hatch)" stroke={BAR_COLOR}/></svg>
+            <svg width="10" height="10"><rect width="10" height="10" fill={`url(#${patternId})`} stroke={BAR_COLOR}/></svg>
             * ano corrente, acumulado até o último mês
           </span>
         )}
@@ -378,10 +378,13 @@ function pctTxt(a, b) {
   return (p >= 0 ? '+' : '') + (p * 100).toFixed(1).replace('.', ',') + '%';
 }
 
-// ── Card Net Orders: Sazonal (principal) + Histórico anual ────────────────────
-function NetOrdersCard({ data }) {
-  const DS = 'tupy_act', FIELD = 'net_orders', UNIT = 'un.';
-  const rows = useMemo(() => (data[DS] || []).filter(r => r[FIELD] != null), [data]);
+// ── Card de volume mensal ACT (Net Orders, Builds): Sazonal + Histórico anual ─
+function NetOrdersCard({ data, field = 'net_orders', title = 'Net Orders', cardId = 'card-tupy-net-orders',
+  eyebrow = 'ACT Research · Pedidos líquidos de caminhões Classe 8 · EUA',
+  events = NET_ORDERS_EVENTS, monthEvents = NET_ORDERS_MONTH_EVENTS }) {
+  const DS = 'tupy_act', FIELD = field, UNIT = 'un.';
+  const hasEvents = events.length > 0;
+  const rows = useMemo(() => (data[DS] || []).filter(r => r[FIELD] != null), [data, FIELD]);
 
   const [view, setView] = useState('sazonal');
   const [showEvents, setShowEvents] = useState(true);
@@ -444,10 +447,10 @@ function NetOrdersCard({ data }) {
 
   if (!rows.length) {
     return (
-      <section className="card card-full" data-card-id="card-tupy-net-orders">
+      <section className="card card-full" data-card-id={cardId}>
         <div className="card-head"><div>
-          <div className="card-eyebrow">ACT Research · Caminhões Classe 8 · EUA</div>
-          <h3 className="card-title">Net Orders</h3>
+          <div className="card-eyebrow">{eyebrow}</div>
+          <h3 className="card-title">{title}</h3>
           <div style={{ fontSize: 13, color: 'var(--fg-dim)', marginTop: 8 }}>
             Sem dados. Atualize a planilha Caminhões.xlsm (aba ACT).
           </div>
@@ -457,11 +460,11 @@ function NetOrdersCard({ data }) {
   }
 
   return (
-    <section className="card card-full" data-card-id="card-tupy-net-orders">
+    <section className="card card-full" data-card-id={cardId}>
       <div className="card-head">
         <div>
-          <div className="card-eyebrow">ACT Research · Pedidos líquidos de caminhões Classe 8 · EUA</div>
-          <h3 className="card-title">Net Orders</h3>
+          <div className="card-eyebrow">{eyebrow}</div>
+          <h3 className="card-title">{title}</h3>
           <div className="card-price">
             {view === 'sazonal' ? (<>
               <span className="card-value">{fmt(latest[FIELD], { decimals: 0 })}</span>
@@ -490,12 +493,12 @@ function NetOrdersCard({ data }) {
               showStats={showStats} setShowStats={setShowStats}
               showEvents={showMonthEvents} setShowEvents={setShowMonthEvents}
               chartStyle={chartStyle} setChartStyle={setChartStyle}
-              events={NET_ORDERS_MONTH_EVENTS}
+              events={monthEvents}
             />
           ) : (
             <div className="ctrl-btn-group">
               <button className={`ctrl-btn ${showAvgs ? 'is-on' : ''}`} onClick={() => setShowAvgs(v => !v)}>MÉDIAS</button>
-              <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(v => !v)}>EVENTOS</button>
+              {hasEvents && <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(v => !v)}>EVENTOS</button>}
             </div>
           )}
         </div>
@@ -506,16 +509,16 @@ function NetOrdersCard({ data }) {
           data={data} dataset={DS} field={FIELD}
           selectedYears={selectedYears}
           showStats={showStats} showEvents={showMonthEvents}
-          events={NET_ORDERS_MONTH_EVENTS} chartStyle={chartStyle}
+          events={monthEvents} chartStyle={chartStyle}
           accent={TUPY_CHART_ACCENT} unit={UNIT} decimals={0}
           height={280}
         />
       ) : (
         <AnnualBarsChart
-          annual={annual} events={NET_ORDERS_EVENTS}
-          showEvents={showEvents} showAvgs={showAvgs}
+          annual={annual} events={events}
+          showEvents={hasEvents && showEvents} showAvgs={showAvgs}
           avgAll={avgAll} avgRecent={avgRecent} completeTo={completeTo}
-          unit={UNIT}
+          unit={UNIT} seriesLabel={title} patternId={`${cardId}-ytd`}
         />
       )}
     </section>
@@ -798,11 +801,326 @@ function FreightCard({ data }) {
 }
 
 
+// ── Gráfico contínuo mensal genérico (barras + linhas, eixo duplo) ───────────
+// Usado por Book-to-Bill, Backlog, Inventory e Ciclo do Caminhão. Série:
+// { key, label, color, type: 'bar' | 'line', axis: 'left' | 'right', width, desc }
+const tMonth = r => r.year + (r.month - 1) / 12;
+const ptNum = (v, d) => v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const COMBO_RANGES = [['5a', '5'], ['10a', '10'], ['Desde 2000', '2000'], ['Todos', 'all']];
+
+function niceAxis(maxV, target = 5) {
+  const top = maxV > 0 ? maxV * 1.08 : 1;
+  const step = niceStep(top, target);
+  const max = Math.ceil(top / step) * step;
+  const ticks = []; for (let v = 0; v <= max + step * 0.01; v += step) ticks.push(+v.toFixed(6));
+  return { max, ticks };
+}
+
+function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], height = 300, chartId }) {
+  const W = 1000, H = height;
+  const shown = series.filter(s => visible[s.key]);
+  const hasRight = shown.some(s => s.axis === 'right');
+  const padL = hasRight ? 58 : 14, padR = 64, padT = 12, padB = 30;
+  const chartW = W - padL - padR, chartH = H - padT - padB;
+  const [hover, setHover] = useState(null);
+
+  const pts = rows.filter(r => shown.some(s => r[s.key] != null));
+  if (pts.length < 2) return <div className="chart-wrap" style={{ height: 200 }}/>;
+  const t0 = tMonth(pts[0]), t1 = tMonth(pts[pts.length - 1]);
+  const slot = chartW / ((t1 - t0) * 12 + 1);
+  const x = t => padL + slot / 2 + ((t - t0) * 12) * slot;
+  const maxOf = axis => Math.max(0, ...pts.flatMap(r => shown.filter(s => s.axis === axis).map(s => r[s.key] ?? 0)),
+    ...refLines.filter(l => l.axis === axis).map(l => l.value));
+  const aL = niceAxis(maxOf('left')), aR = niceAxis(maxOf('right'));
+  const yL = v => padT + (1 - v / aL.max) * chartH;
+  const yR = v => padT + (1 - v / aR.max) * chartH;
+  const yOf = s => s.axis === 'right' ? yR : yL;
+
+  const linePath = s => {
+    const y = yOf(s); let d = '', pen = false;
+    for (const r of pts) {
+      const v = r[s.key];
+      if (v == null) { pen = false; continue; }
+      d += `${pen ? 'L' : 'M'}${x(tMonth(r)).toFixed(1)},${y(v).toFixed(1)}`; pen = true;
+    }
+    return d;
+  };
+  const bars = shown.filter(s => s.type === 'bar');
+  const barW = Math.max(0.8, slot * 0.72 / Math.max(bars.length, 1));
+
+  const span = t1 - t0;
+  const every = span > 24 ? 4 : span > 12 ? 2 : 1;
+  const xTicks = [];
+  for (let yr = Math.ceil(t0); yr <= t1; yr++) if (yr % every === 0) xTicks.push(yr);
+
+  const onMove = e => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) * (W / rect.width);
+    const i = Math.round((px - padL - slot / 2) / slot);
+    const t = t0 + i / 12;
+    setHover(pts.find(r => Math.abs(tMonth(r) - t) < 1 / 24) || null);
+  };
+  const hx = hover ? x(tMonth(hover)) : 0;
+  const fmtFor = s => s.axis === 'right' ? rightFmt : leftFmt;
+
+  return (
+    <div className="chart-wrap">
+      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+        onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+        <g className="grid">
+          {aL.ticks.map(t => (
+            <g key={'l' + t}>
+              <line x1={padL} x2={W - padR} y1={yL(t)} y2={yL(t)} className="grid-line"/>
+              <text x={hasRight ? padL - 6 : W - padR + 6} y={yL(t)} className="tick-label"
+                textAnchor={hasRight ? 'end' : 'start'} dominantBaseline="middle">{leftFmt(t, true)}</text>
+            </g>
+          ))}
+          {hasRight && aR.ticks.map(t => (
+            <text key={'r' + t} x={W - padR + 6} y={yR(t)} className="tick-label" textAnchor="start" dominantBaseline="middle">{rightFmt(t, true)}</text>
+          ))}
+        </g>
+        {bars.map((s, bi) => (
+          <g key={s.key}>
+            {pts.map(r => r[s.key] != null && (
+              <rect key={tMonth(r)} x={x(tMonth(r)) - (bars.length * barW) / 2 + bi * barW} y={yOf(s)(r[s.key])}
+                width={barW} height={Math.max(0, padT + chartH - yOf(s)(r[s.key]))}
+                fill={s.color} opacity={s.opacity ?? 0.5}/>
+            ))}
+          </g>
+        ))}
+        {refLines.map((l, i) => (
+          <g key={i}>
+            <line x1={padL} x2={W - padR} y1={(l.axis === 'right' ? yR : yL)(l.value)} y2={(l.axis === 'right' ? yR : yL)(l.value)}
+              stroke="var(--fg)" strokeOpacity="0.45" strokeDasharray="4 4"/>
+            <text x={padL + 4} y={(l.axis === 'right' ? yR : yL)(l.value) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: 'var(--fg-dim)', stroke: 'var(--bg-panel)', strokeWidth: 3, paintOrder: 'stroke' }}>{l.label}</text>
+          </g>
+        ))}
+        {shown.filter(s => s.type === 'line').map(s => (
+          <path key={s.key} d={linePath(s)} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8}
+            strokeLinejoin="round" strokeLinecap="round"/>
+        ))}
+        <g className="x-ticks">
+          {xTicks.map(yr => (
+            <text key={yr} x={x(yr)} y={H - padB + 16} className="tick-label" textAnchor="middle">{yr}</text>
+          ))}
+        </g>
+        <line x1={padL} x2={W - padR} y1={padT + chartH} y2={padT + chartH} className="axis-line"/>
+        {hover && (
+          <g>
+            <line x1={hx} x2={hx} y1={padT} y2={padT + chartH} stroke="var(--fg)" strokeOpacity="0.25"/>
+            {shown.filter(s => s.type === 'line' && hover[s.key] != null).map(s => (
+              <circle key={s.key} cx={hx} cy={yOf(s)(hover[s.key])} r="3.5" fill="var(--bg)" stroke={s.color} strokeWidth="1.8"/>
+            ))}
+          </g>
+        )}
+      </svg>
+      {hover && (
+        <div className="hover-card" style={{
+          left: `${(hx / W * 100).toFixed(1)}%`, top: 20,
+          transform: hx > W * 0.68 ? 'translateX(calc(-100% - 16px))' : 'translateX(16px)',
+        }}>
+          <div className="hover-month" style={{ color: 'var(--fg)' }}>{MONTHS_PT[hover.month - 1]}/{hover.year}</div>
+          <div className="hover-rows">
+            {shown.map(s => (
+              <div key={s.key} className="hover-row">
+                <span className="hover-year" style={{ color: s.color }}>{s.label}</span>
+                <span className="hover-val">{fmtFor(s)(hover[s.key])}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Card contínuo: cabeçalho com o último valor de cada série, janelas de tempo,
+// e (opcional) botões para ligar/desligar séries.
+function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, refLines, toggles = false, note, height }) {
+  const [range, setRange] = useState('2000');
+  const [visible, setVisible] = useState(() => Object.fromEntries(series.map(s => [s.key, s.defaultOn !== false])));
+  const filtered = useMemo(() => {
+    if (range === 'all') return rows;
+    if (range === '2000') return rows.filter(r => r.year >= 2000);
+    const end = tMonth(rows[rows.length - 1]);
+    return rows.filter(r => tMonth(r) > end - parseInt(range));
+  }, [rows, range]);
+  const toggle = k => setVisible(v => {
+    const next = { ...v, [k]: !v[k] };
+    return Object.values(next).some(Boolean) ? next : v;
+  });
+
+  if (!rows.length) {
+    return (
+      <section className="card card-full" data-card-id={cardId}>
+        <div className="card-head"><div>
+          <div className="card-eyebrow">{eyebrow}</div>
+          <h3 className="card-title">{title}</h3>
+          <div style={{ fontSize: 13, color: 'var(--fg-dim)', marginTop: 8 }}>Sem dados. Atualize a planilha Caminhões.xlsm (aba ACT).</div>
+        </div></div>
+      </section>
+    );
+  }
+
+  const lastOf = k => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][k] != null) return rows[i]; return null; };
+  const main = series[0];
+  const mainRow = lastOf(main.key);
+
+  return (
+    <section className="card card-full" data-card-id={cardId}>
+      <div className="card-head">
+        <div>
+          <div className="card-eyebrow">{eyebrow}</div>
+          <h3 className="card-title">{title}</h3>
+          <div className="card-price">
+            <span className="card-value" style={{ color: main.color }}>{(main.axis === 'right' ? rightFmt : leftFmt)(mainRow?.[main.key])}</span>
+            <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{main.label}</span>
+            {series.slice(1).map(s => {
+              const r = lastOf(s.key);
+              return r && (
+                <span key={s.key} style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4, fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ fontSize: 15, color: s.color }}>{(s.axis === 'right' ? rightFmt : leftFmt)(r[s.key])}</span>
+                  <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{s.label}</span>
+                </span>
+              );
+            })}
+            {mainRow && <span className="card-date">{MONTHS_PT[mainRow.month - 1]}/{String(mainRow.year).slice(-2)}</span>}
+          </div>
+        </div>
+        <div className="card-head-right">
+          <div className="year-seg">
+            {COMBO_RANGES.map(([l, v]) => (
+              <button key={v} className={`year-seg-btn ${range === v ? 'is-on' : ''}`} onClick={() => setRange(v)}>{l}</button>
+            ))}
+          </div>
+          {toggles && (
+            <div className="ctrl-btn-group">
+              {series.map(s => (
+                <button key={s.key} className={`ctrl-btn ${visible[s.key] ? 'is-on' : ''}`} onClick={() => toggle(s.key)}>{s.short || s.label}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      <ComboChart rows={filtered} series={series} visible={visible} leftFmt={leftFmt} rightFmt={rightFmt}
+        refLines={refLines} height={height} chartId={cardId}/>
+      <div className="ciclo-legend">
+        {series.map(s => (
+          <span key={s.key} className="legend-year" onClick={() => toggle(s.key)}
+            style={{ padding: '2px 6px', cursor: 'pointer', userSelect: 'none', opacity: visible[s.key] ? 1 : 0.35 }}>
+            {s.type === 'bar'
+              ? <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: s.color, opacity: 0.7 }}/>
+              : <span className="legend-line" style={{ background: s.color }}/>}
+            {s.label}{s.desc ? ` · ${s.desc}` : ''}
+          </span>
+        ))}
+        <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
+          {note && <span className="legend-year" style={{ padding: '2px 6px', opacity: 0.7 }}>{note}</span>}
+          <span data-ds-slot="" style={{ display: 'flex', alignItems: 'center' }}/>
+        </span>
+      </div>
+    </section>
+  );
+}
+
+const C_BLUE  = 'oklch(0.66 0.13 245)';
+const C_RED   = 'oklch(0.66 0.20 25)';
+const C_GREEN = 'oklch(0.78 0.17 140)';
+const C_ORANGE = 'oklch(0.74 0.16 55)';
+const C_GREY  = 'oklch(0.70 0.01 260)';
+const fmtK = (v, tick) => v == null ? '—' : tick ? fmtCompact(v, { big: true, decimals: 0 }) : ptNum(v, 0);
+const fmtX = d => (v, tick) => v == null ? '—' : ptNum(v, tick ? 1 : d) + (tick ? '' : 'x');
+const fmtPctAxis = (v, tick) => v == null ? '—' : ptNum(v * 100, tick ? 0 : 1) + '%';
+
+// Média móvel simples (exige a janela completa)
+function rolling(rows, key, n) {
+  return rows.map((r, i) => {
+    if (i < n - 1) return null;
+    let s = 0;
+    for (let j = i - n + 1; j <= i; j++) { if (rows[j][key] == null) return null; s += rows[j][key]; }
+    return s / n;
+  });
+}
+
+function BookToBillCard({ data }) {
+  const rows = useMemo(() => {
+    const src = (data.tupy_act || []).filter(r => r.book_to_bill != null);
+    const mm3 = rolling(src, 'book_to_bill', 3), mm12 = rolling(src, 'book_to_bill', 12);
+    return src.map((r, i) => ({ year: r.year, month: r.month, b2b: r.book_to_bill, b2b_mm3: mm3[i], b2b_mm12: r.book_to_bill_mm12 ?? mm12[i] }));
+  }, [data]);
+  return (
+    <ComboCard cardId="card-tupy-book-to-bill" title="Book-to-Bill"
+      eyebrow="ACT Research · Net Orders ÷ Builds · Classe 8 · EUA"
+      rows={rows} toggles leftFmt={fmtX(2)} rightFmt={fmtX(2)}
+      refLines={[{ axis: 'left', value: 1, label: '1,0x · pedidos = produção' }]}
+      series={[
+        { key: 'b2b_mm3',  label: 'MM3M',   short: 'MM3M',   color: C_RED,   type: 'line', axis: 'left', width: 2 },
+        { key: 'b2b_mm12', label: 'MM12M',  short: 'MM12M',  color: C_GREEN, type: 'line', axis: 'left', width: 2 },
+        { key: 'b2b',      label: 'Mensal', short: 'Mensal', color: C_BLUE,  type: 'bar',  axis: 'left', opacity: 0.55 },
+      ]}/>
+  );
+}
+
+function BacklogCard({ data }) {
+  const rows = useMemo(() => (data.tupy_act || []).filter(r => r.backlog_builds != null)
+    .map(r => ({ year: r.year, month: r.month, backlog_builds: r.backlog_builds })), [data]);
+  return (
+    <ComboCard cardId="card-tupy-backlog" title="Backlog"
+      eyebrow="ACT Research · Backlog ÷ Build médio · Classe 8 · EUA"
+      rows={rows} leftFmt={fmtX(1)} rightFmt={fmtX(1)}
+      series={[{ key: 'backlog_builds', label: 'Backlog / Build médio', color: C_RED, type: 'line', axis: 'left', width: 2.2 }]}/>
+  );
+}
+
+function InventoryCard({ data }) {
+  const rows = useMemo(() => {
+    const src = (data.tupy_act || []).filter(r => r.inventory != null || r.sales != null);
+    const salesMM12 = rolling(src, 'sales', 12);
+    return src.map((r, i) => ({ year: r.year, month: r.month, inventory: r.inventory, sales: r.sales,
+      inv_sales: r.inventory != null && salesMM12[i] ? r.inventory / salesMM12[i] : null }));
+  }, [data]);
+  return (
+    <ComboCard cardId="card-tupy-inventory" title="Inventory"
+      eyebrow="ACT Research · Estoque e vendas no varejo · Classe 8 · EUA"
+      rows={rows} leftFmt={fmtK} rightFmt={fmtX(1)}
+      series={[
+        { key: 'inv_sales', label: 'Inventory / Sales MM12M', color: C_RED,   type: 'line', axis: 'right', width: 2.2, desc: 'eixo dir.' },
+        { key: 'inventory', label: 'Inventory',               color: C_BLUE,  type: 'bar',  axis: 'left' },
+        { key: 'sales',     label: 'Sales',                   color: C_GREEN, type: 'line', axis: 'left', width: 1.6 },
+      ]}/>
+  );
+}
+
+function TruckCycleCard({ data }) {
+  const rows = useMemo(() => (data.tupy_act || [])
+    .filter(r => r.net_orders_ltm_t6 != null || r.builds_ltm != null || r.sales_ltm != null)
+    .map(r => ({ year: r.year, month: r.month, net_ltm: r.net_orders_ltm_t6, builds_ltm: r.builds_ltm,
+      sales_ltm: r.sales_ltm, cancel_ltm: r.cancellations_ltm })), [data]);
+  return (
+    <ComboCard cardId="card-tupy-truck-cycle" title="Projeção do Ciclo do Caminhão"
+      eyebrow="ACT Research · Acumulados de 12 meses, com Net Orders adiantados 6 meses · Classe 8 · EUA"
+      rows={rows} leftFmt={fmtK} rightFmt={fmtPctAxis} height={320}
+      note="Net Orders deslocados: pedidos de hoje viram produção ~6 meses à frente"
+      series={[
+        { key: 'net_ltm',    label: 'LTM Net Order (t-6 a t-17)', color: C_BLUE,   type: 'line', axis: 'left', width: 2.4 },
+        { key: 'builds_ltm', label: 'LTM Builds (t-1 a t-12)',    color: C_ORANGE, type: 'line', axis: 'left', width: 2.2 },
+        { key: 'sales_ltm',  label: 'LTM Sales (t0 a t-11)',      color: C_GREEN,  type: 'line', axis: 'left', width: 2.2 },
+        { key: 'cancel_ltm', label: 'LTM Taxa de Cancelamento',   color: C_GREY,   type: 'bar',  axis: 'right', opacity: 0.35, desc: 'eixo dir.' },
+      ]}/>
+  );
+}
+
 // Sub-abas da Tupy: por enquanto só "EUA" (ciclo de caminhões americano).
 export function TupyTab({ data }) {
   return (
     <main className="main">
       <NetOrdersCard data={data}/>
+      <NetOrdersCard data={data} field="builds" title="Builds" cardId="card-tupy-builds"
+        eyebrow="ACT Research · Produção de caminhões Classe 8 · EUA" events={[]} monthEvents={[]}/>
+      <BookToBillCard data={data}/>
+      <BacklogCard data={data}/>
+      <InventoryCard data={data}/>
+      <TruckCycleCard data={data}/>
       <FreightCard data={data}/>
     </main>
   );

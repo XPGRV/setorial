@@ -9,8 +9,8 @@ import { ChartControls } from './price-card.jsx'
 
 const { useState, useMemo } = React;
 
-// Ano corrente em vermelho, como na apresentação do time.
-const TUPY_CHART_ACCENT = 'oklch(0.66 0.21 25)';
+// Ano corrente em verde, padrão dos gráficos sazonais da dashboard.
+const TUPY_CHART_ACCENT = 'oklch(0.82 0.18 155)';
 const BAR_COLOR         = 'oklch(0.58 0.12 262)';   // azul Tupy, clareado p/ o tema escuro
 const BAR_COLOR_HOVER   = 'oklch(0.70 0.14 262)';
 const AVG_ALL_COLOR     = 'oklch(0.74 0.14 55)';
@@ -86,15 +86,15 @@ function niceStep(range, target = 5) {
 }
 
 function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRecent, completeTo, unit }) {
-  const W = 1000, H = 360;
-  const padL = 14, padR = 64, padT = 30, padB = 30;
+  const W = 1000, H = 290;
+  const padL = 14, padR = 64, padT = 26, padB = 30;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
   const first = annual[0]?.year ?? 0;
   const n = annual.length;
   const slotW = chartW / Math.max(n, 1);
-  const barW = Math.max(2, slotW * 0.62);
+  const barW = Math.max(2, slotW * 0.5);
   const xSlot = yr => padL + (yr - first) * slotW;          // borda esquerda do ano
   const xMid  = yr => xSlot(yr) + slotW / 2;
 
@@ -134,17 +134,17 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
       for (let yr = from; yr <= to; yr++) top = Math.max(top, byYear[yr]?.value ?? 0);
       const x1 = xSlot(from) + 2, x2 = xSlot(to) + slotW - 2;
       const text = eventLabel(ev);
-      const textW = text.length * 6.2;
+      const textW = text.length * 5.3;
       const cx = (x1 + x2) / 2;
-      const by = y(top) - 8;                                   // colchete
+      const by = y(top) - 6;                                   // colchete
       // Se passar por cima de uma barra vizinha, o contorno (halo) mantém o texto legível.
       const l = cx - textW / 2 - 3, r = cx + textW / 2 + 3;
       let ly = by - 5;                                         // base do texto
-      const box = () => ({ l, r, t: ly - 12, b: ly + 3 });
+      const box = () => ({ l, r, t: ly - 10, b: ly + 3 });
       const hit = b => placed.some(p => b.l < p.r && b.r > p.l && b.t < p.b && b.b > p.t);
       let guard = 0;
-      while (hit(box()) && guard++ < 30) ly -= 4;
-      ly = Math.max(ly, padT + 12);
+      while (hit(box()) && guard++ < 30) ly -= 3;
+      ly = Math.max(ly, padT + 10);
       placed.push(box(), { l: x1, r: x2, t: by - 1, b: by + 6 });
       return { ev, from, to, x1, x2, cx, by, ly, text };
     });
@@ -215,14 +215,14 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
         {avgsRender && (
           <g className={avgsLeaving ? 'rx-events-leaving' : ''} style={{ animation: 'rx-fade-in .3s ease-out' }}>
             {avgAll != null && (<>
-              <line x1={padL} x2={W - padR} y1={y(avgAll)} y2={y(avgAll)} stroke={AVG_ALL_COLOR} strokeWidth="1.6" strokeDasharray="6 4"/>
-              <text x={padL + 4} y={y(avgAll) + 12} style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, fill: AVG_ALL_COLOR, fontWeight: 600 }}>
+              <line x1={padL} x2={W - padR} y1={y(avgAll)} y2={y(avgAll)} stroke={AVG_ALL_COLOR} strokeWidth="1.2" strokeDasharray="6 4"/>
+              <text x={padL + 4} y={y(avgAll) + 11} style={{ fontFamily: 'var(--font-mono)', fontSize: 8.5, fill: AVG_ALL_COLOR, fontWeight: 500 }}>
                 Média {first}–{completeTo} · {fmtCompact(avgAll, { big: true })}
               </text>
             </>)}
             {avgRecent != null && (<>
-              <line x1={padL} x2={W - padR} y1={y(avgRecent)} y2={y(avgRecent)} stroke={AVG_RECENT_COLOR} strokeWidth="1.6" strokeDasharray="6 4"/>
-              <text x={padL + 4} y={y(avgRecent) - 5} style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, fill: AVG_RECENT_COLOR, fontWeight: 600 }}>
+              <line x1={padL} x2={W - padR} y1={y(avgRecent)} y2={y(avgRecent)} stroke={AVG_RECENT_COLOR} strokeWidth="1.2" strokeDasharray="6 4"/>
+              <text x={padL + 4} y={y(avgRecent) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: 8.5, fill: AVG_RECENT_COLOR, fontWeight: 500 }}>
                 Média {RECENT_FROM}+ · {fmtCompact(avgRecent, { big: true })}
               </text>
             </>)}
@@ -239,9 +239,9 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
               const on = hoverEvent === ev || hover === ev.year;
               return (
                 <g key={ev.label} onMouseEnter={() => setHoverEvent(ev)} onMouseLeave={() => setHoverEvent(null)} style={{ cursor: 'help' }}>
-                  <line x1={x} x2={x} y1={padT - 12} y2={y(0)} stroke={c} strokeWidth={on ? 2.2 : 1.6} strokeDasharray="6 4" opacity={0.85}/>
-                  <text x={atEdge ? x - 4 : x - 4} y={padT - 16} textAnchor="end"
-                    style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fill: c, fontWeight: 700, letterSpacing: '0.02em' }}>
+                  <line x1={x} x2={x} y1={padT - 10} y2={y(0)} stroke={c} strokeWidth={on ? 1.8 : 1.2} strokeDasharray="5 4" opacity={0.85}/>
+                  <text x={atEdge ? x - 4 : x - 4} y={padT - 13} textAnchor="end"
+                    style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: c, fontWeight: 600, letterSpacing: '0.02em' }}>
                     {atEdge ? `› ${ev.label}` : ev.label}
                   </text>
                   <rect x={x - 6} y={padT - 28} width={12} height={y(0) - padT + 28} fill="transparent"/>
@@ -253,16 +253,16 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
               const on = hoverEvent === r.ev;
               return (
                 <g key={i} onMouseEnter={() => setHoverEvent(r.ev)} onMouseLeave={() => setHoverEvent(null)} style={{ cursor: 'help' }}>
-                  <path d={`M${r.x1},${r.by + 6} V${r.by} H${r.x2} V${r.by + 6}`} fill="none" stroke={c} strokeWidth={on ? 2.2 : 1.5}/>
+                  <path d={`M${r.x1},${r.by + 5} V${r.by} H${r.x2} V${r.by + 5}`} fill="none" stroke={c} strokeWidth={on ? 1.8 : 1.1}/>
                   {r.ly < r.by - 8 && (
                     <line x1={r.cx} x2={r.cx} y1={r.by} y2={r.ly + 3} stroke={c} strokeWidth={1} strokeDasharray="2 2" opacity={0.8}/>
                   )}
                   <text x={r.cx} y={r.ly} textAnchor="middle"
-                    style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fill: c, fontWeight: 700,
-                      stroke: 'var(--bg-panel)', strokeWidth: 3.5, paintOrder: 'stroke', strokeLinejoin: 'round' }}>
+                    style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: c, fontWeight: 600,
+                      stroke: 'var(--bg-panel)', strokeWidth: 3, paintOrder: 'stroke', strokeLinejoin: 'round' }}>
                     {r.text}
                   </text>
-                  <rect x={r.cx - r.text.length * 3.1 - 2} y={r.ly - 12} width={r.text.length * 6.2 + 4} height={15} fill="transparent"/>
+                  <rect x={r.cx - r.text.length * 2.65 - 2} y={r.ly - 10} width={r.text.length * 5.3 + 4} height={13} fill="transparent"/>
                   <rect x={r.x1} y={r.by - 3} width={r.x2 - r.x1} height={10} fill="transparent"/>
                 </g>
               );

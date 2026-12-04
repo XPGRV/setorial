@@ -357,11 +357,15 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
             {s.arrow ? `${s.arrow} ` : ''}{s.label}
           </span>
         ))}
-        {showEvents && (
-          <span className="legend-year" style={{ padding: '2px 6px', marginLeft: 'auto', opacity: 0.7 }}>
-            passe o mouse num evento ou ano para ler a explicação
-          </span>
-        )}
+        {/* Dica + selo de status dos dados ([data-ds-slot]) lado a lado, sem sobreposição */}
+        <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
+          {showEvents && (
+            <span className="legend-year" style={{ padding: '2px 6px', opacity: 0.7 }}>
+              passe o mouse num evento ou ano para ler a explicação
+            </span>
+          )}
+          <span data-ds-slot="" style={{ display: 'flex', alignItems: 'center' }}/>
+        </span>
       </div>
     </div>
   );
@@ -517,6 +521,7 @@ function NetOrdersCard({ data }) {
   );
 }
 
+// Sub-abas da Tupy: por enquanto só "EUA" (ciclo de caminhões americano).
 export function TupyTab({ data }) {
   return (
     <main className="main">

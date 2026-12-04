@@ -404,7 +404,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
         ) : activeDataset === 'marcopolo' ? (
           <ComingSoon name="Marcopolo" icon={SIcon.marcopolo}/>
         ) : activeDataset === 'tupy' ? (
-          <TupyTab data={data} accent={accent}/>
+          <TupyTab data={data} accent={accent} tab={tab}/>
         ) : tab === 'precos' ? (
           <PrecosTab data={data} accent={accent}/>
         ) : (
@@ -418,6 +418,8 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
 
 // ---------------- Sidebar ----------------
 const SIcon = {
+  // Silhueta simplificada dos EUA (48 estados contíguos)
+  usa: <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"><path d="M1.8 6.6 9 7.1l5.1.4 1.3-.8 1.5 1.1 2.4-1 2.1-1.6.6 1.5-1.5 2-.5 2-1.5 2.1-.4 2 1 3.4-1.1.5-1.4-2.9-2.6.2-1.4 1.3-1.6-.5-1 1.6-1.5-2.1-2-.5-2-1.5-1.5-1.5-1-3Z"/></svg>,
   grains: <Wheat size={16} strokeWidth={1.8}/>,
   soy: <Sprout size={16} strokeWidth={1.8}/>,
   // size=2/3 → 1.5*(2/3)rem = 1rem = 16px, igual aos demais ícones da sidebar
@@ -529,6 +531,8 @@ function Sidebar({ tab, setTab, activeDataset, setActiveDataset, onUpload, dashb
   const agroTab     = tab === 'soja' ? 'soja' : tab === 'milho' ? 'milho' : 'algodao';
   // Sub-aba efetiva da WEG p/ destaque na sidebar — espelha o fallback do WegTab.
   const wegTab      = tab === 'peers' ? 'peers' : tab === 'eie' ? 'eie' : 'transformadores';
+  // Tupy só tem a sub-aba EUA por enquanto.
+  const tupyTab     = 'eua';
 
   const PT_MONTHS = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
   const _now = new Date();
@@ -693,11 +697,16 @@ function Sidebar({ tab, setTab, activeDataset, setActiveDataset, onUpload, dashb
             <span className="sidebar-item-label" style={{textTransform:'uppercase', letterSpacing:'0.1em', fontSize:11}}>Marcopolo</span>
             <span className="sidebar-soon">em breve</span>
           </button>
-          <button className={`sidebar-item ${isTupy ? 'is-on' : ''}`} onClick={() => onPick('tupy')}>
-            <span className={`sidebar-item-icon${isTupy ? ' is-icon-breathing' : ''}`}>{SIcon.tupy}</span>
-            <span className="sidebar-item-label" style={{textTransform:'uppercase', letterSpacing:'0.1em', fontSize:11}}>Tupy</span>
-            <span className="sidebar-soon">em breve</span>
-          </button>
+          <div className="sidebar-group">
+            <GroupHeader groupId="tupy" icon={SIcon.tupy} isActive={isTupy}
+              label="Tupy" labelStyle={{textTransform:'uppercase', letterSpacing:'0.1em', fontSize:11}}/>
+            {openGroup.has('tupy') && (
+              <button className={`sidebar-item ${isTupy && tupyTab==='eua' ? 'is-on' : ''}`} onClick={() => onPick('tupy', 'eua')}>
+                <span className="sidebar-item-icon">{SIcon.usa}</span>
+                <span className="sidebar-item-label">EUA</span>
+              </button>
+            )}
+          </div>
         </>}
         {dashboardSection === 'rental' && <>
           <div className="sidebar-group">

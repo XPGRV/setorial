@@ -54,13 +54,14 @@ export const PLANILHAS = {
 export const DATASET_LABELS = {
   beef_br: 'Beef BR', beef_us: 'Beef US', poultry_br: 'Frango BR', poultry_us: 'Frango US',
   macro: 'Macro', weg: 'WEG', rental: 'Rental', transportes: 'Transportes',
-  agro: 'Agro', software: 'Software',
+  agro: 'Agro', software: 'Software', tupy: 'Tupy',
 }
 
 export const DATASET_FILES = {
   beef_br: 'BeefBR.xlsm', beef_us: 'BeefUS.xlsm', poultry_br: 'FrangoBR.xlsm', poultry_us: 'FrangoUS.xlsm',
   macro: 'Planilha - Selic.xlsm', weg: 'WEG - Setorial.xlsm', rental: 'CarRental.xlsm',
   transportes: 'Transportes.xlsm', agro: 'Agro.xlsm', software: 'TOTVS - Setorial.xlsm',
+  tupy: 'Caminhões.xlsm',
 }
 
 // dataset -> job do coleta-tudo.yml (Macro e Software não têm coleta de API)
@@ -156,6 +157,9 @@ export const SOURCES = {
 
   // Software
   'bbg:software_peers':bbg('Peers Software', 'software', 'software_peers', ['sap', 'oracle', 'microsoft', 'totvs']),
+
+  // Tupy
+  'man:tupy_act':      man('ACT Research · Classe 8 (manual)', 'tupy', 'tupy_act', ['net_orders']),
 }
 
 // ── Card → fontes ───────────────────────────────────────────────────────────
@@ -245,6 +249,8 @@ export const CARD_SOURCES = {
   // Software
   'card-software-peers': ['bbg:software_peers'],
   'card-software-peers-pe': ['bbg:software_peers'],
+  // Tupy
+  'card-tupy-net-orders': ['man:tupy_act'],
 }
 
 // ── Datas ───────────────────────────────────────────────────────────────────

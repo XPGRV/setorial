@@ -45,6 +45,7 @@ const DATASET_DATA_KEYS = {
   transportes:['transport_grains', 'transport_freights'],
   agro:       ['agro_cotton_daily', 'agro_soy_daily', 'agro_corn_daily', 'agro_cotton_futures', 'agro_soy_futures', 'agro_corn_futures', 'agro_dollar_futures'],
   software:   ['software_peers'],
+  tupy:       ['tupy_act', 'tupy_freight_weekly'],
 }
 const DATASET_META_KEYS = {
   beef_us: 'us', beef_br: 'br', poultry_br: 'poultry_br',
@@ -53,11 +54,12 @@ const DATASET_META_KEYS = {
   transportes: 'transportes',
   agro: 'agro',
   software: 'software',
+  tupy: 'tupy',
 }
 const SECTION_DATASETS = {
   proteinas:    ['beef_us', 'beef_br', 'poultry_br', 'poultry_us'],
   macro:        ['macro'],
-  capitalgoods: ['weg'],
+  capitalgoods: ['weg', 'tupy'],
   rental:       ['rental'],
   transportes:  ['transportes'],
   agro:         ['agro'],

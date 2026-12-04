@@ -17,6 +17,7 @@ import { RentalTab } from './rental-tab.jsx'
 import { TransportesTab } from './transportes-tab.jsx'
 import { AgroTab, SOJA_ACCENT, COTTON_ACCENT, CORN_ACCENT } from './agro-tab.jsx'
 import { SoftwareTab } from './software-tab.jsx'
+import { TupyTab } from './tupy-tab.jsx'
 import { CicloDoBoi } from './ciclo-boi.jsx'
 import { EVENTS, MONTHS_PT, availableYears, fmt, latestNonNull } from './data-utils.jsx'
 import { PriceCard, DailySeasonalCard } from './price-card.jsx'
@@ -70,7 +71,7 @@ const darkenAccent = (str, maxL = 0.55) => {
 // Accents das empresas de Capital Goods (além da WEG)
 const MARCOPOLO_ACCENT = 'oklch(0.706 0.169 52)';  // laranja Marcopolo (RGB 244,129,32)
 const EMBRAER_ACCENT   = 'oklch(0.274 0.110 279.8)';   // azul-marinho Embraer (RGB 32,27,91)
-const TUPY_ACCENT      = 'oklch(0.304 0.091 265.4)';   // azul Tupy (#182B5C)
+const TUPY_ACCENT      = 'oklch(0.52 0.13 263)';     // azul Tupy (#182B5C) clareado p/ contraste no tema escuro
 const SOFTWARE_ACCENT  = 'oklch(0.68 0.16 295)';        // violeta — setor Software
 
 
@@ -91,7 +92,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
   const [activeDataset, setActiveDataset] = useState(() => {
     try {
       const d = new URLSearchParams(window.location.search).get('dataset');
-      if (['beef_us', 'beef_br', 'poultry_br', 'poultry_us', 'macro', 'weg', 'rental', 'transportes', 'agro', 'software'].includes(d)) return d;
+      if (['beef_us', 'beef_br', 'poultry_br', 'poultry_us', 'macro', 'weg', 'rental', 'transportes', 'agro', 'software', 'tupy'].includes(d)) return d;
     } catch {}
     return initialDataset;
   });
@@ -403,7 +404,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
         ) : activeDataset === 'marcopolo' ? (
           <ComingSoon name="Marcopolo" icon={SIcon.marcopolo}/>
         ) : activeDataset === 'tupy' ? (
-          <ComingSoon name="Tupy" icon={SIcon.tupy}/>
+          <TupyTab data={data} accent={accent}/>
         ) : tab === 'precos' ? (
           <PrecosTab data={data} accent={accent}/>
         ) : (
@@ -869,7 +870,9 @@ function TopBar({ meta, onUpload, activeDataset, colorMode = 'dark', onCycleMode
     ? (meta?.agro ?? null)
     : activeDataset === 'software'
     ? (meta?.software ?? null)
-    : (activeDataset === 'embraer' || activeDataset === 'marcopolo' || activeDataset === 'tupy')
+    : activeDataset === 'tupy'
+    ? (meta?.tupy ?? null)
+    : (activeDataset === 'embraer' || activeDataset === 'marcopolo')
     ? null
     : (meta?.br ?? (meta?.updated ? meta : null));
   return (

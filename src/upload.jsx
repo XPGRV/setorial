@@ -26,6 +26,7 @@ async function refreshDashboard(onLoad, dataset) {
     beef_us: 'us', beef_br: 'br', poultry_us: 'poultry_us',
     poultry_br: 'poultry_br', macro: 'selic', weg: 'weg',
     rental: 'rental', transportes: 'transportes', agro: 'agro', software: 'software',
+    tupy: 'tupy',
   };
   const metaKey = metaKeys[dataset] || 'br';
   const expectedUpdate = json.meta?.[metaKey]?.updated;
@@ -65,7 +66,11 @@ function useRelativeTime(iso) {
   return iso ? formatRelative(iso) : '';
 }
 
+// Sub-abas que ainda não têm planilha (tela "Em breve"): não há o que atualizar.
+const NO_SPREADSHEET = new Set(['embraer', 'marcopolo']);
+
 const RefreshWidget = ({ onLoad, dataset, lastUpdate, currentSource }) => {
+  const noSheet = NO_SPREADSHEET.has(dataset);
   const [status, setStatus] = React.useState(null);
   const relativeTime = useRelativeTime(lastUpdate);
 
@@ -88,7 +93,8 @@ const RefreshWidget = ({ onLoad, dataset, lastUpdate, currentSource }) => {
 
   return (
     <div className="upload-widget">
-      <button className="upload-btn" onClick={handleRefresh} disabled={status?.kind === 'loading'}>
+      <button className="upload-btn" onClick={handleRefresh} disabled={noSheet || status?.kind === 'loading'}
+        title={noSheet ? 'Esta aba ainda não tem planilha' : undefined}>
         <RefreshIcon/>
         <span>Atualizar planilha</span>
       </button>
@@ -101,7 +107,7 @@ const RefreshWidget = ({ onLoad, dataset, lastUpdate, currentSource }) => {
             <span className="upload-last-time">atualizado {relativeTime}</span>
           </span>
         ) : (
-          <span className="upload-hint">buscar Drive</span>
+          <span className="upload-hint">{noSheet ? 'sem planilha' : 'buscar Drive'}</span>
         )}
       </div>
     </div>
@@ -119,6 +125,7 @@ const ALL_DATASETS = [
   { key: 'transportes', label: 'Transportes' },
   { key: 'agro',      label: 'Agro'     },
   { key: 'software',  label: 'Software' },
+  { key: 'tupy',      label: 'Tupy'     },
 ];
 
 const SidebarRefresh = ({ onLoad }) => {

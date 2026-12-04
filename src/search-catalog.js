@@ -9,7 +9,7 @@ const DATASET_LABELS = {
   beef_br: 'Beef BR', beef_us: 'Beef US',
   poultry_br: 'Poultry BR', poultry_us: 'Poultry US',
   macro: 'Macro', weg: 'WEG', rental: 'Rental', transportes: 'Transportes',
-  agro: 'Agro', software: 'Software',
+  agro: 'Agro', software: 'Software', tupy: 'Tupy',
 }
 
 const TAB_LABELS = {
@@ -31,6 +31,7 @@ const DATASET_KEYWORDS = {
   transportes: 'transportes logistica frete fretes graos soja milho exportacao secex',
   agro: 'agro agricultura agronegocio commodities agricolas soja milho algodao cotton soybean corn',
   software: 'software erp tecnologia ti totvs sap sage oracle salesforce adobe microsoft igv soxx peers',
+  tupy: 'tupy tupy3 capital goods caminhoes caminhao trucks classe 8 class 8 act eua fundicao blocos',
 }
 
 const RAW_ITEMS = [
@@ -46,6 +47,8 @@ const RAW_ITEMS = [
   ['weg',null,null,'WEG','capital goods bens de capital industria equipamentos transformadores motores peers'],
   ['weg','transformadores',null,'WEG · Transformadores','transformador transformadores transformer ppi secex exportacao'],
   ['weg','eie',null,'WEG · EIE','eie motores automacao exportacao exportacoes secex sh6 brasil santa catarina sc'],
+  ['tupy',null,null,'Tupy','caminhoes caminhao trucks classe 8 act eua pedidos'],
+  ['tupy',null,'card-tupy-net-orders','Tupy · Net Orders','net orders pedidos liquidos caminhoes classe 8 act sazonal historico anual ciclo epa frete'],
   ['rental','precos',null,'Rental · Carros','rental carros automoveis veiculos precos spreads'],
   ['rental','precos','card-rental-car-prices','Preços e Spreads · Carros','automovel novo usado spread preco indice'],
   ['rental','peers','card-rental-peers','Peers · Comparação de Preço','localiza movida vamos rent3 movi3 vamo3 cotacao preco base 100'],
@@ -150,7 +153,7 @@ export function searchDestinations(query) {
 
 export function dashboardPathForDataset(dataset) {
   if (dataset === 'macro') return '/macro'
-  if (dataset === 'weg') return '/capitalgoods'
+  if (dataset === 'weg' || dataset === 'tupy') return '/capitalgoods'
   if (dataset === 'rental') return '/rental'
   if (dataset === 'transportes') return '/transportes'
   if (dataset === 'agro') return '/agro'

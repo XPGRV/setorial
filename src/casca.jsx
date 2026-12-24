@@ -2,7 +2,8 @@ import React from 'react'
 import { SETORES, folhaAtual, nomeSetor, rotaDe, setorDe } from './setores.js'
 import { searchDestinations } from './search-catalog.js'
 import { DataStatusBadge, useAvisosDoMenu } from './status-signal.jsx'
-import { Contexto, Trilho, useLegendaViva, useTrilho } from './efeitos.jsx'
+import { Ambiente, Contexto, Trilho, useDock, useLegendaViva, useTrilho } from './efeitos.jsx'
+import { Previa, chavePrevia } from './previa.jsx'
 import { useNumeros } from './numeros.js'
 import { calmo } from './grafico.jsx'
 
@@ -49,7 +50,7 @@ function Folha({ item, atual, irPara, i, avisos }) {
     return <span className="ms-folha is-breve" style={{ '--i': i }}>{item.nome}<small>em breve</small></span>
   }
   return (
-    <a className="ms-folha" style={{ '--i': i }} href={rotaDe(item)} data-folha={`${item.ds}/${item.tab || ''}`}
+    <a className="ms-folha" style={{ '--i': i }} href={rotaDe(item)} data-folha={`${item.ds}/${item.tab || ''}`} data-previa={chavePrevia(item)}
       aria-current={on ? 'page' : undefined}
       onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irPara({ dataset: item.ds, tab: item.tab }) } }}>
       <span>{item.nome}<Ponto aviso={avisos[`${item.ds}/${item.tab || ''}`]}/></span>{item.emBreve && <small>em breve</small>}
@@ -136,7 +137,7 @@ function ListaSetores({ setor, atual, irPara, irInicio, compacto }) {
         if (itens.length === 1) {
           const f = itens[0]
           return (
-            <a key={s.id} {...comum} href={rotaDe(f)}
+            <a key={s.id} {...comum} href={rotaDe(f)} data-previa={chavePrevia(f)}
               onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); if (!ativo) irPara({ dataset: f.ds, tab: f.tab }) } }}>{dentro}</a>
           )
         }
@@ -264,6 +265,7 @@ export function MenuLateral() {
 function Menu({ setor, atual, irPara, irInicio, rodape, carregando }) {
   const compacto = useMenuCompacto()
   const trilho = useTrilho(setor, `${atual?.ds}/${atual?.tab}/${compacto}`)
+  useDock(trilho.menu)
   return (
     <>
       <a className="ms-pular" href="#conteudo">Ir para os gráficos</a>
@@ -275,6 +277,8 @@ function Menu({ setor, atual, irPara, irInicio, rodape, carregando }) {
         <ListaSetores setor={setor} atual={atual} irPara={irPara} irInicio={irInicio} compacto={compacto}/>
         {rodape && <div className="ms-menu-rodape">{rodape}</div>}
       </nav>
+      <Previa menu={trilho.menu}/>
+      <Ambiente setor={setor} menu={trilho.menu}/>
     </>
   )
 }

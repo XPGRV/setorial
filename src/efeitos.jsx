@@ -1,6 +1,7 @@
 import React from 'react'
 import { calmo } from './grafico.jsx'
 import { AVISO, rolagemDe } from './destaque.js'
+import { emAbertura } from './abertura.js'
 
 // Efeitos de cursor e de rolagem. Nenhum deles altera dados, ordem ou estrutura
 // dos gráficos, e cada um pode ser retirado sozinho.
@@ -129,7 +130,23 @@ export function useSurgirCartoes(aba) {
 let ultimo = null // onde o fundo estava, para a próxima página continuar dali
 let ultimoSub = null // o mesmo para a aba aberta dentro do setor
 
-const DESLIZE = { duration: 380, easing: 'cubic-bezier(.45, .05, .2, 1)' }
+
+// Marca líquida: o fundo se recolhe numa gota junto à borda esquerda (na coluna
+// dos ícones, para não tapar os nomes), estica até o alvo e se abre de novo.
+// `salto` é quanto o ponto de partida está longe do alvo; `gota`, a largura mínima.
+function escorrer(el, salto, gota, cores) {
+  const d = Math.abs(salto), desce = salto < 0, W = el.offsetWidth, H = el.offsetHeight
+  const largura = Math.max(gota, W - d * 2)
+  const estica = Math.min(d * .5, 90), falta = d * .1
+  const [de, para] = cores || []
+  const quadro = (y, w, h, cor, resto) => ({ transform: `translateY(${y}px)`, width: `${w}px`, height: `${h}px`, ...(cor && { backgroundColor: cor }), ...resto })
+  el.animate([
+    quadro(salto, W, H, de, { easing: 'cubic-bezier(.45, .05, .8, .7)' }),
+    quadro(desce ? -(falta + estica) : falta, largura, H + estica, para, { offset: .48, easing: 'cubic-bezier(.2, .5, .3, 1)' }),
+    quadro(desce ? 1 : 0, W + 3, H - 1, para, { offset: .84, easing: 'ease-in-out' }),
+    quadro(0, W, H, para),
+  ], { duration: 480 })
+}
 
 export function useTrilho(setor, aba) {
   const menu = React.useRef(null), marca = React.useRef(null), sub = React.useRef(null), rastro = React.useRef(null)
@@ -165,7 +182,7 @@ export function useTrilho(setor, aba) {
       if (alvo !== alvoSub && !calmo()) {
         const salto = ultimoSub?.setor === setor ? ultimoSub.topo - l.top : null
         if (salto == null) ms.animate({ opacity: [0, 1] }, { duration: 260, delay: 90, fill: 'backwards' })
-        else if (Math.abs(salto) > 1) ms.animate({ transform: [`translateY(${salto}px)`, 'none'] }, DESLIZE)
+        else if (Math.abs(salto) > 1) escorrer(ms, salto, l.width * .45)
       }
       alvoSub = alvo
       ultimoSub = { setor, topo: l.top }
@@ -175,7 +192,7 @@ export function useTrilho(setor, aba) {
     if (posicionar() && ultimo && !calmo()) {
       const salto = ultimo.topo - m.offsetTop
       if (Math.abs(salto) > 1) {
-        m.animate([{ transform: `translateY(${salto}px)`, backgroundColor: ultimo.cor }, { transform: 'none', backgroundColor: cor }], DESLIZE)
+        escorrer(m, salto, 48, [ultimo.cor, cor])
       }
     }
     posicionarSub()
@@ -387,4 +404,67 @@ export function Trilho({ chave }) {
       ))}
     </nav>
   )
+}
+
+// ── Dock: os ícones do menu crescem conforme o cursor chega perto ────────────
+const CRESCE = .2, ALCANCE = 46 // tamanho a mais e distância, em px, em que o efeito cai
+
+export function useDock(menu) {
+  React.useEffect(() => {
+    if (calmo()) return
+    const nav = menu.current
+    let quadro = 0, antes = 0, y = null
+    const agora = new Map()
+    const passo = t => {
+      const k = 1 - Math.exp(-Math.min(48, t - (antes || t - 16)) / 75)
+      antes = t
+      const itens = [...nav.querySelectorAll('.ms-item')]
+      const alvos = itens.map(el => {
+        if (y == null) return 0
+        const b = el.getBoundingClientRect(), d = b.top + b.height / 2 - y
+        return CRESCE * Math.exp(-(d * d) / (2 * ALCANCE * ALCANCE))
+      })
+      let mexe = false
+      itens.forEach((el, i) => {
+        let v = agora.get(el) || 0
+        v += (alvos[i] - v) * k
+        if (Math.abs(alvos[i] - v) < .001) v = alvos[i]; else mexe = true
+        if (v === (agora.get(el) || 0)) return
+        agora.set(el, v)
+        if (v) el.style.setProperty('--dock', v.toFixed(4)); else el.style.removeProperty('--dock')
+      })
+      quadro = mexe ? requestAnimationFrame(passo) : 0
+      if (!mexe && y == null) nav.removeAttribute('data-dock')
+    }
+    const andar = () => { if (!quadro) { antes = 0; quadro = requestAnimationFrame(passo) } }
+    const mover = e => { if (e.pointerType === 'mouse') { y = e.clientY; nav.setAttribute('data-dock', ''); andar() } }
+    const sair = () => { y = null; andar() }
+    nav.addEventListener('pointermove', mover)
+    nav.addEventListener('pointerleave', sair)
+    return () => { cancelAnimationFrame(quadro); nav.removeEventListener('pointermove', mover); nav.removeEventListener('pointerleave', sair) }
+  }, [menu])
+}
+
+// ── Ambiente: a cor do setor se espalha pelo fundo a partir do item clicado ──
+// Fica atrás de tudo: os gráficos são cartões opacos e não mudam de cor.
+export function Ambiente({ setor, menu }) {
+  const onda = React.useRef(null), antes = React.useRef(setor)
+  React.useLayoutEffect(() => {
+    if (antes.current === setor) return
+    antes.current = setor
+    if (setor === 'inicio' || calmo() || emAbertura()) return
+    const item = menu.current.querySelector('.ms-item[aria-current]'), b = item?.getBoundingClientRect()
+    const w = window.innerWidth, h = window.innerHeight
+    const [x, y] = b?.width ? [b.left + 24, b.top + b.height / 2] : [w / 2, h - 40]
+    const raio = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) * 1.25
+    const el = onda.current
+    el.style.left = `${x}px`; el.style.top = `${y}px`
+    el.getAnimations().forEach(a => a.cancel())
+    el.animate([
+      { transform: 'scale(.02)', opacity: .9 },
+      { opacity: 1, offset: .35 },
+      { transform: `scale(${(raio / 400).toFixed(2)})`, opacity: 0 },
+    ], { duration: 1100, easing: 'cubic-bezier(.3, .5, .3, 1)' })
+  }, [setor, menu])
+  return <div className="ms-ambiente" data-setor={setor} aria-hidden="true"><i ref={onda}/></div>
 }

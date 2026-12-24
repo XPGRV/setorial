@@ -317,11 +317,11 @@ function ChartControls({
           <button
             className={`ctrl-btn ${showStats && chartStyle !== 'bars' ? 'is-on' : ''} ${chartStyle === 'bars' ? 'is-disabled' : ''}`}
             onClick={() => chartStyle !== 'bars' && setShowStats(v => !v)}>
-            MÉDIA + FAIXA
+            Média + faixa
           </button>
           <div className="events-toggle-wrap" onMouseEnter={onEventsEnter} onMouseLeave={onEventsLeave}>
             <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(v => !v)}>
-              EVENTOS
+              Eventos
             </button>
           {showEventsList && (
             <div className="events-list-popup">

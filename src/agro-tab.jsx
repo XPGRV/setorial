@@ -279,7 +279,7 @@ function FuturesCurveCard({ series, cardId, title, sub, unit, scale = 1 }) {
         <div className="card-controls" style={{alignSelf:'center'}}>
           <div className="ctrl-btn-group">
             <button className={`ctrl-btn ${showPast ? 'is-on' : ''}`} onClick={() => setShowPast(v => !v)}>
-              LINHAS PASSADAS
+              Linhas passadas
             </button>
           </div>
         </div>

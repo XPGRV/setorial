@@ -1,3 +1,4 @@
+import { tamanhoGrafico } from './tamanho-grafico.js'
 import React from 'react'
 import { EventDot, useFadeOut, useTrackedYears } from './data-utils.jsx'
 
@@ -120,13 +121,13 @@ function ProductionControls({
       <div className="card-ctrl-row">
         <div className="ctrl-btn-group">
           <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>
-            MÉDIA + FAIXA
+            Média + faixa
           </button>
           <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>
-            EVENTOS
+            Eventos
           </button>
           <button className={`ctrl-btn ${!showForecast ? 'is-on' : ''}`} onClick={() => setShowForecast(s => !s)}>
-            SEM FORECAST
+            Sem forecast
           </button>
         </div>
         <div style={{marginLeft: 16}}>
@@ -152,7 +153,7 @@ function ProductionChart({
   events = [],
   showEvents = true,
 }) {
-  const W = 1000, H = 260;
+  const { W, H } = tamanhoGrafico(260);
   const padL = 72, padR = 24, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -168,17 +169,17 @@ function ProductionChart({
   const latestYear    = allShownYears.length ? Math.max(...allShownYears) : 0;
   const yearColor = yr => {
     const palette = [
-      'oklch(0.75 0.15 200)',
-      'oklch(0.68 0.16 255)',
-      'oklch(0.74 0.15 310)',
-      'oklch(0.78 0.17 35)',
-      'oklch(0.80 0.15 60)',
-      'oklch(0.72 0.16 0)',
-      'oklch(0.76 0.13 170)',
+      'var(--ano-1)',
+      'var(--ano-2)',
+      'var(--ano-3)',
+      'var(--ano-4)',
+      'var(--ano-5)',
+      'var(--ano-6)',
+      'var(--ano-7)',
     ];
     const age = latestYear - yr;
     if (age === 0) return accent;
-    return age - 1 < palette.length ? palette[age - 1] : 'oklch(0.48 0.01 260)';
+    return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
 
   // ── ALL hooks must come before any early return ──────────────────────────────
@@ -309,7 +310,7 @@ function ProductionChart({
   const fmtLabel = v => v == null ? '' : Math.round(v).toLocaleString('pt-BR');
 
   const gradId = 'prod-grad';
-  const EVENT_COLOR = 'oklch(0.85 0.18 80)';
+  const EVENT_COLOR = 'var(--evento)';
   // Events that fall in the hovered quarter among visible years
   const eventsInHoverQ = hover != null && showEvents
     ? events.filter(ev => Math.ceil(ev.month / 3) - 1 === hover && allShownYears.includes(ev.year))
@@ -943,7 +944,7 @@ function buildAnnualSeries(records) {
 function AnnualProductionChart({ annualB, annualA, compYears, allYears, showForecast, accent, pair }) {
   const fmtSnap = s => { if (!s) return ''; const [mo, yr] = s.split('-'); return (PT_MON_ABBR[mo]||mo)+'-'+yr; };
   const { useState } = React;
-  const W = 1000, H = 260;
+  const { W, H } = tamanhoGrafico(260);
   const padL = 72, padR = 24, padT = 20, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -963,17 +964,17 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
   const latestYear = Math.max(...allYears);
   const yearColor  = yr => {
     const palette = [
-      'oklch(0.75 0.15 200)',
-      'oklch(0.68 0.16 255)',
-      'oklch(0.74 0.15 310)',
-      'oklch(0.78 0.17 35)',
-      'oklch(0.80 0.15 60)',
-      'oklch(0.72 0.16 0)',
-      'oklch(0.76 0.13 170)',
+      'var(--ano-1)',
+      'var(--ano-2)',
+      'var(--ano-3)',
+      'var(--ano-4)',
+      'var(--ano-5)',
+      'var(--ano-6)',
+      'var(--ano-7)',
     ];
     const age = latestYear - yr;
     if (age === 0) return accent;
-    return age - 1 < palette.length ? palette[age - 1] : 'oklch(0.48 0.01 260)';
+    return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
 
   // Y range
@@ -1322,7 +1323,7 @@ function AnnualProductionCard({
           <div className="card-ctrl-row">
             <div className="ctrl-btn-group">
               <button className={`ctrl-btn ${!showForecast ? 'is-on' : ''}`}
-                onClick={() => setShowForecast(s => !s)}>SEM FORECAST</button>
+                onClick={() => setShowForecast(s => !s)}>Sem forecast</button>
             </div>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { WegPeersChart } from './weg-tab.jsx'
 import { fmt } from './data-utils.jsx'
@@ -23,7 +24,7 @@ function RentalPriceChart({ rows, mode }) {
   const [hover, setHover] = React.useState(null)
   const [mouseY, setMouseY] = React.useState(0)
   const isMom = mode === 'mom'
-  const W = 1100, H = 390
+  const [W, H] = ehCelular() ? [520, 440] : [1100, 390]
   const pad = { l: 58, r: 62, t: 24, b: 48 }
   const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b
   const newField = isMom ? 'new_price_mom' : 'new_price_index'
@@ -61,7 +62,7 @@ function RentalPriceChart({ rows, mode }) {
         return <g key={v}><line x1={pad.l} x2={W-pad.r} y1={yy} y2={yy} className="rental-grid"/><text x={pad.l-10} y={yy+4} textAnchor="end" className="rental-axis">{isMom ? `${(v*100).toFixed(0)}%` : v.toFixed(0)}</text>{!isMom && <text x={W-pad.r+10} y={yy+4} className="rental-axis">{(spreadTicks[i]*100).toFixed(0)}%</text>}</g>
       })}
       <line x1={pad.l} x2={W-pad.r} y1={H-pad.b} y2={H-pad.b} className="rental-axis-line"/>
-      {yearTicks.map(r => <g key={`${r.year}-${r.i}`}>
+      {(ehCelular() ? rarear(yearTicks, innerW, 44) : yearTicks).map(r => <g key={`${r.year}-${r.i}`}>
         <line x1={x(r.i)} x2={x(r.i)} y1={pad.t} y2={H-pad.b} className="rental-grid rental-grid-x"/>
         <line x1={x(r.i)} x2={x(r.i)} y1={H-pad.b} y2={H-pad.b+5} className="rental-axis-line"/>
         <text x={x(r.i)} y={H-18} textAnchor="middle" className="rental-axis">{String(r.year).slice(-2)}</text>

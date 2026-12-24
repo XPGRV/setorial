@@ -1,407 +1,215 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Beef, Car, Factory, Train, Landmark, Search, ChevronRight, Sun, Moon, Sprout, CodeXml } from 'lucide-react'
-import { dashboardPathForDataset, searchDestinations } from './search-catalog.js'
+import { Casca, Icone, useModo } from './casca.jsx'
+import { DataStatusBoard, DataStatusSummary } from './status-signal.jsx'
 import { runRouteTransition } from './route-transition.js'
-import { DataStatusBadge, DataStatusBoard, DataStatusSummary } from './status-signal.jsx'
+import { aplicarSetor, nomeSetor, rotaDe } from './setores.js'
+import { DATASETS_RESUMO } from './resumo-home.js'
+import { Grafico, Pilula } from './grafico.jsx'
+import { MES, dataBR, num, ultimo, variacao } from './home-calculos.js'
+import { area, calendario, degraus, duasLinhas, faixaMensal, faixas, janelaLocadoras, limites, mosaico, semanas } from './home-desenhos.jsx'
 
-// ── Mesh reativo da topbar (canvas) ───────────────────────────────────────────
-// Malha de pontos que reage ao cursor: fundo navy + accent, constelação e glow.
-// Cores fixas de propósito (independentes do tema).
-const hex2rgb = (h) => {
-  h = h.replace('#', '')
-  if (h.length === 3) h = h.split('').map((c) => c + c).join('')
-  const n = parseInt(h, 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-}
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
-const rgba = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`
-
-function TopbarMesh({ accent = '#2f8fc4', spacing = 12, intensity = 0.3, speed = 1, children }) {
-  const canvasRef = React.useRef(null)
-  const barRef = React.useRef(null)
-
-  React.useEffect(() => {
-    const cv = canvasRef.current
-    const bar = barRef.current
-    const ctx = cv.getContext('2d')
-
-    const navy = [10, 21, 34]
-    const acc = hex2rgb(accent)
-    const hi = mix(acc, [232, 244, 255], 0.55)
-    const dim = mix(navy, acc, 0.5)
-
-    const g = { mx: -999, my: -999, tmx: -999, tmy: -999, pres: 0, tpres: 0,
-                dots: [], cols: 0, rows: 0, w: 0, h: 0, sp: spacing }
-
-    const size = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1)
-      const w = cv.clientWidth, h = cv.clientHeight
-      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      g.w = w; g.h = h
-      const sp = g.sp
-      const cols = Math.ceil(w / sp) + 1, rows = Math.ceil(h / sp) + 1
-      const offx = (w - (cols - 1) * sp) / 2, offy = (h - (rows - 1) * sp) / 2
-      g.cols = cols; g.rows = rows; g.dots = []
-      for (let j = 0; j < rows; j++)
-        for (let i = 0; i < cols; i++)
-          g.dots.push({ bx: offx + i * sp, by: offy + j * sp, x: 0, y: 0, act: 0 })
+// ── Dados: um resumo por planilha, buscado em paralelo e sempre na rede ──────
+function useResumos() {
+  const [estado, setEstado] = React.useState({ series: {}, situacao: {} })
+  const buscar = React.useCallback(async ds => {
+    setEstado(e => ({ ...e, situacao: { ...e.situacao, [ds]: 'carregando' } }))
+    try {
+      const r = await fetch(`/api/resumo-home?dataset=${ds}`, { cache: 'no-store', signal: AbortSignal.timeout(30000) })
+      if (!r.ok) throw new Error(`HTTP ${r.status}`)
+      const { series } = await r.json()
+      setEstado(e => ({ series: { ...e.series, ...series }, situacao: { ...e.situacao, [ds]: 'pronto' } }))
+    } catch {
+      setEstado(e => ({ ...e, situacao: { ...e.situacao, [ds]: 'erro' } }))
     }
-    size()
-
-    const ro = new ResizeObserver(size)
-    ro.observe(cv)
-
-    // Menos movimento: pinta a malha uma vez, estática, e não anima
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const paintStatic = () => {
-        const { w, h } = g
-        ctx.clearRect(0, 0, w, h)
-        for (const d of g.dots) {
-          ctx.beginPath(); ctx.arc(d.bx, d.by, Math.max(0.5, g.sp / 26), 0, 6.283)
-          ctx.fillStyle = rgba(dim, 0.07); ctx.fill()
-        }
-        ctx.fillStyle = rgba(hi, 0.5); ctx.fillRect(0, h - 1.5, w, 1.5)
-      }
-      paintStatic()
-      const roStatic = new ResizeObserver(() => { size(); paintStatic() })
-      roStatic.observe(cv)
-      return () => { ro.disconnect(); roStatic.disconnect() }
-    }
-
-    const move = (e) => {
-      const r = bar.getBoundingClientRect()
-      g.tmx = e.clientX - r.left; g.tmy = e.clientY - r.top; g.tpres = 1
-    }
-    const leave = () => { g.tpres = 0 }
-    bar.addEventListener('pointermove', move)
-    bar.addEventListener('pointerleave', leave)
-
-    let raf, t = 0, prev = performance.now()
-    const R = 150
-    const k = intensity
-
-    const frame = (now) => {
-      const dt = Math.min(0.05, (now - prev) / 1000)
-      prev = now; t += dt * speed
-      const { w, h } = g
-
-      g.mx += (g.tmx - g.mx) * 0.16
-      g.my += (g.tmy - g.my) * 0.16
-      g.pres += (g.tpres - g.pres) * 0.08
-
-      ctx.clearRect(0, 0, w, h)
-
-      for (const d of g.dots) {
-        const dx = d.bx - g.mx, dy = d.by - g.my, dist = Math.hypot(dx, dy)
-        let act = g.pres * Math.max(0, 1 - dist / R); act = act * act
-        const idle = 0.05 + 0.03 * Math.sin(d.bx * 0.045 + d.by * 0.03 + t * 1.4)
-        d.act = Math.max(act, 0)
-        const push = act * 14 * k
-        const ux = dist > 0.001 ? dx / dist : 0, uy = dist > 0.001 ? dy / dist : 0
-        d.x = d.bx + ux * push; d.y = d.by + uy * push
-        const baseR = Math.max(0.5, g.sp / 26)
-        const rad = baseR + act * (g.sp * 0.11)
-        const col = mix(dim, hi, Math.min(1, act * 1.2))
-        ctx.beginPath(); ctx.arc(d.x, d.y, rad, 0, 6.283)
-        ctx.fillStyle = rgba(col, Math.min(1, idle + act * 0.9)); ctx.fill()
-      }
-
-      ctx.lineWidth = 1
-      for (let j = 0; j < g.rows; j++)
-        for (let i = 0; i < g.cols; i++) {
-          const a = g.dots[j * g.cols + i]
-          if (a.act < 0.12) continue
-          const nb = []
-          if (i + 1 < g.cols) nb.push(g.dots[j * g.cols + i + 1])
-          if (j + 1 < g.rows) nb.push(g.dots[(j + 1) * g.cols + i])
-          for (const b of nb) {
-            const s = Math.min(a.act, b.act)
-            if (s < 0.12) continue
-            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y)
-            ctx.strokeStyle = rgba(hi, s * 0.55); ctx.stroke()
-          }
-        }
-
-      if (g.pres > 0.02) {
-        const gl = ctx.createRadialGradient(g.mx, g.my, 0, g.mx, g.my, R * 0.85)
-        gl.addColorStop(0, rgba(hi, 0.16 * g.pres))
-        gl.addColorStop(1, rgba(hi, 0))
-        ctx.fillStyle = gl; ctx.fillRect(0, 0, w, h)
-      }
-
-      ctx.fillStyle = rgba(hi, 0.5); ctx.fillRect(0, h - 1.5, w, 1.5)
-
-      raf = requestAnimationFrame(frame)
-    }
-    raf = requestAnimationFrame(frame)
-
-    return () => {
-      cancelAnimationFrame(raf)
-      ro.disconnect()
-      bar.removeEventListener('pointermove', move)
-      bar.removeEventListener('pointerleave', leave)
-    }
-  }, [accent, spacing, intensity, speed])
-
-  return (
-    <header className="home-topbar" ref={barRef}>
-      <canvas ref={canvasRef} className="home-topbar-canvas" />
-      <span className="home-topbar-sheen" aria-hidden="true" />
-      {children}
-    </header>
-  )
-}
-
-// ── Setores (esquerda) ────────────────────────────────────────────────────────
-const SECTORS = [
-  { label: 'Proteínas',       sub: 'Dados setoriais de preço e produção de Carne Bovina, Frango e Processados, no Brasil e EUA.', icon: Beef, route: '/proteinas', active: true },
-  { label: 'Rental',          sub: 'Dados de locadoras, frotas, preços e mobilidade.', icon: Car, route: '/rental', active: true },
-  { label: 'Capital Goods',   sub: 'Acompanhamento setorial de empresas como: WEG, Marcopolo, Embraer, Tupy, etc.', icon: Factory, route: '/capitalgoods', active: true },
-  { label: 'Transportes',     sub: 'Acompanhamento de fretes, exportações e preços de grãos.', icon: Train, route: '/transportes', active: true },
-  { label: 'Agro',            sub: 'Acompanhamento de commodities agrícolas, produção, preços e empresas do agronegócio.', icon: Sprout, route: '/agro', active: true },
-  { label: 'Software',        sub: 'Acompanhamento de empresas de software e ERP, como TOTVS, SAP e SAGE, frente a peers globais e índices.', icon: CodeXml, route: '/software', active: true },
-]
-const MACRO = [
-  { label: 'Macro', sub: 'Estimativas da taxa de juros.', icon: Landmark, route: '/macro', active: true },
-]
-
-// ── Ticker (topo) ─────────────────────────────────────────────────────────────
-// ── Notícias (centro) ─────────────────────────────────────────────────────────
-// ── Market Overview (direita) — estático ──────────────────────────────────────
-const MARKET = {
-  'Índices': [
-    { name: 'IBOV',    sub: 'Pontos · B3',  val: '129.842', d: +0.72, spark: [4, 5, 4, 6, 7, 6, 8] },
-    { name: 'S&P 500', sub: 'Pontos · CME', val: '5.431',   d: +0.31, spark: [5, 4, 6, 5, 7, 6, 7] },
-    { name: 'DXY',     sub: 'Índice · ICE', val: '105,3',   d: +0.22, spark: [4, 5, 5, 6, 5, 6, 6] },
-  ],
-  'Commodities': [
-    { name: 'Boi Gordo', sub: 'R$/@ · B3',       val: '258,30', d: +1.12, spark: [4, 5, 5, 6, 7, 7, 8] },
-    { name: 'Bezerro',   sub: 'R$/cab · ESALQ',  val: '2.640',  d: +2.41, spark: [3, 4, 4, 5, 6, 7, 8] },
-    { name: 'Milho',     sub: 'R$/sc · ESALQ',   val: '68,40',  d: -0.90, spark: [7, 6, 6, 5, 5, 4, 4] },
-    { name: 'Soja',      sub: 'R$/sc · Paraná',  val: '132,10', d: +0.42, spark: [5, 5, 6, 5, 6, 6, 7] },
-    { name: 'Frango',    sub: 'R$/kg · Atacado', val: '7,85',   d: -0.31, spark: [6, 6, 5, 5, 5, 4, 5] },
-    { name: 'Brent',     sub: 'US$/BBL',         val: '84,20',  d: +0.84, spark: [4, 5, 4, 5, 6, 6, 7] },
-  ],
-  'Moedas': [
-    { name: 'USD/BRL', sub: 'Spot', val: '5,16', d: -0.45, spark: [7, 6, 6, 5, 5, 5, 4] },
-    { name: 'EUR/BRL', sub: 'Spot', val: '5,58', d: -0.30, spark: [6, 6, 5, 6, 5, 5, 5] },
-    { name: 'CNY/BRL', sub: 'Spot', val: '0,71', d: +0.10, spark: [5, 5, 5, 6, 5, 6, 6] },
-  ],
-}
-const MARKET_TABS = ['Índices', 'Commodities', 'Moedas']
-
-function HomeGlobalSearch({ navigate }) {
-  const [value, setValue] = React.useState('')
-  const [open, setOpen] = React.useState(false)
-  const [active, setActive] = React.useState(0)
-  const ref = React.useRef(null)
-  const results = React.useMemo(() => {
-    return searchDestinations(value).slice(0, 8)
-  }, [value])
-
-  React.useEffect(() => { setActive(0) }, [value])
-  React.useEffect(() => {
-    const close = event => { if (ref.current && !ref.current.contains(event.target)) setOpen(false) }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
   }, [])
+  React.useEffect(() => { DATASETS_RESUMO.forEach(buscar) }, [buscar])
+  return { ...estado, buscar }
+}
 
-  const choose = item => {
-    if (!item) return
-    try { sessionStorage.setItem('dashboard-search-destination', JSON.stringify(item)) } catch {}
-    runRouteTransition(() => navigate(dashboardPathForDataset(item.dataset)))
-  }
-
+// ── Peças ────────────────────────────────────────────────────────────────────
+function Variacao({ serie, janela, etiqueta }) {
+  const r = variacao(serie, janela)
+  if (!r) return null
+  const seta = r.direcao > 0 ? 'M5 1 9.5 9h-9z' : r.direcao < 0 ? 'M5 9 .5 1h9z' : 'M0 4h10v2.5H0z'
   return (
-    <div className="rx-search home-global-search" ref={ref}>
-      <Search className="rx-search-icon" size={14} />
-      <input className="rx-search-input" value={value} placeholder="Buscar dashboard ou gráfico…"
-        aria-label="Buscar dashboard ou gráfico"
-        onChange={event => { setValue(event.target.value); setOpen(true) }} onFocus={() => setOpen(true)}
-        onKeyDown={event => {
-          if (event.key === 'ArrowDown') { event.preventDefault(); setActive(i => Math.min(i + 1, results.length - 1)) }
-          if (event.key === 'ArrowUp') { event.preventDefault(); setActive(i => Math.max(i - 1, 0)) }
-          if (event.key === 'Enter') { event.preventDefault(); choose(results[active]) }
-          if (event.key === 'Escape') setOpen(false)
-        }} />
-      {open && value.trim() && <div className="rx-search-results">
-        {results.length ? results.map((item, index) => <button key={`${item.dataset}-${item.cardId || item.label}`}
-          className={`rx-search-item${active === index ? ' is-active' : ''}`}
-          onMouseEnter={() => setActive(index)} onMouseDown={event => { event.preventDefault(); choose(item) }}>
-          <span className="rx-search-item-label">{item.label}</span>
-          <span className="rx-search-item-crumb">{item.breadcrumb}</span>
-        </button>) : <div className="rx-search-empty">Nada encontrado</div>}
-      </div>}
-    </div>
+    <span className={`ms-vari${etiqueta ? ' is-etq' : ''}`} title={`Contra ${dataBR(r.base)}`}>
+      <svg viewBox="0 0 10 10" role="img" aria-label={r.direcao > 0 ? 'alta' : r.direcao < 0 ? 'queda' : 'estável'}><path d={seta}/></svg>
+      {r.texto}<em>{r.rotulo}</em>
+    </span>
   )
 }
 
-const fmtDelta = d => `${d >= 0 ? '+' : ''}${d.toFixed(2).replace('.', ',')}%`
+const Valor = ({ serie, dec = serie.dec, children }) => (
+  <p className="ms-valor">{num(ultimo(serie)[1], dec)}<small>{children ?? serie.un}</small></p>
+)
 
-// Relógio real do Market Overview — atualiza a cada 30s
-function useClock() {
-  const [now, setNow] = React.useState(() => new Date())
-  React.useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 30000)
-    return () => clearInterval(id)
-  }, [])
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-}
-
-function Sparkline({ points, up }) {
-  const w = 64, h = 26, pad = 2
-  const max = Math.max(...points), min = Math.min(...points), span = max - min || 1
-  const step = (w - pad * 2) / (points.length - 1)
-  const d = points.map((p, i) =>
-    `${i === 0 ? 'M' : 'L'}${(pad + i * step).toFixed(1)},${(pad + (h - pad * 2) * (1 - (p - min) / span)).toFixed(1)}`).join(' ')
+function Bloco({ area: grade, setor, classe = '', titulo, destino, irPara, dados, precisa, lado, children }) {
+  const faltam = precisa.filter(([, chave]) => !dados.series[chave])
+  const pendente = faltam.map(([ds]) => dados.situacao[ds])
+  const erro = pendente.includes('erro')
+  const espera = !erro && pendente.some(s => s !== 'pronto')
   return (
-    <svg className="home-sparkline" width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
-      <path d={d} fill="none" stroke={up ? 'var(--up)' : 'var(--down)'} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
-    </svg>
+    <section className={`ms-bloco ${classe}`} style={{ '--area': grade }} data-setor={setor} data-bloco={grade} aria-busy={espera || undefined}>
+      <div className="ms-bloco-topo">
+        <a className="ms-cab" href={rotaDe(destino)} onClick={e => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return
+          e.preventDefault(); irPara(destino)
+        }}>
+          <span className="ms-selo"><Icone nome={setor}/></span><h2>{titulo || nomeSetor(setor)}</h2><Icone nome="ir" className="ir"/>
+        </a>
+        {!faltam.length && lado}
+      </div>
+      {!faltam.length ? children(dados.series)
+        : erro ? (
+          <div className="ms-estado"><h3>Não foi possível carregar</h3><p>O restante da página continua disponível.</p>
+            <button type="button" onClick={() => faltam.forEach(([ds]) => dados.buscar(ds))}>Tentar de novo</button></div>
+        ) : espera ? (
+          <div className="ms-osso" role="status" aria-label="Carregando">{[42, 58, 50, 72, 64, 86, 78].map((h, i) => <i key={i} style={{ height: `${h}%`, animationDelay: `${i * 70}ms` }}/>)}</div>
+        ) : <div className="ms-estado"><h3>Sem dados</h3><p>A planilha não trouxe esta série.</p></div>}
+    </section>
   )
 }
 
-function SectionTitle({ title, right, collapsed, onToggle }) {
-  if (onToggle) {
-    // Variante recolhível: o título inteiro é o botão.
-    return (
-      <button type="button" className={`home-section-title is-toggle${collapsed ? ' is-collapsed' : ''}`}
-        onClick={onToggle} aria-expanded={!collapsed}>
-        <span className="home-section-heading"><span className="home-dot" />{title}</span>
-        <span className="home-section-right">
-          {right}
-          <span className="home-section-caret" aria-hidden="true">▾</span>
-        </span>
-      </button>
-    )
-  }
+const MEDIDAS = [['boi', 'Boi'], ['carne', 'Carne'], ['exportacao', 'Exportação'], ['abates', 'Abates']]
+const GRAOS = [['soja', 'Soja'], ['milho', 'Milho'], ['algodao', 'Algodão']]
+
+function Ancora({ serie, janela }) {
+  const desenho = React.useMemo(() => mosaico(serie), [serie])
+  const [mi, ma] = limites(serie)
+  const mensal = serie.freq === 'm'
   return (
-    <div className="home-section-title">
-      <div className="home-section-heading"><span className="home-dot" />{title}</div>
-      {right}
-    </div>
+    <>
+      <div className="ms-ancora-num">
+        <div><p className="ms-nome">{serie.nome}{mensal ? `, ${dataBR(ultimo(serie)[0])}` : ''}</p><Valor serie={serie}/></div>
+        <Variacao serie={serie} janela={mensal ? 'ano' : janela} etiqueta/>
+        <div className="ms-escala"><span>{mi}</span><i/><span>{ma}</span></div>
+      </div>
+      <Grafico desenhar={desenho}/>
+    </>
   )
 }
 
-// Seção recolhível que lembra o estado no navegador.
-function useCollapsed(key) {
-  const [collapsed, setCollapsed] = React.useState(() => {
-    try { return localStorage.getItem(key) === '1' } catch { return false }
-  })
-  const toggle = () => setCollapsed(c => {
-    try { localStorage.setItem(key, c ? '0' : '1') } catch {}
-    return !c
-  })
-  return [collapsed, toggle]
+// Um gráfico cujo desenho só muda quando as séries (ou a chave) mudam
+function Desenho({ de, series, chave = '', className }) {
+  const desenho = React.useMemo(() => de(...series, chave), [de, chave, ...series])
+  return <Grafico desenhar={desenho} className={className}/>
 }
+const desenhoLocadoras = (a, b, c, janela) => faixas([a, b, c], janela)
 
 export default function HomePage() {
   const navigate = useNavigate()
-  const [mode, setMode] = React.useState(() => document.documentElement.dataset.mode === 'light' ? 'light' : 'dark')
-  const [marketTab, setMarketTab] = React.useState('Commodities')
-  const clock = useClock()
-  const [statusCollapsed, toggleStatus] = useCollapsed('home-status-collapsed')
+  const [modo, alternarModo] = useModo()
+  const [janela, setJanela] = React.useState('dia')
+  const [medida, setMedida] = React.useState('boi')
+  const [grao, setGrao] = React.useState('soja')
+  const dados = useResumos()
 
-  const go = s => {
-    if (s.active && s.route) runRouteTransition(() => navigate(s.route))
-  }
-  const toggleMode = () => {
-    const next = mode === 'dark' ? 'light' : 'dark'
-    setMode(next)
-    document.documentElement.dataset.mode = next
-    try { localStorage.setItem('rx-color-mode', next) } catch {}
-  }
+  React.useEffect(() => { aplicarSetor('inicio'); document.title = 'Dashboard Setorial' }, [])
 
-  const renderSector = s => (
-    <button
-      key={s.label}
-      className={`home-sector-item${s.active ? ' is-available' : ' is-soon'}`}
-      onClick={() => go(s)}
-      aria-disabled={!s.active}
-    >
-      <span className="home-sector-icon"><s.icon size={18} /></span>
-      <span className="home-sector-copy"><strong>{s.label}</strong></span>
-      {s.active ? <ChevronRight size={15} /> : <span className="home-soon">Em breve</span>}
-      <span className="home-sector-tooltip" role="tooltip">
-        <strong>{s.label}</strong>
-        <span>{s.sub}</span>
-      </span>
-    </button>
-  )
+  const irPara = React.useCallback(destino => {
+    if (destino.cardId) {
+      try { sessionStorage.setItem('dashboard-search-destination', JSON.stringify(destino)) } catch {}
+    }
+    runRouteTransition(() => navigate(rotaDe(destino)))
+  }, [navigate])
+
+  const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const ate = dados.series.boi && dataBR(ultimo(dados.series.boi)[0])
+  const comum = { dados, irPara }
 
   return (
-    <div className="home-page">
-      <TopbarMesh>
-        <div className="home-brand">
-          <div className="home-brand-logo"><img src="/xp-asset-logo.svg" alt="XP Asset Management" /></div>
+    <Casca setor="inicio" irPara={irPara} irInicio={() => window.scrollTo({ top: 0, behavior: 'smooth' })} modo={modo} alternarModo={alternarModo}>
+      <main>
+        <div className="ms-cabeca">
+          <div>
+            <h1>{hoje[0].toUpperCase() + hoje.slice(1)}</h1>
+            <p>{ate ? `Preços até ${ate}. Séries mensais e semanais mostram a própria data.` : 'Buscando os dados mais recentes'}</p>
+          </div>
+          <div className="ms-cabeca-lado"><span>Variação</span>
+            <Pilula rotulo="Janela da variação" valor={janela} aoMudar={setJanela} opcoes={[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']]}/>
+          </div>
         </div>
-        <div className="home-topbar-actions">
-          <HomeGlobalSearch navigate={navigate} />
-          <DataStatusBadge />
-          <button className="topbar-mode-btn" onClick={toggleMode}
-            title={mode === 'dark' ? 'Tema: Escuro · clique p/ Claro' : 'Tema: Claro · clique p/ Escuro'}
-            aria-label="Alternar tema claro/escuro">
-            {mode === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
-          </button>
-        </div>
-      </TopbarMesh>
 
-      <main className="home-workspace">
-        {/* Esquerda — Dashboards */}
-        <aside className="home-column home-sectors">
-          <SectionTitle title="Dashboards" right={<span className="home-count">{SECTORS.length + MACRO.length}</span>} />
-          <div className="home-sector-list">{[...SECTORS, ...MACRO].map(renderSector)}</div>
-        </aside>
+        <div className="ms-mosaico">
+          <Bloco {...comum} area="a" setor="proteinas" classe="is-ancora" destino={{ dataset: 'beef_br', tab: medida === 'boi' || medida === 'carne' ? 'precos' : 'abates' }}
+            precisa={[['beef_br', medida]]}
+            lado={<Pilula rotulo="Medida do mosaico" valor={medida} aoMudar={setMedida} opcoes={MEDIDAS}/>}>
+            {S => <Ancora key={medida} serie={S[medida]} janela={janela}/>}
+          </Bloco>
 
-        {/* Centro — Notícias + Status dos dados */}
-        <div className="home-center">
-          <section className="home-column home-news">
-            <SectionTitle title="Notícias" />
-          </section>
-          <section className="home-column home-status">
-            <SectionTitle title="Status dos dados" right={<DataStatusSummary />}
-              collapsed={statusCollapsed} onToggle={toggleStatus} />
-            <div className={`home-collapse${statusCollapsed ? ' is-collapsed' : ''}`}>
-              <div className="home-collapse-inner">
-                <DataStatusBoard onOpenDashboard={ds => runRouteTransition(() => navigate(
-                  dashboardPathForDataset(ds) + (dashboardPathForDataset(ds) === '/proteinas' ? `?dataset=${ds}` : '')))} />
+          <Bloco {...comum} area="m" setor="macro" classe="is-cheio" destino={{ dataset: 'macro' }} precisa={[['macro', 'selic']]}>
+            {S => {
+              const u = S.selic.pontos.filter(p => !p.proj).at(-1)
+              return <>
+                <p className="ms-nome">Selic, média mensal</p>
+                <p className="ms-valor">{num(u.v)}<small>% ao ano · {MES[u.mes - 1]}/{String(u.ano).slice(2)}</small></p>
+                <Desenho de={degraus} series={[S.selic]}/>
+              </>
+            }}
+          </Bloco>
+
+          <Bloco {...comum} area="t" setor="transportes" classe="is-cheio is-estreito" destino={{ dataset: 'transportes', tab: 'fretes' }} precisa={[['transportes', 'frete']]}>
+            {S => <>
+              <div className="ms-linha"><div><p className="ms-miudo">Frete Sorriso–Santos</p><Valor serie={S.frete} dec={0}>R$/t · {dataBR(ultimo(S.frete)[0]).slice(0, 5)}</Valor></div><Variacao serie={S.frete} janela={janela}/></div>
+              <Desenho de={semanas} series={[S.frete]}/>
+            </>}
+          </Bloco>
+
+          <Bloco {...comum} area="g" setor="agro" destino={{ dataset: 'agro', tab: grao }} precisa={[['agro', grao]]}
+            lado={<Pilula rotulo="Produto" valor={grao} aoMudar={setGrao} opcoes={GRAOS}/>}>
+            {S => <>
+              <div className="ms-linha"><div><p className="ms-nome">{S[grao].nome}</p><Valor serie={S[grao]}/></div><Variacao serie={S[grao]} janela={janela}/></div>
+              <Desenho de={calendario} series={[S[grao]]}/>
+            </>}
+          </Bloco>
+
+          <Bloco {...comum} area="f" setor="proteinas" classe="is-macio" titulo="Frango e porco" destino={{ dataset: 'poultry_br', tab: 'precos' }} precisa={[['poultry_br', 'frango'], ['poultry_br', 'porco']]}>
+            {S => <>
+              <div className="ms-linha is-topo">
+                {[['frango', '--c'], ['porco', '--par']].map(([k, c]) => (
+                  <div key={k}><p className="ms-valor is-medio" style={{ color: `var(${c})` }}>{num(ultimo(S[k])[1])}</p><p className="ms-miudo">{S[k].nome}, {S[k].un}</p><Variacao serie={S[k]} janela={janela}/></div>
+                ))}
               </div>
-            </div>
-          </section>
+              <Desenho de={duasLinhas} series={[S.frango, S.porco]}/>
+            </>}
+          </Bloco>
+
+          <Bloco {...comum} area="r" setor="rental" destino={{ dataset: 'rental', tab: 'peers' }} precisa={[['rental', 'localiza'], ['rental', 'movida'], ['rental', 'vamos']]}>
+            {S => <>
+              <p className="ms-miudo">Cada traço é um dia desde {dataBR(janelaLocadoras(S.localiza)[0][0])}. O traço largo é o preço atual, em R$.</p>
+              <Desenho de={desenhoLocadoras} series={[S.localiza, S.movida, S.vamos]} chave={janela}/>
+            </>}
+          </Bloco>
+
+          <Bloco {...comum} area="s" setor="software" classe="is-macio is-estreito" destino={{ dataset: 'software', tab: 'peers' }} precisa={[['software', 'totvs']]}>
+            {S => <>
+              <div className="ms-linha"><div><p className="ms-nome">TOTVS</p><Valor serie={S.totvs}/></div><Variacao serie={S.totvs} janela={janela}/></div>
+              <Desenho de={area} series={[S.totvs]}/>
+            </>}
+          </Bloco>
+
+          <Bloco {...comum} area="w" setor="capitalgoods" destino={{ dataset: 'weg', tab: 'peers' }} precisa={[['weg', 'weg'], ['weg', 'trafo'], ['tupy', 'van']]}>
+            {S => (
+              <div className="ms-duplo">
+                <div>
+                  <div className="ms-linha"><div><p className="ms-nome">WEG</p><Valor serie={S.weg}/></div><Variacao serie={S.weg} janela={janela}/></div>
+                  <Desenho de={faixaMensal} series={[S.weg]}/>
+                </div>
+                <div className="ms-lado">
+                  <div className="ms-mini"><p className="ms-miudo">Transformadores, PPI EUA, {dataBR(ultimo(S.trafo)[0])}</p><b>{num(ultimo(S.trafo)[1], 1)}</b><Variacao serie={S.trafo} janela={janela}/></div>
+                  <div className="ms-mini"><p className="ms-miudo">Frete van EUA, US$/milha</p><b>{num(ultimo(S.van)[1])}</b><Variacao serie={S.van} janela={janela}/></div>
+                </div>
+              </div>
+            )}
+          </Bloco>
         </div>
 
-        {/* Direita — Market Overview */}
-        <aside className="home-column home-market">
-          <SectionTitle title="Market Overview" right={
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <span className="home-demo-badge" title="Cotações de exemplo — ainda sem feed de mercado">ilustrativo</span>
-              <span className="home-clock">{clock}</span>
-            </span>
-          } />
-          <div className="home-market-periods">
-            {MARKET_TABS.map(t => (
-              <button key={t} className={marketTab === t ? 'is-on' : ''} onClick={() => setMarketTab(t)}>{t}</button>
-            ))}
-          </div>
-          <div className="home-market-list">
-            {MARKET[marketTab].map(row => {
-              const up = row.d >= 0
-              return (
-                <div className="home-market-row" key={row.name}>
-                  <div className="home-market-main"><strong>{row.name}</strong><span>{row.sub}</span></div>
-                  <Sparkline points={row.spark} up={up} />
-                  <div className="home-market-quote">
-                    <strong>{row.val}</strong>
-                    <span className={up ? 'is-up' : 'is-down'}>{up ? '▲' : '▼'} {fmtDelta(row.d)}</span>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </aside>
+        <details className="ms-planilhas">
+          <summary>Dados por planilha<DataStatusSummary/><Icone nome="seta"/></summary>
+          <DataStatusBoard onOpenDashboard={ds => irPara({ dataset: ds })}/>
+        </details>
       </main>
-    </div>
+    </Casca>
   )
 }

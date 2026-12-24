@@ -6,13 +6,13 @@ const { useState, useEffect, useMemo, useRef, useLayoutEffect } = React;
 const MONTHS_ABR = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
 const SEASONAL_PALETTE = [
-  'oklch(0.75 0.15 200)',  // age 1 — teal
-  'oklch(0.68 0.16 255)',  // age 2 — azul
-  'oklch(0.74 0.15 310)',  // age 3 — roxo
-  'oklch(0.78 0.17 35)',   // age 4 — laranja
-  'oklch(0.80 0.15 60)',   // age 5 — amarelo
-  'oklch(0.72 0.16 0)',    // age 6 — vermelho
-  'oklch(0.76 0.13 170)',  // age 7 — verde-água
+  'var(--ano-1)',  // age 1 — teal
+  'var(--ano-2)',  // age 2 — azul
+  'var(--ano-3)',  // age 3 — roxo
+  'var(--ano-4)',   // age 4 — laranja
+  'var(--ano-5)',   // age 5 — amarelo
+  'var(--ano-6)',    // age 6 — vermelho
+  'var(--ano-7)',  // age 7 — verde-água
 ];
 
 function niceYTicks(dataMin, dataMax, count = 5) {
@@ -137,6 +137,9 @@ function SelicSnapshotChart({ series, height = 320 }) {
 
   const fmt = v => v == null ? '—' : v.toFixed(2).replace('.', ',');
 
+  // Mostra só os meses que cabem lado a lado, sempre incluindo o último
+  const passoRotulo = Math.max(1, Math.ceil(48 * xTicks.length / (W - padL - padR)));
+
   const hovX = hovOrd != null ? xOfOrd(hovOrd) : null;
 
   const seriesOpacity = s => {
@@ -172,7 +175,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
         {xTicks.map((t, i) => (
           <g key={i}>
             <line x1={t.x} x2={t.x} y1={padT + chartH} y2={padT + chartH + 4} stroke="var(--fg-dim)" strokeWidth={0.5}/>
-            <text x={t.x} y={padT + chartH + 14} textAnchor="middle" fontSize={12} fill="var(--fg-dim)">{t.label}</text>
+            <text x={t.x} y={padT + chartH + 14} textAnchor="middle" fontSize={12} fill="var(--fg-dim)">{(xTicks.length - 1 - i) % passoRotulo ? '' : t.label}</text>
           </g>
         ))}
 

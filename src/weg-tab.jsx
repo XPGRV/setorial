@@ -1,3 +1,4 @@
+import { tamanhoGrafico, ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { MONTHS_PT, fmt, useFadeOut } from './data-utils.jsx'
 import { ContinuousCard, ContinuousChart, computeMM12, computeMovingAverage } from './continuous-chart.jsx'
@@ -78,7 +79,7 @@ export function Dropdown({ label, children, width = 200 }) {
 
 // ── Gráfico multi-linha diário contínuo ──────────────────────────────────────
 export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey, chartId = 'weg', decimals = 1, onZoom, onResetZoom }) {
-  const W = 1000, H = 340;
+  const { W, H } = tamanhoGrafico(340);
   const padL = 56, padR = 24, padT = 18, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -233,7 +234,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
             </text>
           </g>
         ))}
-        {xTicks.map((t, i) => (
+        {(ehCelular() ? rarear(xTicks, chartW, 62) : xTicks).map((t, i) => (
           <g key={i}>
             <line x1={t.x} x2={t.x} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
             <text x={t.x} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>

@@ -1,3 +1,4 @@
+import { tamanhoGrafico, ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { EVENTS_US, EventDot, MONTHS_PT, useFadeOut, useTrackedYears } from './data-utils.jsx'
 import { AnnualProductionCard, ProductionCard } from './production-chart.jsx'
@@ -36,7 +37,7 @@ const EdgebeeefChart = ({
   chartStyle, showStats, showEvents, events, accent, chartId = 'edgebeef',
   unit = 'USD/cwt', decimals = 1,
 }) => {
-  const W = 1000, H = 260;
+  const { W, H } = tamanhoGrafico(260);
   const padL = 64, padR = 24, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -84,10 +85,10 @@ const EdgebeeefChart = ({
   // (ii) Cada ano mantém sua cor de paleta ao ser pinado; só o latestYear recebe
   // o accent quando nenhum ano está pinado — igual ao SeasonalChart do BeefBR.
   const yearColor = yr => {
-    const palette = ['oklch(0.75 0.15 200)','oklch(0.68 0.16 255)','oklch(0.74 0.15 310)','oklch(0.78 0.17 35)','oklch(0.80 0.15 60)','oklch(0.72 0.16 0)','oklch(0.76 0.13 170)'];
+    const palette = ['var(--ano-1)','var(--ano-2)','var(--ano-3)','var(--ano-4)','var(--ano-5)','var(--ano-6)','var(--ano-7)'];
     const age = latestYear - yr;
     if (age === 0) return accent;                        // ano mais recente = accent
-    return age - 1 < palette.length ? palette[age - 1] : 'oklch(0.48 0.01 260)';
+    return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
 
   const seriesOpacity = yr => {
@@ -126,7 +127,7 @@ const EdgebeeefChart = ({
     return (events || []).filter(e => selectedYears.includes(e.year) && (!pinnedYear || e.year === pinnedYear));
   }, [showEventsRender, selectedYears, pinnedYear, events]);
 
-  const EVENT_COLOR = 'oklch(0.85 0.18 80)';
+  const EVENT_COLOR = 'var(--evento)';
 
   const getHoverPoint = (yr, doy) => {
     const pts = byYear[yr] || [];
@@ -462,10 +463,10 @@ function EdgebeeefControls({
       {/* Row 2: toggles + estilo */}
       <div className="card-ctrl-row">
         <div className="ctrl-btn-group">
-          <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>MÉDIA + FAIXA</button>
+          <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>Média + faixa</button>
           {/* Sem setShowEvents (ex: descontos do Agro, que não têm eventos), o botão some */}
           {setShowEvents && (
-            <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>EVENTOS</button>
+            <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>Eventos</button>
           )}
         </div>
         <div style={{marginLeft: 16}}>
@@ -577,19 +578,13 @@ const EdgebeeefCard = ({ data, accent, events }) => {
 
 // ── Ciclo do Boi US ───────────────────────────────────────────────────────────
 const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
-  const W = 1000, H = 260;
+  const { W, H } = tamanhoGrafico(260);
   const padL = 56, padR = 64, padT = 20, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
   // Mesma lógica de cores do CicloDoBoi do BeefBR
-  function accentHue(c) {
-    const m = /oklch\([^)]+\)/.exec(c);
-    if (!m) return 160;
-    const parts = m[0].match(/[\d.]+/g);
-    return parts ? parseFloat(parts[2]) : 160;
-  }
-  const rawColor = `oklch(0.60 0.07 ${accentHue(accent) + 200})`;
+  const rawColor = 'var(--serie-bruta)';
 
   const femPoints = React.useMemo(() => {
     return (data.beef_us || [])
@@ -664,7 +659,7 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
 
   const hoverBoi = hover ? boiPoints.find(p => p.year === hover.year && p.month === hover.month) : null;
 
-  const EVENT_COLOR = 'oklch(0.85 0.18 80)';
+  const EVENT_COLOR = 'var(--evento)';
 
   // Evento mais próximo do hover (tolerância ±1 mês)
   const nearEvent = hover && showEvents
@@ -685,10 +680,10 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
             <text x={padL-6} y={ysLeft(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">{v}%</text>
           </g>
         ))}
-        {rightTicks.map(v => (
+        {rarear(rightTicks, chartH, ehCelular() ? 24 : 14).map(v => (
           <text key={`r${v}`} x={W-padR+6} y={ysRight(v)} className="tick-label" textAnchor="start" dominantBaseline="middle">{v.toFixed(2)}</text>
         ))}
-        {xTicks.map(yr => (
+        {(ehCelular() ? rarear(xTicks, chartW, 56) : xTicks).map(yr => (
           <g key={yr}>
             <line x1={xs(yr)} x2={xs(yr)} y1={padT} y2={H-padB} className="grid-line" opacity="0.3"/>
             <text x={xs(yr)} y={H-padB+14} className="tick-label" textAnchor="middle">{yr}</text>
@@ -795,7 +790,7 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
 
 // ── Tab ───────────────────────────────────────────────────────────────────────
 function BeefUSTab({ data, accent }) {
-  const chartAccent = 'oklch(0.78 0.15 160)';
+  const chartAccent = 'var(--accent)';
   const [showEventsCiclo, setShowEventsCiclo] = React.useState(true);
   const [prodPairIdx, setProdPairIdx] = React.useState(0);
   return (
@@ -810,7 +805,7 @@ function BeefUSTab({ data, accent }) {
           </div>
           <div className="card-controls" style={{alignSelf:'center'}}>
             <div className="ctrl-btn-group">
-              <button className={`ctrl-btn ${showEventsCiclo ? 'is-on' : ''}`} onClick={() => setShowEventsCiclo(v => !v)}>EVENTOS</button>
+              <button className={`ctrl-btn ${showEventsCiclo ? 'is-on' : ''}`} onClick={() => setShowEventsCiclo(v => !v)}>Eventos</button>
             </div>
           </div>
         </div>

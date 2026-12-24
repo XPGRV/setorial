@@ -1,3 +1,4 @@
+import { tamanhoGrafico } from './tamanho-grafico.js'
 import React from 'react'
 import { EventDot, MONTHS_PT, buildSeasonal, buildStats, fmt, fmtCompact, useFadeOut, useTrackedYears } from './data-utils.jsx'
 
@@ -10,8 +11,7 @@ const SeasonalChart = ({
   height = 260,
   hideAvg = false,
 }) => {
-  const W = 1000;
-  const H = height;
+  const { W, H } = tamanhoGrafico(height);
   const padL = 56, padR = 64, padT = 14, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -55,13 +55,6 @@ const SeasonalChart = ({
   const x = (m) => padL + (m / 11) * chartW;
   const y = (v) => padT + (1 - (v - yMin)/(yMax - yMin)) * chartH;
 
-  function accentHue(c) {
-    const m = /oklch\([^)]+\)/.exec(c);
-    if (!m) return 160;
-    const parts = m[0].match(/[\d.]+/g);
-    return parts ? parseFloat(parts[2]) : 160;
-  }
-  const hue = accentHue(accent);
 
   const yearColor = (yr) => {
     const latest = Math.max(...selectedYears);
@@ -69,13 +62,13 @@ const SeasonalChart = ({
     if (age === 0) return accent;
     // Hues spread across the wheel for maximum distinction
     const palette = [
-      `oklch(0.75 0.15 200)`,  // age 1 — teal
-      `oklch(0.68 0.16 255)`,  // age 2 — azul
-      `oklch(0.74 0.15 310)`,  // age 3 — roxo
-      `oklch(0.78 0.17 35)`,   // age 4 — laranja
-      `oklch(0.80 0.15 60)`,   // age 5 — amarelo
-      `oklch(0.72 0.16 0)`,    // age 6 — vermelho
-      `oklch(0.76 0.13 170)`,  // age 7 — verde-água
+      `var(--ano-1)`,  // age 1 — teal
+      `var(--ano-2)`,  // age 2 — azul
+      `var(--ano-3)`,  // age 3 — roxo
+      `var(--ano-4)`,   // age 4 — laranja
+      `var(--ano-5)`,   // age 5 — amarelo
+      `var(--ano-6)`,    // age 6 — vermelho
+      `var(--ano-7)`,  // age 7 — verde-água
     ];
     if (age - 1 < palette.length) return palette[age - 1];
     // Mais antigos: cinza muted
@@ -144,7 +137,7 @@ const SeasonalChart = ({
     setMouseY(prev => Math.abs(prev - py) < 16 ? prev : py);
   };
 
-  const EVENT_COLOR = 'oklch(0.85 0.18 80)'; // amber — distinct from any year series color
+  const EVENT_COLOR = 'var(--evento)'; // amber — distinct from any year series color
   const gradId = `grad-${dataset}-${field}`.replace(/[^a-z0-9-]/gi, '');
   const fmtOpts = { decimals, big };
 

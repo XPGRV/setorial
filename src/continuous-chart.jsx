@@ -1,3 +1,4 @@
+import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { useFadeOut, fmt } from './data-utils.jsx'
 
@@ -73,7 +74,7 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
   const { shouldRender: showMMRender, isLeaving: mmLeaving } = useFadeOut(showMMLine, 500);
 
   const W = svgW, H = height;
-  const padL = 58, padR = 72, padT = 14, padB = bottomPadding;
+  const padL = ehCelular() ? 8 : 58, padR = 72, padT = 14, padB = bottomPadding;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -271,7 +272,7 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
         )}
 
         {/* X labels */}
-        {xTicks.map((t, i) => (
+        {(ehCelular() ? rarear(xTicks, chartW, 48) : xTicks).map((t, i) => (
           <g key={i}>
             <line x1={t.x} x2={t.x} y1={padT + chartH} y2={padT + chartH + 4} stroke="var(--fg-dim)" strokeWidth={0.5}/>
             <text x={t.x} y={padT + chartH + 14} textAnchor="middle" fontSize={10} fill="var(--fg-dim)">{t.label}</text>
@@ -554,7 +555,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
   }, []);
 
   const W = svgW, H = height;
-  const padL = 58, padR = 48, padT = 14, padB = 32;
+  const padL = ehCelular() ? 8 : 58, padR = 48, padT = 14, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -790,7 +791,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
             clipPath={`url(#${clipId})`}/>
         )}
 
-        {xTicks.map((t, i) => (
+        {(ehCelular() ? rarear(xTicks, chartW, 48) : xTicks).map((t, i) => (
           <g key={i}>
             <line x1={t.x} x2={t.x} y1={padT + chartH} y2={padT + chartH + 4} stroke="var(--fg-dim)" strokeWidth={0.5}/>
             <text x={t.x} y={padT + chartH + 14} textAnchor="middle" fontSize={10} fill="var(--fg-dim)">{t.label}</text>

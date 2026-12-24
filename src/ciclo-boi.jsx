@@ -1,10 +1,11 @@
+import { tamanhoGrafico, ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { MONTHS_PT, useFadeOut } from './data-utils.jsx'
 
 // Ciclo do Boi — série temporal contínua: %Fêmeas no abate + MM12
 
 const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
-  const W = 1000, H = 260;
+  const { W, H } = tamanhoGrafico(260);
   const padL = 52, padR = 24, padT = 20, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -67,14 +68,8 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
   const latestMM = mm12[mm12.length - 1];
   const latest   = points[points.length - 1];
 
-  function accentHue(c) {
-    const m = /oklch\([^)]+\)/.exec(c);
-    if (!m) return 160;
-    const parts = m[0].match(/[\d.]+/g);
-    return parts ? parseFloat(parts[2]) : 160;
-  }
-  const rawColor = `oklch(0.60 0.07 ${accentHue(accent) + 200})`;
-  const EVENT_COLOR = 'oklch(0.85 0.18 80)';
+  const rawColor = 'var(--serie-bruta)';
+  const EVENT_COLOR = 'var(--evento)';
   const { shouldRender: showEventsRender, isLeaving: eventsLeaving } = useFadeOut(showEvents, 400);
   const nearEvent = hover && showEvents
     ? events.find(ev => { const evT = ev.year + (ev.month - 1) / 12; return Math.abs(hover.t - evT) < 0.09; })
@@ -92,7 +87,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
           </g>
         ))}
 
-        {xTicks.map(yr => (
+        {(ehCelular() ? rarear(xTicks, chartW, 56) : xTicks).map(yr => (
           <g key={yr}>
             <line x1={xs(yr)} x2={xs(yr)} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
             <text x={xs(yr)} y={H - padB + 14} className="tick-label" textAnchor="middle">{yr}</text>

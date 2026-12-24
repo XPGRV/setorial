@@ -1,3 +1,4 @@
+import { tamanhoGrafico, ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { EventDot, MONTHS_PT, fmt, useFadeOut, useTrackedYears } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
@@ -78,7 +79,7 @@ const FrangoUSChart = ({
   byYear, allYears, selectedYears, pinnedYear, setPinnedYear,
   chartStyle, showStats, showEvents, events, accent, unit, decimals = 3, chartId = 'us',
 }) => {
-  const W = 1000, H = 260;
+  const { W, H } = tamanhoGrafico(260);
   const padL = 68, padR = 24, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -125,12 +126,12 @@ const FrangoUSChart = ({
   const xFn = doy => padL + ((doy - 1) / 364) * chartW;
   const yFn = v   => padT + (1 - (v - vMin) / (vMax - vMin)) * chartH;
 
-  const LATEST_COLOR = 'oklch(0.82 0.18 155)';
+  const LATEST_COLOR = 'var(--accent)';
   const yearColor = yr => {
-    const palette = ['oklch(0.75 0.15 200)','oklch(0.68 0.16 255)','oklch(0.74 0.15 310)','oklch(0.78 0.17 35)','oklch(0.80 0.15 60)','oklch(0.72 0.16 0)','oklch(0.76 0.13 170)'];
+    const palette = ['var(--ano-1)','var(--ano-2)','var(--ano-3)','var(--ano-4)','var(--ano-5)','var(--ano-6)','var(--ano-7)'];
     const age = latestYear - yr;
     if (age === 0) return LATEST_COLOR;
-    return age - 1 < palette.length ? palette[age - 1] : 'oklch(0.48 0.01 260)';
+    return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
   const seriesOpacity = yr => (!pinnedYear ? (yr === latestYear ? 1 : 0.7) : (yr === pinnedYear ? 1 : 0.1));
   const seriesWidth   = yr => (pinnedYear ? (yr === pinnedYear ? 2.5 : 1) : (yr === latestYear ? 2 : 1.25));
@@ -159,7 +160,7 @@ const FrangoUSChart = ({
     return (events||[]).filter(e => selectedYears.includes(e.year) && (!pinnedYear || e.year === pinnedYear));
   }, [showEventsRender, selectedYears, pinnedYear, events]);
 
-  const EVENT_COLOR = 'oklch(0.85 0.18 80)';
+  const EVENT_COLOR = 'var(--evento)';
 
   const getHoverPoint = (yr, doy) => {
     const pts = byYear[yr] || [];
@@ -486,8 +487,8 @@ function FrangoUSControls({
 
       <div className="card-ctrl-row">
         <div className="ctrl-btn-group">
-          <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>MÉDIA + FAIXA</button>
-          <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>EVENTOS</button>
+          <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>Média + faixa</button>
+          <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>Eventos</button>
           <div className="year-drop-wrap" ref={cutDropRef}>
             <button className={`ctrl-btn ${activeCut ? 'is-on' : ''} ${cutDropOpen ? 'is-active' : ''}`}
               onClick={() => setCutDropOpen(o => !o)}>
@@ -586,8 +587,8 @@ function FrangoUSSimpleControls({
       </div>
       <div className="card-ctrl-row">
         <div className="ctrl-btn-group">
-          <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>MÉDIA + FAIXA</button>
-          <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>EVENTOS</button>
+          <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>Média + faixa</button>
+          <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>Eventos</button>
         </div>
         <div style={{marginLeft: 16}}>
           <div className="seg">
@@ -846,7 +847,7 @@ const FrangoUSSimpleCard = ({ data, seriesKey, cardId, title, eyebrow, unit, eve
 
 // ── Poultry / Beef Ratio ─────────────────────────────────────────────────────
 
-const RATIO_ACCENT = 'oklch(0.82 0.18 155)';
+const RATIO_ACCENT = 'var(--accent)';
 
 function filterRatioByRange(rows, rangeYears) {
   if (!rows.length || rangeYears === 'all') return rows;
@@ -856,7 +857,7 @@ function filterRatioByRange(rows, rangeYears) {
 }
 
 const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT = null }) => {
-  const W = 1000, H = 260;
+  const { W, H } = tamanhoGrafico(260);
   const padL = 64, padR = 24, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -970,7 +971,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
             </text>
           </g>
         ))}
-        {xTicks.map((t, i) => (
+        {(ehCelular() ? rarear(xTicks, chartW, 62) : xTicks).map((t, i) => (
           <g key={i}>
             <line x1={t.x} x2={t.x} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
             <text x={t.x} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
@@ -1137,7 +1138,7 @@ const NC_WEEKLY_COLORS = [
 ];
 
 function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries }) {
-  const W = 1000, H = 260;
+  const { W, H } = tamanhoGrafico(260);
   const padL = 64, padR = 24, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -1241,7 +1242,7 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
             </text>
           </g>
         ))}
-        {xTicks.map((t, i) => (
+        {(ehCelular() ? rarear(xTicks, chartW, 62) : xTicks).map((t, i) => (
           <g key={i}>
             <line x1={t.x} x2={t.x} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
             <text x={t.x} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
@@ -1431,7 +1432,7 @@ function NationalCompositeSection({ data, accent }) {
       cardId="us-national-composite"
       title="National Composite"
       sub="USDA · National Composite Price"
-      accent="oklch(0.82 0.18 155)"
+      accent="var(--accent)"
       data={data}
       dataset="frango_us_monthly"
       field="national_composite"
@@ -1446,7 +1447,7 @@ function NationalCompositeSection({ data, accent }) {
 
 // ── Broiler Production Section ────────────────────────────────────────────────
 function BroilerProductionSection({ data }) {
-  const chartAccent = 'oklch(0.78 0.15 160)';
+  const chartAccent = 'var(--accent)';
   const [pairIdx, setPairIdx] = React.useState(0);
   if (!data.broiler_production?.snapshots?.length) {
     return (
@@ -1704,7 +1705,7 @@ const PoultryUSTab = ({ data, accent, tab }) => {
             cardId="us-usda-price"
             title="Broilers · Preço"
             sub="USDA · Broilers Composite Wholesale Price"
-            accent="oklch(0.82 0.18 155)"
+            accent="var(--accent)"
             data={data}
             dataset="frango_us_monthly"
             field="usda_wholesale_price"
@@ -1717,7 +1718,7 @@ const PoultryUSTab = ({ data, accent, tab }) => {
             cardId="us-usda-feed"
             title="Broilers · Feed Costs"
             sub="USDA · Broilers Feed Costs per Lb"
-            accent="oklch(0.82 0.18 155)"
+            accent="var(--accent)"
             data={data}
             dataset="frango_us_monthly"
             field="usda_feed_cost"
@@ -1730,7 +1731,7 @@ const PoultryUSTab = ({ data, accent, tab }) => {
             cardId="us-usda-spread"
             title="Broilers · Spread · Frango - Ração"
             sub="USDA · Composite Wholesale Price − Feed Costs"
-            accent="oklch(0.82 0.18 155)"
+            accent="var(--accent)"
             data={data}
             dataset="frango_us_monthly"
             field="usda_spread"

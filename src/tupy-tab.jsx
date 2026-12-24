@@ -1,3 +1,4 @@
+import { tamanhoGrafico } from './tamanho-grafico.js'
 import React from 'react'
 import { MONTHS_PT, fmt, fmtCompact, useFadeOut } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
@@ -11,7 +12,7 @@ import { EdgebeeefChart, EdgebeeefControls } from './beef-us-tab.jsx'
 const { useState, useMemo } = React;
 
 // Ano corrente em verde, padrão dos gráficos sazonais da dashboard.
-const TUPY_CHART_ACCENT = 'oklch(0.82 0.18 155)';
+const TUPY_CHART_ACCENT = 'var(--accent)';
 const BAR_COLOR         = 'oklch(0.58 0.12 262)';   // azul Tupy, clareado p/ o tema escuro
 const BAR_COLOR_HOVER   = 'oklch(0.70 0.14 262)';
 const AVG_ALL_COLOR     = 'oklch(0.74 0.14 55)';
@@ -87,7 +88,7 @@ function niceStep(range, target = 5) {
 }
 
 function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRecent, completeTo, unit, seriesLabel = 'Net Orders', patternId = 'tupy-ytd-hatch' }) {
-  const W = 1000, H = 260;
+  const { W, H } = tamanhoGrafico(260);
   const padL = 14, padR = 64, padT = 26, padB = 30;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -497,8 +498,8 @@ function NetOrdersCard({ data, field = 'net_orders', title = 'Net Orders', cardI
             />
           ) : (
             <div className="ctrl-btn-group">
-              <button className={`ctrl-btn ${showAvgs ? 'is-on' : ''}`} onClick={() => setShowAvgs(v => !v)}>MÉDIAS</button>
-              {hasEvents && <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(v => !v)}>EVENTOS</button>}
+              <button className={`ctrl-btn ${showAvgs ? 'is-on' : ''}`} onClick={() => setShowAvgs(v => !v)}>Médias</button>
+              {hasEvents && <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(v => !v)}>Eventos</button>}
             </div>
           )}
         </div>
@@ -531,8 +532,8 @@ function NetOrdersCard({ data, field = 'net_orders', title = 'Net Orders', cardI
 // Contínuo segue o layout do Bloomberg: painel de cima com frete bruto (eixo
 // esquerdo) e diesel (eixo direito); painel de baixo, maior, com o Linehaul.
 const FM = {
-  linehaul:    { key: 'linehaul',    label: 'Linehaul',    color: 'oklch(0.82 0.18 155)', desc: 'frete bruto − diesel' },
-  van_spot:    { key: 'van_spot',    label: 'Frete bruto', color: 'oklch(0.92 0.01 260)', desc: 'WKDTVNRT · spot van' },
+  linehaul:    { key: 'linehaul',    label: 'Linehaul',    color: 'var(--accent)', desc: 'frete bruto − diesel' },
+  van_spot:    { key: 'van_spot',    label: 'Frete bruto', color: 'var(--serie-neutra)', desc: 'WKDTVNRT · spot van' },
   diesel_mile: { key: 'diesel_mile', label: 'Diesel',      color: 'oklch(0.78 0.16 70)',  desc: 'TRUCCHAR · diesel por milha' },
 };
 const FREIGHT_UNIT = 'US$/milha';
@@ -552,7 +553,7 @@ function axisRange(vals, padFrac = 0.08, target = 4) {
 }
 
 function FreightPanels({ rows, showAvg }) {
-  const W = 1000;
+  const { W } = tamanhoGrafico();
   const padL = 50, padR = 64;
   const topT = 10, topH = 80, gap = 20, botH = 150, axisH = 26;
   const botT = topT + topH + gap;
@@ -817,7 +818,7 @@ function niceAxis(maxV, target = 5) {
 }
 
 function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], height = 260, chartId, actualUntil = null }) {
-  const W = 1000, H = height;
+  const { W, H } = tamanhoGrafico(height);
   const shown = series.filter(s => visible[s.key]);
   const hasRight = shown.some(s => s.axis === 'right');
   const padL = hasRight ? 58 : 14, padR = 64, padT = 12, padB = 30;

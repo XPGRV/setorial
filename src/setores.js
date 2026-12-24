@@ -1,0 +1,72 @@
+// Mapa único de setores e abas: alimenta menu, barra do celular, trilha e rotas.
+// Item com `ds` abre uma aba; item com `itens` é um grupo recolhível.
+export const SETORES = [
+  { id: 'proteinas', nome: 'Proteínas', itens: [
+    { ds: 'beef_us', nome: 'Beef US' },
+    { nome: 'Beef BR', itens: [
+      { ds: 'beef_br', tab: 'precos', nome: 'Preços & Spreads' },
+      { ds: 'beef_br', tab: 'abates', nome: 'Produção' },
+    ] },
+    { nome: 'Poultry BR', itens: [
+      { ds: 'poultry_br', tab: 'precos', nome: 'Preços & Spreads' },
+      { ds: 'poultry_br', tab: 'abates', nome: 'Produção' },
+      { ds: 'poultry_br', tab: 'ipca', nome: 'Processados' },
+    ] },
+    { nome: 'Poultry US', itens: [
+      { ds: 'poultry_us', tab: 'precos', nome: 'Preços & Spreads' },
+      { ds: 'poultry_us', tab: 'producao', nome: 'Produção' },
+    ] },
+  ] },
+  { id: 'rental', nome: 'Rental', itens: [
+    { nome: 'Carros', itens: [{ ds: 'rental', tab: 'precos', nome: 'Preços e Spreads' }] },
+    { nome: 'Pesados', emBreve: true },
+    { ds: 'rental', tab: 'peers', nome: 'Peers' },
+  ] },
+  { id: 'capitalgoods', nome: 'Capital Goods', itens: [
+    { nome: 'WEG', itens: [
+      { ds: 'weg', tab: 'transformadores', nome: 'Transformadores' },
+      { ds: 'weg', tab: 'eie', nome: 'EIE' },
+      { ds: 'weg', tab: 'peers', nome: 'Peers' },
+    ] },
+    { ds: 'embraer', nome: 'Embraer', emBreve: true },
+    { ds: 'marcopolo', nome: 'Marcopolo', emBreve: true },
+    { nome: 'Tupy', itens: [{ ds: 'tupy', tab: 'eua', nome: 'EUA' }] },
+  ] },
+  { id: 'transportes', nome: 'Transportes', itens: [
+    { ds: 'transportes', tab: 'fretes', nome: 'Fretes' },
+    { ds: 'transportes', tab: 'graos', nome: 'Grãos' },
+  ] },
+  { id: 'agro', nome: 'Agro', itens: [
+    { ds: 'agro', tab: 'soja', nome: 'Soja' },
+    { ds: 'agro', tab: 'algodao', nome: 'Algodão' },
+    { ds: 'agro', tab: 'milho', nome: 'Milho' },
+  ] },
+  { id: 'software', nome: 'Software', itens: [{ ds: 'software', tab: 'peers', nome: 'Peers' }] },
+  { id: 'macro', nome: 'Macro', itens: [{ ds: 'macro', nome: 'Macro' }] },
+]
+
+// Todas as abas em lista plana, com o setor e o grupo a que pertencem.
+export const FOLHAS = SETORES.flatMap(s => s.itens.flatMap(i =>
+  i.itens ? i.itens.map(f => ({ ...f, grupo: i.nome, setor: s.id }))
+          : i.ds ? [{ ...i, setor: s.id }] : []))
+
+export const setorDe = ds => FOLHAS.find(f => f.ds === ds)?.setor || 'proteinas'
+export const nomeSetor = id => SETORES.find(s => s.id === id)?.nome || ''
+export const DATASETS = [...new Set(FOLHAS.map(f => f.ds))]
+
+// Aba realmente exibida: se `tab` não existe no dataset, vale a primeira dele.
+export function folhaAtual(ds, tab) {
+  const doDataset = FOLHAS.filter(f => f.ds === ds)
+  return doDataset.find(f => f.tab === tab) || doDataset[0]
+}
+
+export function rotaDe({ ds, dataset = ds, tab }) {
+  const q = new URLSearchParams({ dataset })
+  if (tab) q.set('aba', tab)
+  return `/${setorDe(dataset)}?${q}`
+}
+
+// A cor da página vem do setor (ver mosaico.css).
+export function aplicarSetor(id) {
+  document.documentElement.dataset.setor = id
+}

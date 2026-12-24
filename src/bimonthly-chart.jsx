@@ -1,3 +1,4 @@
+import { tamanhoGrafico, ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { buildBimonthlyStats, useFadeOut, useTrackedYears } from './data-utils.jsx'
 import { MultiContinuousChart } from './continuous-chart.jsx'
@@ -26,9 +27,9 @@ function toBimonthly(rows, fieldKeys) {
 // Mesma paleta do SeasonalChart
 function makeYearColor(accent) {
   const palette = [
-    'oklch(0.75 0.15 200)','oklch(0.68 0.16 255)','oklch(0.74 0.15 310)',
-    'oklch(0.78 0.17 35)', 'oklch(0.80 0.15 60)', 'oklch(0.72 0.16 0)',
-    'oklch(0.76 0.13 170)',
+    'var(--ano-1)','var(--ano-2)','var(--ano-3)',
+    'var(--ano-4)', 'var(--ano-5)', 'var(--ano-6)',
+    'var(--ano-7)',
   ];
   return (yr, selectedYears) => {
     const latest = Math.max(...selectedYears);
@@ -42,8 +43,7 @@ function makeYearColor(accent) {
 
 // ── Seasonal (eixo bimestral, 1 empresa, anos sobrepostos) ────────────────────
 function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chartStyle = 'line', showStats, stats, height = 260, chartId = 'sea' }) {
-  const W = 1000;
-  const H = height;
+  const { W, H } = tamanhoGrafico(height);
   const padL = 58, padR = 48, padT = 16, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -458,9 +458,9 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
   }, [bmRows, rangeYears]);
 
   // Dimensões e padding proporcionais ao W (igual ao sazonal com viewBox 1000×height)
-  const sc   = W / 1000;
+  const sc   = ehCelular() ? 1 : W / 1000;
   const H    = Math.round(height * sc);
-  const padL = Math.round(58 * sc), padR = Math.round(48 * sc);
+  const padL = ehCelular() ? 8 : Math.round(58 * sc), padR = Math.round(48 * sc);
   const padT = Math.round(16 * sc), padB = Math.round(40 * sc);
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -579,7 +579,7 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
           <g key={i}>
             <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} className="grid-line"/>
             <text x={W - padR + 8} y={yOf(v)} textAnchor="start" dominantBaseline="middle"
-              fontSize={10 * W / 1000} fill="var(--fg-dim)"
+              fontSize={ehCelular() ? 12 : 10 * W / 1000} fill="var(--fg-dim)"
               fontFamily="var(--font-mono)" letterSpacing="0.02em"
               style={{userSelect:'none'}}>{fmt(v)}</text>
           </g>
@@ -593,18 +593,18 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
         )}
 
         {/* X Ticks + Labels */}
-        {xTicks.map((t, i) => (
+        {(ehCelular() ? rarear(xTicks, chartW, 44) : xTicks).map((t, i) => (
           <g key={`xtick-${i}`}>
             <line x1={t.x} x2={t.x} y1={padT + chartH} y2={padT + chartH + 5} stroke="var(--border-strong)" strokeWidth={1.5}/>
             <text x={t.x} y={padT + chartH + 20} textAnchor="middle"
-              fontSize={10 * W / 1000} fill="var(--fg-dim)"
+              fontSize={ehCelular() ? 12 : 10 * W / 1000} fill="var(--fg-dim)"
               fontFamily="var(--font-mono)" letterSpacing="0.02em"
               style={{userSelect:'none'}}>{t.label}</text>
           </g>
         ))}
 
         {/* Vertical Gridlines */}
-        {xTicks.map((t, i) => (
+        {(ehCelular() ? rarear(xTicks, chartW, 44) : xTicks).map((t, i) => (
           <line key={`vgrid-${i}`} x1={t.x} x2={t.x} y1={padT} y2={padT + chartH} className="grid-line" style={{opacity:0.15}}/>
         ))}
 
@@ -880,7 +880,7 @@ function BimonthlyCard({ cardId, title, sub, data, dataset, fields, accent, heig
               <button
                 className={`ctrl-btn ${showStats && chartStyle !== 'bars' ? 'is-on' : ''} ${chartStyle === 'bars' ? 'is-disabled' : ''}`}
                 onClick={() => chartStyle !== 'bars' && setShowStats(v => !v)}>
-                MÉDIA + FAIXA
+                Média + faixa
               </button>
             )}
 

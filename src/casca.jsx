@@ -1,0 +1,273 @@
+import React from 'react'
+import { SETORES, folhaAtual, nomeSetor, rotaDe, setorDe } from './setores.js'
+import { searchDestinations } from './search-catalog.js'
+import { DataStatusBadge } from './status-signal.jsx'
+
+// Casca do site: menu lateral, topo, barra do celular e busca.
+// A mesma casca envolve a página inicial, as abas e o carregamento.
+
+const DESENHOS = {
+  inicio: <path d="M4 4h7v9H4zM15 4h5v5h-5zM15 13h5v7h-5zM4 17h7v3H4z"/>,
+  proteinas: <path d="M7 8C4 8 3 6 3 4c2 0 3 1 5 1.5M17 8c3 0 4-2 4-4-2 0-3 1-5 1.5M8 5.5c2-1 6-1 8 0 1.5 2 1 5 .5 7.5L15 18c-.5 2-1.5 3-3 3s-2.5-1-3-3l-1.5-5C7 10.5 6.5 7.5 8 5.5zM10.5 17.5h.01M13.5 17.5h.01M10 11h.01M14 11h.01"/>,
+  rental: <path d="M4 16v-3.5l2-5C6.3 6.6 7 6 8 6h8c1 0 1.7.6 2 1.5l2 5V16M4 16h16v2.5h-3V16M7 16v2.5H4V16M5 12h14M7.5 14h.01M16.5 14h.01"/>,
+  capitalgoods: <path d="M5 9h14v11H5zM8 9V6M12 9V4M16 9V6M9 13v3.5M12 13v3.5M15 13v3.5"/>,
+  transportes: <path d="M3 6h11v10H3zM14 10h4l3 3.5V16h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>,
+  agro: <path d="M12 21v-9M12 13C12 8.5 9 6 4 6c0 5 3 7.5 8 7M12 11c0-4.5 3-7.5 8-7.5 0 5-3 8-8 7.5"/>,
+  software: <path d="M3.5 5h17v14h-17zM3.5 9h17M10 12l-2 2 2 2M14 12l2 2-2 2"/>,
+  macro: <path d="M3 7h5v4h5v4h5v4h3M15 5l5 5M15.5 9.5h.01M19.5 5.5h.01"/>,
+  ir: <path d="M5 12h14M13 6l6 6-6 6"/>,
+  seta: <path d="m9 6 6 6-6 6"/>,
+  busca: <><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></>,
+  lua: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>,
+  sol: <><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.400 1.400M17.3 17.3l1.400 1.400M18.7 5.3l-1.400 1.400M6.7 17.3l-1.400 1.400"/></>,
+  x: <path d="M6 6l12 12M18 6 6 18"/>,
+  grade: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>,
+}
+
+export function Icone({ nome, className = '' }) {
+  return <svg className={`ms-ic ${className}`} viewBox="0 0 24 24" aria-hidden="true">{DESENHOS[nome]}</svg>
+}
+
+// ── Navegação ────────────────────────────────────────────────────────────────
+const contemFolha = (item, ds, tab) => item.itens?.some(f => f.ds === ds && f.tab === tab)
+
+function Folha({ item, atual, irPara }) {
+  const on = atual && item.ds === atual.ds && item.tab === atual.tab
+  if (!item.ds) {
+    return <span className="ms-folha is-breve">{item.nome}<small>em breve</small></span>
+  }
+  return (
+    <a className="ms-folha" href={rotaDe(item)} data-folha={`${item.ds}/${item.tab || ''}`}
+      aria-current={on ? 'page' : undefined}
+      onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irPara({ dataset: item.ds, tab: item.tab }) } }}>
+      {item.nome}{item.emBreve && <small>em breve</small>}
+    </a>
+  )
+}
+
+const teclaNovaAba = e => e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1
+
+function Grupo({ item, atual, irPara }) {
+  const ativo = !!atual && contemFolha(item, atual.ds, atual.tab)
+  const [aberto, setAberto] = React.useState(ativo)
+  React.useEffect(() => { if (ativo) setAberto(true) }, [ativo])
+  return (
+    <div className="ms-grupo">
+      <button type="button" className="ms-grupo-topo" aria-expanded={aberto} onClick={() => setAberto(a => !a)}>
+        {item.nome}<Icone nome="seta"/>
+      </button>
+      {aberto && item.itens.map(f => <Folha key={f.tab} item={f} atual={atual} irPara={irPara}/>)}
+    </div>
+  )
+}
+
+function ListaSetores({ setor, atual, irPara, irInicio, aoTocarAtivo }) {
+  return (
+    <>
+      <a className="ms-item is-inicio" href="/home" title="Início" aria-current={setor === 'inicio' ? 'page' : undefined}
+        onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irInicio() } }}>
+        <span className="ms-selo"><Icone nome="inicio"/></span><span className="ms-item-nome">Início</span>
+      </a>
+      {SETORES.map(s => {
+        const ativo = s.id === setor
+        const primeira = s.itens.flatMap(i => i.itens || i).find(f => f.ds)
+        const temSub = s.itens.length > 1
+        return (
+          <React.Fragment key={s.id}>
+            <a className="ms-item" data-setor={s.id} href={rotaDe(primeira)} title={s.nome}
+              aria-current={ativo ? 'true' : undefined}
+              onClick={e => {
+                if (teclaNovaAba(e)) return
+                e.preventDefault()
+                if (!ativo) irPara({ dataset: primeira.ds, tab: primeira.tab })
+                else if (temSub) aoTocarAtivo?.()
+              }}>
+              <span className="ms-selo"><Icone nome={s.id}/></span><span className="ms-item-nome">{s.nome}</span>
+            </a>
+            {ativo && temSub && (
+              <div className="ms-sub" data-setor={s.id}>
+                {s.itens.map(i => i.itens
+                  ? <Grupo key={i.nome} item={i} atual={atual} irPara={irPara}/>
+                  : <Folha key={i.nome} item={i} atual={atual} irPara={irPara}/>)}
+              </div>
+            )}
+          </React.Fragment>
+        )
+      })}
+    </>
+  )
+}
+
+// Abas do setor em linha, para telas em que o menu não mostra o submenu.
+function FaixaAbas({ setor, atual, irPara }) {
+  const ref = React.useRef(null)
+  const itens = (SETORES.find(s => s.id === setor)?.itens || [])
+    .flatMap(i => i.itens ? i.itens.map(f => ({ ...f, rotulo: i.itens.length > 1 ? `${i.nome} · ${f.nome}` : i.nome })) : i.ds ? [{ ...i, rotulo: i.nome }] : [])
+  const chave = `${atual?.ds}/${atual?.tab}`
+  React.useEffect(() => {
+    const faixa = ref.current, on = faixa?.querySelector('[aria-current]')
+    if (on) faixa.scrollLeft = on.offsetLeft - (faixa.clientWidth - on.offsetWidth) / 2
+  }, [chave])
+  if (itens.length < 2) return null
+  return (
+    <nav className="ms-faixa" ref={ref} aria-label={`Abas de ${nomeSetor(setor)}`}>
+      {itens.map(f => (
+        <button type="button" key={`${f.ds}/${f.tab}`}
+          aria-current={atual && f.ds === atual.ds && f.tab === atual.tab ? 'page' : undefined}
+          onClick={() => irPara({ dataset: f.ds, tab: f.tab })}>{f.rotulo}</button>
+      ))}
+    </nav>
+  )
+}
+
+// ── Busca ────────────────────────────────────────────────────────────────────
+function Busca({ aberta, fechar, irPara }) {
+  const ref = React.useRef(null)
+  const [q, setQ] = React.useState('')
+  const [sel, setSel] = React.useState(0)
+  const achados = React.useMemo(() => (q.trim() ? searchDestinations(q).slice(0, 10) : []), [q])
+  React.useEffect(() => { setSel(0) }, [q])
+  React.useEffect(() => {
+    const d = ref.current
+    if (aberta && !d.open) { setQ(''); d.showModal(); d.querySelector('input').focus() }
+    if (!aberta && d.open) d.close()
+  }, [aberta])
+  React.useEffect(() => {
+    ref.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
+  }, [sel])
+
+  const escolher = r => { if (r) { fechar(); irPara(r) } }
+  const teclas = e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const n = achados.length || 1
+      setSel(i => (i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n)
+    } else if (e.key === 'Enter') { e.preventDefault(); escolher(achados[sel]) }
+  }
+  return (
+    <dialog ref={ref} className="ms-busca-caixa" aria-label="Buscar" onClose={fechar}
+      onClick={e => { if (e.target === ref.current) fechar() }}>
+      <label className="ms-busca-campo">
+        <Icone nome="busca"/>
+        <input type="search" value={q} onChange={e => setQ(e.target.value)} onKeyDown={teclas}
+          placeholder="Boi gordo, Selic, Transformadores…" autoComplete="off" aria-label="Buscar aba ou gráfico"
+          role="combobox" aria-expanded={achados.length > 0} aria-controls="ms-achados"
+          aria-activedescendant={achados.length ? `ms-op${sel}` : undefined}/>
+        <button type="button" className="ms-fechar" onClick={fechar} aria-label="Fechar"><Icone nome="x"/></button>
+      </label>
+      <div className="ms-achados" id="ms-achados" role="listbox">
+        {achados.map((r, i) => {
+          const s = setorDe(r.dataset)
+          return (
+            <button type="button" role="option" id={`ms-op${i}`} key={`${r.dataset}/${r.tab}/${r.cardId || i}`} tabIndex={-1}
+              data-setor={s} aria-selected={i === sel} onMouseEnter={() => setSel(i)} onClick={() => escolher(r)}>
+              <span className="ms-selo"><Icone nome={s}/></span>
+              <span>{r.label}<small>{r.breadcrumb}</small></span>
+            </button>
+          )
+        })}
+        {!achados.length && <p>{q.trim() ? `Nada encontrado para “${q}”.` : 'Digite o nome de um gráfico, commodity, empresa ou setor.'}</p>}
+      </div>
+    </dialog>
+  )
+}
+
+// ── Casca ────────────────────────────────────────────────────────────────────
+export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarModo, acoes, rodape, children }) {
+  const atual = dataset ? folhaAtual(dataset, tab) : null
+  const [buscando, setBuscando] = React.useState(false)
+  const folhaRef = React.useRef(null)
+  const abrirSetores = () => folhaRef.current?.showModal()
+  const fecharSetores = () => folhaRef.current?.close()
+  const fecharBusca = React.useCallback(() => setBuscando(false), [])
+
+  React.useEffect(() => {
+    const h = e => {
+      const digitando = /^(input|textarea|select)$/i.test(document.activeElement?.tagName || '')
+      if ((e.key === '/' && !digitando) || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey))) {
+        e.preventDefault(); setBuscando(true)
+      }
+    }
+    document.addEventListener('keydown', h)
+    return () => document.removeEventListener('keydown', h)
+  }, [])
+
+  const nav = { setor, atual, irPara, irInicio }
+  const fechando = fn => (...a) => { fecharSetores(); fn(...a) }
+  const rotuloModo = modo === 'dark' ? 'Usar modo claro' : 'Usar modo escuro'
+
+  return (
+    <div className="ms-app">
+      <a className="ms-pular" href="#conteudo">Ir para os gráficos</a>
+      <nav className="ms-menu" aria-label="Setores">
+        <a className="ms-marca" href="/home" onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irInicio() } }}>
+          <img src="/xp-asset-logo.svg" alt="XP Asset Management, início" width="142" height="45"/>
+        </a>
+        <ListaSetores {...nav} aoTocarAtivo={() => { if (window.innerWidth < 1240) abrirSetores() }}/>
+        {rodape && <div className="ms-menu-rodape">{rodape}</div>}
+      </nav>
+
+      <div className="ms-palco">
+        <div className="ms-miolo">
+          <header className="ms-topo">
+            <a className="ms-marca-topo" href="/home" onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irInicio() } }}>
+              <img src="/xp-asset-logo.svg" alt="XP Asset Management, início" width="112" height="35"/>
+            </a>
+            <button type="button" className="ms-busca" onClick={() => setBuscando(true)}>
+              <Icone nome="busca"/><span>Buscar aba ou gráfico</span><kbd>/</kbd>
+            </button>
+            <div className="ms-topo-fim">
+              {acoes}
+              <DataStatusBadge/>
+              <button type="button" className="ms-botao" onClick={alternarModo} aria-label={rotuloModo} title={rotuloModo}>
+                <Icone nome={modo === 'dark' ? 'sol' : 'lua'}/>
+              </button>
+            </div>
+          </header>
+          {atual && <FaixaAbas setor={setor} atual={atual} irPara={irPara}/>}
+          <div id="conteudo" tabIndex={-1}>{children}</div>
+        </div>
+      </div>
+
+      <nav className="ms-barra" aria-label="Principal">
+        <button type="button" aria-current={setor === 'inicio' ? 'page' : undefined} onClick={irInicio}><Icone nome="inicio"/>Início</button>
+        <button type="button" aria-current={setor !== 'inicio' ? 'page' : undefined} onClick={abrirSetores}><Icone nome="grade"/>Setores</button>
+        <button type="button" onClick={() => setBuscando(true)}><Icone nome="busca"/>Buscar</button>
+      </nav>
+
+      <dialog ref={folhaRef} className="ms-setores" aria-label="Setores"
+        onClick={e => { if (e.target === folhaRef.current) fecharSetores() }}>
+        <div className="ms-setores-topo"><h2>Setores</h2>
+          <button type="button" className="ms-fechar" onClick={fecharSetores} aria-label="Fechar"><Icone nome="x"/></button>
+        </div>
+        <ListaSetores {...nav} irPara={fechando(irPara)} irInicio={fechando(irInicio)}/>
+        {rodape && <div className="ms-menu-rodape">{rodape}</div>}
+      </dialog>
+
+      <Busca aberta={buscando} fechar={fecharBusca} irPara={irPara}/>
+    </div>
+  )
+}
+
+export function Carregando({ titulo }) {
+  return (
+    <div role="status" aria-label={`Carregando ${titulo}`}>
+      <div className="ms-cabeca"><div><h1>{titulo}</h1><p>Buscando os dados mais recentes</p></div></div>
+      {[0, 1].map(k => (
+        <div className="card ms-osso" key={k} aria-hidden="true">
+          {[42, 58, 50, 72, 64, 86, 78, 90, 70, 82].map((h, i) => <i key={i} style={{ height: `${h}%`, animationDelay: `${i * 70}ms` }}/>)}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// Modo claro/escuro compartilhado por todas as páginas.
+export function useModo() {
+  const [modo, setModo] = React.useState(() => document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light')
+  React.useEffect(() => {
+    document.documentElement.dataset.mode = modo
+    try { localStorage.setItem('rx-color-mode', modo) } catch {}
+  }, [modo])
+  return [modo, () => setModo(m => (m === 'dark' ? 'light' : 'dark'))]
+}

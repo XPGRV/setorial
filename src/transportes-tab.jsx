@@ -4,7 +4,7 @@ import { PriceCard } from './price-card.jsx'
 import { MultiContinuousCard } from './continuous-chart.jsx'
 
 const NO_EVENTS = []
-const LATEST_YEAR_ACCENT = 'oklch(0.82 0.18 155)'
+const LATEST_YEAR_ACCENT = 'var(--accent)'
 const FREIGHT_ACCENT = 'rgb(108 173 223)'
 const FREIGHT_FIELDS = [
   { key: 'sorriso_santos', label: 'Sorriso → Santos', color: 'rgb(60 140 255)', from: 'Sorriso', to: 'Santos' },

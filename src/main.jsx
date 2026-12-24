@@ -1,23 +1,11 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import './reactive.js'
 import HomePage from './home.jsx'
-
-function ProteinasLoading({ label = 'Proteinas' }) {
-  return (
-    <div className="proteinas-loading" role="status" aria-label="Carregando Proteinas">
-      <div className="proteinas-loading-media">
-        <img src="/xp-asset-logo.svg" alt="XP Asset Management" fetchPriority="high" />
-      </div>
-      <div className="proteinas-loading-text">
-        <div className="proteinas-loading-title">{label}</div>
-        <div className="proteinas-loading-sub">Carregando dados...</div>
-      </div>
-      <div className="proteinas-loading-bar" />
-    </div>
-  )
-}
+import { Carregando, Casca, useModo } from './casca.jsx'
+import { SETORES, aplicarSetor, nomeSetor, rotaDe } from './setores.js'
+import { runRouteTransition } from './route-transition.js'
 
 // ============================================================================
 // Store global de dados — mesclado por dataset (network-first).
@@ -203,8 +191,6 @@ const savedMode = (() => { try { return localStorage.getItem('rx-color-mode') } 
 const sysDark   = window.matchMedia('(prefers-color-scheme: dark)').matches
 const resolved  = (savedMode === 'light' || savedMode === 'dark') ? savedMode : (sysDark ? 'dark' : 'light')
 document.documentElement.dataset.mode = resolved
-document.documentElement.style.setProperty('--accent',
-  resolved === 'light' ? 'oklch(0.55 0.18 155)' : 'oklch(0.82 0.18 155)')
 
 // Cache local → apenas fallback offline; a abertura sempre busca dados frescos
 try {
@@ -221,27 +207,43 @@ try {
   }
 } catch {}
 
-function ProteinasRoute({ initialDataset = 'beef_us', dashboardSection = 'proteinas' }) {
+const DATASET_INICIAL = {
+  proteinas: 'beef_us', macro: 'macro', capitalgoods: 'weg', rental: 'rental',
+  transportes: 'transportes', agro: 'agro', software: 'software',
+}
+
+function SetorRoute({ setor }) {
   const [ready, setReady] = React.useState(null)
 
   React.useEffect(() => {
     let active = true
+    aplicarSetor(setor)
     Promise.all([
       import('./proteinas-entry.jsx'),
-      ensureSectionData(dashboardSection),
+      ensureSectionData(setor),
     ]).then(([module, payload]) => {
       if (active) setReady({ Component: module.default, ...payload })
     })
     return () => { active = false }
-  }, [dashboardSection, initialDataset])
+  }, [setor])
 
-  if (!ready) {
-    const label = dashboardSection === 'macro' ? 'Macro' : dashboardSection === 'capitalgoods' ? 'Capital Goods' : dashboardSection === 'rental' ? 'Rental' : dashboardSection === 'transportes' ? 'Transportes' : dashboardSection === 'agro' ? 'Agro' : dashboardSection === 'software' ? 'Software' : 'Proteinas'
-    return <ProteinasLoading label={label} />
-  }
+  if (!ready) return <SetorCarregando setor={setor} />
   const { Component } = ready
   return <Component initialData={ready.data} initialMeta={ready.meta}
-    initialDataset={initialDataset} dashboardSection={dashboardSection} />
+    initialDataset={DATASET_INICIAL[setor]} dashboardSection={setor} />
+}
+
+// Mesma casca da página pronta, para o menu não piscar durante a busca
+function SetorCarregando({ setor }) {
+  const navigate = useNavigate()
+  const [modo, alternarModo] = useModo()
+  const ir = destino => runRouteTransition(() => navigate(destino))
+  return (
+    <Casca setor={setor} modo={modo} alternarModo={alternarModo}
+      irPara={d => ir(rotaDe(d))} irInicio={() => ir('/home')}>
+      <main className="main"><Carregando titulo={nomeSetor(setor)} /></main>
+    </Casca>
+  )
 }
 
 const root = ReactDOM.createRoot(document.getElementById('root'))
@@ -250,27 +252,10 @@ root.render(
     <Routes>
       <Route path="/"          element={<Navigate to="/home" replace />} />
       <Route path="/home"      element={<HomePage />} />
-      <Route path="/proteinas" element={
-        <ProteinasRoute initialDataset="beef_us" dashboardSection="proteinas" />
-      } />
-      <Route path="/macro" element={
-        <ProteinasRoute initialDataset="macro" dashboardSection="macro" />
-      } />
-      <Route path="/capitalgoods" element={
-        <ProteinasRoute initialDataset="weg" dashboardSection="capitalgoods" />
-      } />
-      <Route path="/rental" element={
-        <ProteinasRoute initialDataset="rental" dashboardSection="rental" />
-      } />
-      <Route path="/transportes" element={
-        <ProteinasRoute initialDataset="transportes" dashboardSection="transportes" />
-      } />
-      <Route path="/agro" element={
-        <ProteinasRoute initialDataset="agro" dashboardSection="agro" />
-      } />
-      <Route path="/software" element={
-        <ProteinasRoute initialDataset="software" dashboardSection="software" />
-      } />
+      {SETORES.map(({ id }) => (
+        <Route key={id} path={`/${id}`} element={<SetorRoute key={id} setor={id} />} />
+      ))}
+      <Route path="*"          element={<Navigate to="/home" replace />} />
     </Routes>
   </BrowserRouter>
 )

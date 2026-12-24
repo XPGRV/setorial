@@ -439,7 +439,11 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 .ms-bloco { transition: opacity .5s var(--curva), transform .6s var(--curva); }
 .ms-bloco[data-surgindo] { opacity: 0; transform: translateY(28px); }
 .ms-bloco[data-surgindo] .ms-graf * { animation-play-state: paused; }
-@media print { .ms-bloco[data-surgindo] { opacity: 1; transform: none; } }
+/* nas abas, a entrada do cartão e o desenho do gráfico esperam juntos */
+.card { animation: ms-cartao .5s var(--curva) backwards; }
+@keyframes ms-cartao { from { opacity: 0; transform: translateY(28px); } }
+.card[data-surgindo], .card[data-surgindo] * { animation-play-state: paused !important; }
+@media print { .ms-bloco[data-surgindo] { opacity: 1; transform: none; } .card[data-surgindo], .card[data-surgindo] * { animation: none !important; } }
 
 /* menu: fundo do setor aberto e fundo que segue o cursor */
 .ms-menu { isolation: isolate; }

@@ -43,6 +43,50 @@ export function useSurgir(chave) {
   return [ref, espera]
 }
 
+// O mesmo nas abas. Os cartões já têm animação de entrada; os que estão abaixo
+// da tela a seguram até aparecer, uma vez por aba em cada visita ao site.
+export function useSurgirCartoes(aba) {
+  React.useLayoutEffect(() => {
+    if (calmo()) return
+    const limite = window.innerHeight
+    const espera = new Map()
+    document.querySelectorAll('#conteudo .card').forEach((el, i) => {
+      const chave = `${aba}/${el.dataset.cardId || i}`
+      const abaixo = el.getBoundingClientRect().top + window.scrollY > limite
+      if (jaSurgiu.has(chave)) return
+      if (!abaixo) { jaSurgiu.add(chave); return }
+      espera.set(el, chave)
+      el.setAttribute('data-surgindo', '')
+    })
+    if (!espera.size) return
+    const io = new IntersectionObserver(es => es.forEach(({ isIntersecting, target: el }) => {
+      if (!isIntersecting) return
+      io.unobserve(el)
+      jaSurgiu.add(espera.get(el))
+      // gráfico em ritmo mais rápido, para não atrasar a leitura
+      el.getAnimations({ subtree: true }).forEach(a => { if (a.effect.target !== el) a.playbackRate = 1.6 })
+      el.removeAttribute('data-surgindo')
+    }), { rootMargin: '99999px 0px 0px 0px' })
+    const observar = () => {
+      clearTimeout(prazo)
+      window.removeEventListener('scrollend', observar)
+      espera.forEach((_, el) => io.observe(el))
+    }
+    // ao trocar de aba no meio da página, espera ela voltar ao topo
+    let prazo
+    if (window.scrollY > 50) {
+      prazo = setTimeout(observar, 900)
+      window.addEventListener('scrollend', observar)
+    } else observar()
+    return () => {
+      clearTimeout(prazo)
+      window.removeEventListener('scrollend', observar)
+      io.disconnect()
+      espera.forEach((_, el) => el.removeAttribute('data-surgindo'))
+    }
+  }, [aba])
+}
+
 // ── 3. Menu: o fundo desliza até o setor aberto e outro acompanha o cursor ───
 let ultimo = null // onde o fundo estava, para a próxima página continuar dali
 

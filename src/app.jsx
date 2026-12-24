@@ -4,6 +4,7 @@ import { Casca, useModo } from './casca.jsx'
 import { DATASETS, aplicarSetor, folhaAtual, guardarDestino, nomeSetor, retirarDestino, rotaDe, setorDe } from './setores.js'
 import { CONSULTA_CELULAR } from './tamanho-grafico.js'
 import { runRouteTransition } from './route-transition.js'
+import { useSurgirCartoes } from './efeitos.jsx'
 import { THEMES, ThemePicker } from './reactive.js'
 import { RefreshWidget, SidebarRefresh } from './upload.jsx'
 import { DataStatusCards } from './status-signal.jsx'
@@ -169,6 +170,8 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
     }
   }, [dashboardSection, activeDataset, tab]);
 
+  useSurgirCartoes(`${activeDataset}/${tab}`);
+
   const onUpload = (d, m) => { setData(d); setMeta(m); window.__dashboardData = d; window.__dashboardMeta = m; };
 
   // Navega para um destino da busca: troca dataset/aba e rola até o gráfico.
@@ -186,7 +189,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
       if (dest.cardId) {
         const el = document.querySelector(`[data-card-id="${dest.cardId}"]`);
         if (el) {
-          const top = el.getBoundingClientRect().top + window.scrollY - 80;
+          const top = topoDoCartao(el) - 80;
           window.scrollTo({ top, behavior: 'smooth' });
           rxHighlightCard(el);
           return;
@@ -295,6 +298,13 @@ function ComingSoon({ name, icon }) {
       <div style={{fontSize:13,textAlign:'center',maxWidth:340}}>Em breve — dados e gráficos desta empresa serão adicionados aqui.</div>
     </main>
   );
+}
+
+// Posição final do card na página, sem o deslocamento da animação de entrada
+function topoDoCartao(el) {
+  const { transform } = getComputedStyle(el);
+  const desvio = transform === 'none' ? 0 : new DOMMatrix(transform).m42;
+  return el.getBoundingClientRect().top + window.scrollY - desvio;
 }
 
 // Realça um card com pulso na cor de destaque (Web Animations API)
@@ -597,7 +607,7 @@ function TickerBar({ data, activeDataset }) {
     if (!target) return;
     const el = document.querySelector(`[data-card-id="${target}"]`);
     if (el) {
-      const top = el.getBoundingClientRect().top + window.scrollY - 80;
+      const top = topoDoCartao(el) - 80;
       window.scrollTo({ top, behavior: 'smooth' });
       // Web Animations API — sem manipular classes CSS, sem interferir com rx-fade-up
       const accentRaw = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();

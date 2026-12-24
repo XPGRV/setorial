@@ -1,5 +1,6 @@
 import React from 'react'
 import { calmo } from './grafico.jsx'
+import { rolar, textoDe } from './numeros.js'
 import { AVISO, rolagemDe } from './destaque.js'
 import { emAbertura } from './abertura.js'
 
@@ -278,38 +279,85 @@ export function useTrilho(setor, aba) {
 }
 
 // ── 4. Topo compacto: nome do gráfico que está na tela ───────────────────────
+// O número principal do cabeçalho de um gráfico, lido da própria tela
+const limpo = el => (el ? [...el.childNodes].filter(n => !n.classList?.contains('ms-rola')).map(n => n.textContent).join('') : '').replace(/\s+/g, ' ').trim()
+function resumoDoCartao(card) {
+  const cab = card.querySelector(':scope > .card-head')
+  const nome = limpo(cab.querySelector('.card-title'))
+  const base = cab.querySelector('.card-price, .rental-latest')
+  const num = base?.querySelector('.card-value, .rental-latest-item b')
+  if (!num) return { nome }
+  const varios = base.querySelectorAll('.card-value, .rental-latest-item').length > 1
+  const variacoes = base.querySelectorAll('.card-delta')
+  const v = variacoes[variacoes.length - 1] // a última é a anual
+  return {
+    nome, valor: textoDe(num)?.data || limpo(num),
+    unidade: limpo(base.querySelector('.card-unit')),
+    // com mais de uma série no cabeçalho, diz de qual delas é o número
+    serie: varios ? limpo(num.parentElement.lastElementChild) : '',
+    variacao: varios ? '' : limpo(v), sinal: v?.classList.contains('is-down') ? 'down' : 'up',
+  }
+}
+
+// Topo preso: mostra o gráfico que ocupa o alto da tela, com valor e variação
 export function Contexto({ icone, aba, chave }) {
   const ref = React.useRef(null)
-  const [nome, setNome] = React.useState('')
+  const numero = React.useRef(null)
+  const antes = React.useRef('')
+  const [r, setR] = React.useState({ nome: '', i: 0, desce: true })
   React.useEffect(() => {
     const topo = ref.current.closest('.ms-topo')
+    const conteudo = document.getElementById('conteudo')
     let quadro = 0
     const ler = () => {
       quadro = 0
-      const cabeca = document.querySelector('#conteudo .ms-cabeca')
+      const cabeca = conteudo.querySelector('.ms-cabeca')
       const compacto = !!cabeca && cabeca.getBoundingClientRect().bottom < 60
       topo.toggleAttribute('data-compacto', compacto)
       if (!compacto) return
-      const atual = document.querySelector('#conteudo .card[data-vez] > .card-head .card-title')
-      setNome(atual?.textContent.trim() || '')
+      const cards = [...conteudo.querySelectorAll('.main .card')].filter(c => c.querySelector(':scope > .card-head'))
+      if (!cards.length) return
+      // perto do fim da página a linha desce, para o último gráfico também ter vez
+      const alt = window.innerHeight
+      const falta = document.documentElement.scrollHeight - alt - window.scrollY
+      const linha = 64 + alt * (.2 + .5 * Math.max(0, 1 - falta / (alt * .35)))
+      const achado = cards.findIndex(c => c.getBoundingClientRect().bottom > linha)
+      const i = achado < 0 ? cards.length - 1 : achado
+      const novo = resumoDoCartao(cards[i])
+      setR(a => (a.i === i && ['nome', 'valor', 'unidade', 'serie', 'variacao', 'sinal'].every(k => a[k] === novo[k]) ? a : { ...novo, i, desce: a.i === i ? a.desce : i > a.i }))
     }
     const pedir = () => { quadro ||= requestAnimationFrame(ler) }
     pedir()
+    // troca de moeda ou de período muda o número sem rolar a página
+    const olho = new MutationObserver(() => { if (topo.hasAttribute('data-compacto')) pedir() })
+    olho.observe(conteudo, { subtree: true, childList: true, characterData: true })
     window.addEventListener('scroll', pedir, { passive: true })
     window.addEventListener('resize', pedir)
-    window.addEventListener(AVISO, pedir)
     return () => {
       cancelAnimationFrame(quadro)
+      olho.disconnect()
       window.removeEventListener('scroll', pedir)
       window.removeEventListener('resize', pedir)
-      window.removeEventListener(AVISO, pedir)
       topo.removeAttribute('data-compacto')
     }
   }, [chave])
+  React.useLayoutEffect(() => {
+    const velho = antes.current
+    antes.current = r.valor || ''
+    if (velho && r.valor && numero.current && !calmo()) rolar(numero.current, velho)
+  }, [r.valor])
   return (
-    <div ref={ref} className="ms-contexto" aria-hidden="true">
+    <div ref={ref} className="ms-contexto" aria-hidden="true" style={{ '--de': r.desce ? '9px' : '-9px' }}>
       <span className="ms-selo">{icone}</span>
-      <span className="ms-contexto-texto"><small>{aba}</small><b key={nome}>{nome}</b></span>
+      <span className="ms-contexto-texto"><small>{aba}</small><b key={r.nome}>{r.nome}</b></span>
+      {r.valor && (
+        <span className="ms-contexto-valor">
+          <b ref={numero}>{r.valor}</b>
+          {r.unidade && <small>{r.unidade}</small>}
+          {r.serie && <small className="ms-contexto-serie">{r.serie}</small>}
+          {r.variacao && <em data-sinal={r.sinal}>{r.variacao}</em>}
+        </span>
+      )}
     </div>
   )
 }

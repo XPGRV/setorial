@@ -1,10 +1,12 @@
 import React from 'react'
-import { SETORES, folhaAtual, nomeSetor, rotaDe, setorDe } from './setores.js'
-import { searchDestinations } from './search-catalog.js'
+import { flushSync } from 'react-dom'
+import { FOLHAS, SETORES, folhaAtual, nomeSetor, rotaDe, setorDe } from './setores.js'
+import { graficosDaAba, searchDestinations } from './search-catalog.js'
 import { DataStatusBadge, useAvisosDoMenu } from './status-signal.jsx'
 import { Ambiente, Contexto, Trilho, useDock, useLegendaViva, useTrilho } from './efeitos.jsx'
 import { useNumeros } from './numeros.js'
 import { calmo } from './grafico.jsx'
+import { virarModo } from './abertura.js'
 
 // Casca do site: menu lateral, topo, barra do celular e busca.
 // A mesma casca envolve a página inicial, as abas e o carregamento.
@@ -196,22 +198,89 @@ function FaixaAbas({ setor, atual, irPara }) {
 }
 
 // ── Busca ────────────────────────────────────────────────────────────────────
-function Busca({ aberta, fechar, irPara }) {
+// Últimas abas abertas neste navegador, da mais nova para a mais antiga
+const CHAVE_RECENTES = 'rx-abas-recentes'
+const mesmaAba = (a, b) => a.ds === b.ds && (a.tab || '') === (b.tab || '')
+const recentes = () => {
+  try {
+    const guardadas = JSON.parse(localStorage.getItem(CHAVE_RECENTES) || '[]')
+    return guardadas.map(r => FOLHAS.find(f => mesmaAba(f, r))).filter(Boolean)
+  } catch { return [] }
+}
+function anotarAba(atual) {
+  const lista = [atual, ...recentes().filter(f => !mesmaAba(f, atual))].slice(0, 6)
+  try { localStorage.setItem(CHAVE_RECENTES, JSON.stringify(lista.map(({ ds, tab }) => ({ ds, tab })))) } catch {}
+}
+const nomeDaAba = f => (f.grupo ? `${f.grupo} · ${f.nome}` : f.nome)
+const itemDaAba = f => ({ dataset: f.ds, tab: f.tab, label: nomeDaAba(f), breadcrumb: nomeSetor(f.setor) })
+
+// Antes de digitar: gráficos da aba aberta e últimas abas visitadas
+function sugestoes(atual) {
+  const abas = recentes().filter(f => !atual || !mesmaAba(f, atual)).slice(0, 4)
+  const grupos = []
+  if (abas.length) grupos.push({ titulo: 'Abertas recentemente', itens: abas.map(itemDaAba) })
+  if (atual) {
+    const itens = graficosDaAba(r => r.dataset === atual.ds && mesmaAba(folhaAtual(r.dataset, r.tab), atual))
+      .map(r => ({ r, el: document.querySelector(`[data-card-id="${r.cardId}"]`) || document.getElementById(r.cardId) })).filter(x => x.el)
+      .sort((a, b) => (a.el.compareDocumentPosition(b.el) & 4 ? -1 : 1)).map(x => ({ ...x.r, breadcrumb: 'Ir para o gráfico' }))
+    if (itens.length) grupos.push({ titulo: `Nesta aba, ${nomeDaAba(atual)}`, itens })
+  } else if (!abas.length) {
+    grupos.push({ titulo: 'Setores', itens: SETORES.map(s => ({ ...itemDaAba(FOLHAS.find(f => f.setor === s.id)), label: s.nome, breadcrumb: nomeDaAba(FOLHAS.find(f => f.setor === s.id)) })) })
+  }
+  return grupos
+}
+
+// A caixa nasce do tamanho e no lugar da barra do topo, e volta para ela
+function encaixar(d) {
+  const barra = document.querySelector('.ms-topo .ms-busca')
+  const b = barra?.getBoundingClientRect()
+  if (!b?.width) { d.style.left = d.style.top = ''; d.removeAttribute('data-cresce'); return null }
+  d.setAttribute('data-cresce', '')
+  const campo = d.querySelector('.ms-busca-campo').offsetHeight
+  const lupa = barra.querySelector('svg').getBoundingClientRect().left
+  const larg = d.offsetWidth
+  const x = Math.max(8, Math.min(lupa - 22, window.innerWidth - larg - 12)), y = Math.max(6, b.top + b.height / 2 - campo / 2)
+  d.style.left = `${x}px`; d.style.top = `${y}px`
+  return `inset(${b.top - y}px ${x + larg - b.right}px ${y + d.offsetHeight - b.bottom}px ${b.left - x}px round 16px)`
+}
+const ABERTA = 'inset(-50px -50px -70px -50px round 26px)'
+
+function Busca({ aberta, fechar, irPara, atual }) {
   const ref = React.useRef(null)
+  const saida = React.useRef(null)
   const [q, setQ] = React.useState('')
   const [sel, setSel] = React.useState(0)
-  const achados = React.useMemo(() => (q.trim() ? searchDestinations(q).slice(0, 10) : []), [q])
+  const vazia = !q.trim()
+  const grupos = React.useMemo(() => {
+    if (!aberta) return []
+    if (vazia) return sugestoes(atual)
+    const itens = searchDestinations(q).slice(0, 10)
+    return itens.length ? [{ itens }] : []
+  }, [aberta, q, atual])
+  const achados = grupos.flatMap(g => g.itens)
   React.useEffect(() => { setSel(0) }, [q])
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const d = ref.current
-    if (aberta && !d.open) { setQ(''); d.showModal(); d.querySelector('input').focus() }
-    if (!aberta && d.open) d.close()
+    if (!aberta || d.open) return
+    setSel(0); d.showModal(); d.querySelector('input').focus()
+    const de = encaixar(d)
+    if (de && !calmo()) d.animate({ clipPath: [de, ABERTA] }, { duration: 340, easing: 'cubic-bezier(.22, .9, .28, 1)' })
   }, [aberta])
   React.useEffect(() => {
     ref.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
   }, [sel])
 
-  const escolher = r => { if (r) { fechar(); irPara(r) } }
+  const sair = () => {
+    const d = ref.current
+    if (!d.open || saida.current) return
+    const para = calmo() ? null : encaixar(d)
+    if (!para) { d.close(); return }
+    d.setAttribute('data-saindo', '')
+    saida.current = d.animate({ clipPath: [ABERTA, para] }, { duration: 200, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' })
+    const fim = () => { d.close(); d.removeAttribute('data-saindo'); saida.current?.cancel(); saida.current = null }
+    saida.current.finished.then(fim, () => {})
+  }
+  const escolher = r => { if (r) { ref.current.close(); irPara(r) } }
   const teclas = e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
@@ -220,28 +289,36 @@ function Busca({ aberta, fechar, irPara }) {
     } else if (e.key === 'Enter') { e.preventDefault(); escolher(achados[sel]) }
   }
   return (
-    <dialog ref={ref} className="ms-busca-caixa" aria-label="Buscar" onClose={fechar}
-      onClick={e => { if (e.target === ref.current) fechar() }}>
+    <dialog ref={ref} className="ms-busca-caixa" aria-label="Buscar" onClose={() => { setQ(''); fechar() }}
+      onCancel={e => { e.preventDefault(); sair() }} onClick={e => { if (e.target === ref.current) sair() }}>
       <label className="ms-busca-campo">
         <Icone nome="busca"/>
         <input type="search" value={q} onChange={e => setQ(e.target.value)} onKeyDown={teclas}
           placeholder="Boi gordo, Selic, Transformadores…" autoComplete="off" aria-label="Buscar aba ou gráfico"
           role="combobox" aria-expanded={achados.length > 0} aria-controls="ms-achados"
           aria-activedescendant={achados.length ? `ms-op${sel}` : undefined}/>
-        <button type="button" className="ms-fechar" onClick={fechar} aria-label="Fechar"><Icone nome="x"/></button>
+        <button type="button" className="ms-fechar" onClick={sair} aria-label="Fechar"><Icone nome="x"/></button>
       </label>
       <div className="ms-achados" id="ms-achados" role="listbox">
-        {achados.map((r, i) => {
-          const s = setorDe(r.dataset)
+        {grupos.map((g, k) => {
+          const antes = grupos.slice(0, k).reduce((n, x) => n + x.itens.length, 0)
           return (
-            <button type="button" role="option" id={`ms-op${i}`} key={`${r.dataset}/${r.tab}/${r.cardId || i}`} tabIndex={-1}
-              data-setor={s} aria-selected={i === sel} onMouseEnter={() => setSel(i)} onClick={() => escolher(r)}>
-              <span className="ms-selo"><Icone nome={s}/></span>
-              <span>{r.label}<small>{r.breadcrumb}</small></span>
-            </button>
+            <div role="group" key={g.titulo || 'achados'} aria-label={g.titulo}>
+              {g.titulo && <h3 aria-hidden="true">{g.titulo}</h3>}
+              {g.itens.map((r, n) => {
+                const s = setorDe(r.dataset), i = antes + n
+                return (
+                  <button type="button" role="option" id={`ms-op${i}`} key={`${r.dataset}/${r.tab}/${r.cardId || i}`} tabIndex={-1}
+                    data-setor={s} aria-selected={i === sel} onMouseMove={() => setSel(i)} onClick={() => escolher(r)}>
+                    <span className="ms-selo"><Icone nome={s}/></span>
+                    <span>{r.label}<small>{r.breadcrumb}</small></span>
+                  </button>
+                )
+              })}
+            </div>
           )
         })}
-        {!achados.length && <p>{q.trim() ? `Nada encontrado para “${q}”.` : 'Digite o nome de um gráfico, commodity, empresa ou setor.'}</p>}
+        {!achados.length && <p>{vazia ? 'Digite o nome de um gráfico, commodity, empresa ou setor.' : `Nada encontrado para “${q}”.`}</p>}
       </div>
     </dialog>
   )
@@ -282,7 +359,7 @@ function Menu({ setor, atual, irPara, irInicio, rodape, carregando }) {
 }
 
 // ── Casca ────────────────────────────────────────────────────────────────────
-export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarModo, acoes, rodape, carregando, children }) {
+export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarModo, planilha, rodape, carregando, children }) {
   const atual = dataset ? folhaAtual(dataset, tab) : null
   const [buscando, setBuscando] = React.useState(false)
   const folhaRef = React.useRef(null)
@@ -303,6 +380,8 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
     return () => document.removeEventListener('keydown', h)
   }, [])
 
+  React.useEffect(() => { if (atual) anotarAba(atual) }, [atual?.ds, atual?.tab])
+
   const nav = { setor, atual, irPara, irInicio }
   React.useLayoutEffect(() => { avisarMenu({ ...nav, rodape, carregando }) })
   const fechando = fn => (...a) => { fecharSetores(); fn(...a) }
@@ -316,15 +395,14 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
             <a className="ms-marca-topo" href="/home" onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irInicio() } }}>
               <img src="/xp-asset-logo.svg" alt="XP Asset Management, início" width="112" height="35"/>
             </a>
-            {atual && <Contexto icone={<Icone nome={setor}/>} aba={atual.grupo ? `${atual.grupo} · ${atual.nome}` : atual.nome} chave={`${dataset}/${atual.tab}`}/>}
             <button type="button" className="ms-busca" aria-label="Buscar aba ou gráfico" onClick={() => setBuscando(true)}>
               <Icone nome="busca"/><span>Buscar aba ou gráfico</span><kbd>/</kbd>
             </button>
+            {atual && <Contexto icone={<Icone nome={setor}/>} aba={atual.grupo ? `${atual.grupo} · ${atual.nome}` : atual.nome} chave={`${dataset}/${atual.tab}`}/>}
             <div className="ms-topo-fim">
-              {acoes}
-              <DataStatusBadge/>
-              <button type="button" className="ms-botao" onClick={alternarModo} aria-label={rotuloModo} title={rotuloModo}>
-                <Icone nome={modo === 'dark' ? 'sol' : 'lua'}/>
+              <DataStatusBadge planilha={planilha}/>
+              <button type="button" className="ms-botao" onClick={e => virarModo(e.currentTarget, () => flushSync(alternarModo))} aria-label={rotuloModo} title={rotuloModo}>
+                <span key={modo} className="ms-astro"><Icone nome={modo === 'dark' ? 'sol' : 'lua'}/></span>
               </button>
             </div>
           </header>
@@ -350,7 +428,7 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
         {rodape && <div className="ms-menu-rodape">{rodape}</div>}
       </dialog>
 
-      <Busca aberta={buscando} fechar={fecharBusca} irPara={irPara}/>
+      <Busca aberta={buscando} fechar={fecharBusca} irPara={irPara} atual={atual}/>
     </>
   )
 }

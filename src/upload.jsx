@@ -69,7 +69,9 @@ function useRelativeTime(iso) {
 // Sub-abas que ainda não têm planilha (tela "Em breve"): não há o que atualizar.
 const NO_SPREADSHEET = new Set(['embraer', 'marcopolo']);
 
-const RefreshWidget = ({ onLoad, dataset, lastUpdate, currentSource }) => {
+// O andamento mora fora do painel: fechar o painel não perde a mensagem.
+export function useAtualizar(planilha) {
+  const { onLoad, dataset, lastUpdate } = planilha || {};
   const noSheet = NO_SPREADSHEET.has(dataset);
   const [status, setStatus] = React.useState(null);
   const relativeTime = useRelativeTime(lastUpdate);
@@ -91,25 +93,22 @@ const RefreshWidget = ({ onLoad, dataset, lastUpdate, currentSource }) => {
     }
   };
 
+  return { status, relativeTime, noSheet, handleRefresh };
+}
+
+export const PlanilhaDaAba = ({ planilha, atualizar }) => {
+  const { status, relativeTime, noSheet, handleRefresh } = atualizar;
   return (
-    <div className="upload-widget">
-      <button className="upload-btn" onClick={handleRefresh} disabled={noSheet || status?.kind === 'loading'}
-        title={noSheet ? 'Esta aba ainda não tem planilha' : undefined}>
-        <RefreshIcon/>
-        <span>Atualizar planilha</span>
-      </button>
-      <div className="upload-meta">
-        {status ? (
-          <span className={`upload-status is-${status.kind}`} title={status.msg}>{status.msg}</span>
-        ) : lastUpdate ? (
-          <span className="upload-last">
-            <span className="upload-last-src">{currentSource || 'data.json'}</span>
-            <span className="upload-last-time">atualizado {relativeTime}</span>
-          </span>
-        ) : (
-          <span className="upload-hint">{noSheet ? 'sem planilha' : 'buscar Drive'}</span>
-        )}
+    <div className="ms-planilha">
+      <div className="ms-planilha-texto">
+        <strong>{noSheet ? 'Esta aba ainda não tem planilha' : planilha.currentSource || 'Planilha desta aba'}</strong>
+        <span role="status" className={status ? `upload-status is-${status.kind}` : undefined}>
+          {status ? status.msg : noSheet ? 'Nada para atualizar' : relativeTime ? `Atualizada ${relativeTime.replace(/(.+) atrás$/, 'há $1')}` : 'Buscar a versão do Drive'}
+        </span>
       </div>
+      <button type="button" className="upload-btn" onClick={handleRefresh} disabled={noSheet || status?.kind === 'loading'}>
+        <RefreshIcon/><span>Atualizar planilha</span>
+      </button>
     </div>
   );
 };
@@ -179,4 +178,4 @@ const SidebarRefresh = ({ onLoad }) => {
   );
 };
 
-export { RefreshWidget, SidebarRefresh };
+export { SidebarRefresh };

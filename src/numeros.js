@@ -7,13 +7,13 @@ import { calmo } from './grafico.jsx'
 
 const ALVO = '.card-value, .ms-valor, .ms-vari, .ms-mini b'
 const CARTAO = '.card, .ms-bloco'
-const textoDe = el => { const t = [...el.childNodes].filter(n => n.nodeType === 3 && n.data); return t.length === 1 ? t[0] : null }
+export const textoDe = el => { const t = [...el.childNodes].filter(n => n.nodeType === 3 && n.data); return t.length === 1 ? t[0] : null }
 const algarismo = c => c >= '0' && c <= '9'
 const valor = s => parseFloat(s.replace(/[^\d,.−-]/g, '').replace('−', '-').replace(',', '.')) || 0
 
 const parar = el => { el.querySelector(':scope > .ms-rola')?.remove(); el.removeAttribute('data-rola') }
 
-function rolar(el, antes) {
+export function rolar(el, antes) {
   const no = textoDe(el)
   if (!no) return
   const texto = no.data

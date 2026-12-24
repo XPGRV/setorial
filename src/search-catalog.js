@@ -146,6 +146,8 @@ const INDEX = RAW_ITEMS.map(([dataset, tab, cardId, label, keywords]) => {
 // Em que aba fica cada gráfico: { 'card-carne-mi': { dataset, tab } }
 export const ABA_DO_GRAFICO = Object.fromEntries(INDEX.filter(i => i.cardId).map(i => [i.cardId, { dataset: i.dataset, tab: i.tab }]))
 
+export const graficosDaAba = pertence => INDEX.filter(i => i.cardId && pertence(i))
+
 export function searchDestinations(query) {
   const tokens = normalize(query).split(' ').filter(Boolean)
   if (!tokens.length) return []

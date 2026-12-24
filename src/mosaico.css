@@ -163,7 +163,7 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-palco { min-width: 0; padding: 18px 28px 48px 12px; }
 .ms-miolo { max-width: 1640px; margin: 0 auto; }
 .ms-topo { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-.ms-busca { display: flex; align-items: center; gap: 11px; height: 48px; padding: 0 10px 0 17px; flex: 1; min-width: 0; max-width: 420px; border: 0; border-radius: 16px; background: var(--bloco); box-shadow: var(--sombra); color: var(--tinta2); font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; }
+.ms-busca { display: flex; align-items: center; gap: 11px; height: 48px; padding: 0 10px 0 17px; flex: 0 1 420px; min-width: 0; overflow: hidden; border: 0; border-radius: 16px; background: var(--bloco); box-shadow: var(--sombra); color: var(--tinta2); font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; }
 .ms-busca span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-busca kbd { font: 600 12px var(--font-sans); background: var(--poco); border-radius: 8px; padding: 5px 9px; }
 .ms-busca:hover { color: var(--tinta); }
@@ -183,17 +183,18 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-cabeca-lado { display: flex; align-items: center; gap: 12px; color: var(--tinta2); font-size: 14px; font-weight: 600; }
 .ms-barra { display: none; }
 
-/* atualizar planilha */
-.upload-widget { gap: 10px; margin: 0; padding: 5px 16px 5px 5px; min-height: 48px; background: var(--bloco); border: 0; border-radius: 16px; box-shadow: var(--sombra); }
-.upload-widget::before { display: none; }
-.upload-widget:hover { box-shadow: var(--sombra); }
-.upload-btn { min-height: 38px; padding: 0 14px; border-radius: 12px; background: var(--cs); color: var(--ct); font: 600 14px var(--font-sans); letter-spacing: 0; text-transform: none; }
-.upload-btn:hover { transform: none; box-shadow: none; background: var(--c); color: var(--cn); }
-.upload-btn:disabled { opacity: .5; cursor: default; }
-.upload-meta { font: 500 12px/1.3 var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--tinta2); }
-.upload-meta .upload-hint, .upload-last-time { opacity: 1; color: var(--tinta2); }
-.upload-last-src { color: var(--tinta); font-weight: 600; max-width: 150px; }
-.upload-status.is-err { color: var(--down); }
+/* atualizar planilha: fica no painel de dados */
+.ms-planilha { display: flex; align-items: center; gap: 14px; margin: 14px 0 0; padding: 12px 12px 12px 16px; border-radius: 16px; background: var(--poco); }
+.ms-planilha-texto { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ms-planilha strong { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-planilha-texto span { font: 500 13px/1.35 var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--tinta2); overflow-wrap: anywhere; }
+.upload-btn { flex: none; min-height: 44px; padding: 0 15px; border-radius: 12px; background: var(--c); color: var(--cn); font: 600 14px var(--font-sans); letter-spacing: 0; text-transform: none; }
+.upload-btn:hover { transform: none; box-shadow: none; background: var(--c); color: var(--cn); filter: brightness(1.08); }
+.upload-btn:disabled { opacity: .5; cursor: default; filter: none; }
+.ms-planilha .upload-status.is-err { color: var(--down); }
+.ds-badge-label small { font-size: inherit; font-weight: 500; color: var(--tinta2); }
+.ds-gira { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--traco); border-top-color: var(--c); animation: ds-gira .8s linear infinite; }
+@keyframes ds-gira { to { transform: rotate(1turn); } }
 .sidebar-upload-zone { margin: 0; padding: 0; border: 0; }
 .sidebar-upload-btn { justify-content: center; min-height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: var(--bloco); box-shadow: var(--sombra); color: var(--tinta); font: 600 14px var(--font-sans); }
 .sidebar-upload-btn:hover { background: var(--cs); color: var(--ct); box-shadow: none; transform: none; }
@@ -211,10 +212,14 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 
 /* busca, setores e painéis */
 .ms-app dialog { border: 0; padding: 0; color: inherit; background: var(--bloco); box-shadow: var(--sombra-alta); }
-.ms-app dialog::backdrop { background: rgb(10 24 26 / .46); }
+.ms-app dialog::backdrop { background: rgb(10 24 26 / .46); animation: ms-veu .26s ease-out; }
+.ms-app dialog[data-saindo]::backdrop { animation: ms-veu .2s ease-in reverse both; }
+@keyframes ms-veu { from { opacity: 0; } }
 .ms-app dialog[open] { animation: ms-surge .22s var(--curva); }
 @keyframes ms-surge { from { opacity: 0; transform: translateY(var(--de, -10px)); } }
 .ms-busca-caixa { width: min(620px, calc(100vw - 24px)); margin: 9vh auto auto; border-radius: 26px; overflow: hidden; }
+.ms-app .ms-busca-caixa[data-cresce] { margin: 0; right: auto; bottom: auto; animation: none; }
+.ms-busca-caixa[data-cresce] .ms-achados { animation: ms-veu .3s ease-out .06s backwards; }
 .ms-busca-campo { display: flex; align-items: center; gap: 13px; padding: 4px 10px 4px 22px; border-bottom: 1px solid var(--traco); }
 .ms-busca-campo input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: inherit; height: 60px; font-size: 18px; }
 .ms-busca-campo input::placeholder { color: var(--tinta2); opacity: 1; }
@@ -224,6 +229,7 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-achados { max-height: min(56vh, 480px); overflow: auto; padding: 10px; }
 .ms-achados button { display: grid; grid-template-columns: 36px 1fr; gap: 13px; align-items: center; width: 100%; min-height: 54px; padding: 8px 14px 8px 9px; border: 0; border-radius: 16px; background: none; color: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
 .ms-achados button[aria-selected=true] { background: var(--cs); }
+.ms-achados h3 { margin: 0; padding: 12px 12px 6px; font: 600 13px var(--font-sans); color: var(--tinta2); }
 .ms-achados small { display: block; font-size: 13px; font-weight: 500; color: var(--tinta2); }
 .ms-achados p { margin: 0; padding: 24px 14px; color: var(--tinta2); }
 .ms-setores { --de: 24px; width: min(360px, 92vw); max-height: none; height: 100dvh; margin: 0; padding: 18px 14px !important; border-radius: 0 28px 28px 0; overflow: auto; }
@@ -600,21 +606,33 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-menu :is(.ms-item, .ms-grupo-topo, .ms-folha:not([aria-current])):hover { background: none; }
 
 /* topo das abas: fica preso, encolhe e mostra o gráfico da vez */
-.ms-contexto { display: none; }
 .ms-topo.is-fixo { position: sticky; top: 4px; z-index: 400; height: 48px; }
-.ms-topo.is-fixo::before { content: ""; position: absolute; z-index: -1; inset: -4px -14px -6px; border-radius: 0 0 20px 20px; background: color-mix(in oklab, var(--chao) 97%, transparent); box-shadow: 0 10px 24px -18px rgb(10 24 26 / .5); opacity: 0; pointer-events: none; transition: opacity .18s; }
+.ms-topo.is-fixo::before { content: ""; position: absolute; z-index: -1; inset: -4px -14px -6px; border-radius: 0 0 20px 20px; background: color-mix(in oklab, var(--chao) 97%, transparent); box-shadow: 0 10px 24px -18px rgb(10 24 26 / .5); opacity: 0; pointer-events: none; transition: opacity .24s; }
 .ms-topo[data-compacto]::before { opacity: 1; }
-.ms-topo[data-compacto] .ms-contexto { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; animation: ms-surge .24s var(--curva); --de: 8px; }
+.ms-topo { --vai: .38s cubic-bezier(.3, .8, .25, 1); }
+.ms-topo :is(.ms-busca, .ms-botao, .ds-badge) { transition: flex-basis var(--vai), height var(--vai), min-width var(--vai), padding var(--vai), border-radius var(--vai), transform .12s; }
+.ms-busca :is(span, kbd) { transition: opacity .2s .1s; }
+.ms-topo[data-compacto] :is(.ms-busca, .ms-botao, .ds-badge) { height: 40px; min-width: 40px; border-radius: 13px; }
+.ms-topo[data-compacto] .ms-busca { flex-basis: 40px; padding: 0 0 0 11px; }
+.ms-topo[data-compacto] .ms-busca :is(span, kbd) { opacity: 0; transition: opacity .12s; }
+.ms-contexto { display: flex; align-items: center; gap: 11px; flex: 1 1 0; min-width: 0; opacity: 0; visibility: hidden; transform: translateX(-22px); transition: opacity .16s, transform .2s, visibility 0s .2s; }
+.ms-topo[data-compacto] .ms-contexto { opacity: 1; visibility: visible; transform: none; transition: opacity .26s .08s, transform var(--vai) .04s; }
 .ms-contexto-texto { display: grid; min-width: 0; line-height: 1.2; }
 .ms-contexto-texto > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-contexto small { font-size: 12px; color: var(--tinta2); }
-.ms-contexto b { font: 600 16px/1.25 var(--f-titulo); letter-spacing: -.01em; animation: ms-surge .2s var(--curva); --de: 6px; }
-.ms-topo[data-compacto] .ms-busca { flex: none; width: 40px; padding: 0; justify-content: center; }
-.ms-topo[data-compacto] .ms-busca :is(span, kbd) { display: none; }
-.ms-topo[data-compacto] .ms-topo-fim { margin-left: 0; }
-.ms-topo[data-compacto] :is(.ms-busca, .ms-botao, .ds-badge, .upload-widget) { height: 40px; min-height: 40px; min-width: 40px; border-radius: 13px; }
-.ms-topo[data-compacto] .upload-widget { padding-block: 3px; }
-.ms-topo[data-compacto] .upload-btn { min-height: 34px; }
+.ms-contexto-texto b { font: 600 16px/1.25 var(--f-titulo); letter-spacing: -.01em; animation: ms-surge .24s var(--curva); }
+.ms-contexto-valor { display: flex; align-items: center; gap: 7px; flex: none; margin-left: 7px; padding-left: 18px; border-left: 1px solid var(--traco); white-space: nowrap; }
+.ms-contexto-valor b { font: 600 20px/1.1 var(--f-titulo); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ms-contexto-valor small { font-size: 13px; font-weight: 500; }
+.ms-contexto-valor em { font: 600 13px var(--font-sans); padding: 5px 9px; border-radius: 9px; background: var(--bloco); color: var(--up); }
+.ms-contexto-valor em[data-sinal=down] { color: var(--down); }
+
+/* claro/escuro */
+.ms-astro { display: grid; animation: ms-astro .5s var(--curva); }
+@keyframes ms-astro { from { transform: rotate(-80deg) scale(.3); opacity: 0; } }
+.ms-virando .ms-menu { view-transition-name: none; }
+.ms-virando *, .ms-virando *::before, .ms-virando *::after { transition: none !important; }
+.ms-virando::view-transition-old(root), .ms-virando::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* legenda: série apontada em destaque */
 svg[data-foco] :is(path, line, polyline, polygon, rect, circle, ellipse, text) { transition: opacity .18s !important; }
@@ -627,11 +645,6 @@ svg [data-apagado] { opacity: .1 !important; }
   .ms-mosaico { grid-template-rows: 380px 268px 350px 320px; }
   .ms-bloco.is-ancora { padding: 30px 36px 26px; }
   [data-bloco=g] .ms-graf { height: 196px; }
-}
-@media (max-width: 1439px) {
-  .upload-meta { display: none; }
-  .upload-widget { padding-right: 5px; }
-  .upload-widget:has(.upload-status) .upload-meta { display: flex; }
 }
 @media (max-width: 1239px) {
   :root { --menu: 84px; }
@@ -667,13 +680,19 @@ svg [data-apagado] { opacity: .1 !important; }
   .ms-topo { gap: 8px; margin-bottom: 16px; }
   .ms-topo .ms-busca { display: none; }
   .ms-marca-topo { display: flex; align-items: center; min-height: 48px; }
-  .ms-topo[data-compacto] :is(.ms-marca-topo, .upload-widget) { display: none; }
-  .ms-topo[data-compacto] :is(.ms-botao, .ds-badge) { width: 44px; height: 44px; min-height: 44px; }
+  .ms-topo[data-compacto] .ms-marca-topo { display: none; }
+  /* celular: o número fica embaixo do nome, no lugar da aba */
+  .ms-contexto { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0 11px; }
+  .ms-contexto .ms-selo { grid-row: 1 / span 2; }
+  .ms-contexto-texto:not(:has(+ .ms-contexto-valor)) { grid-row: 1 / span 2; }
+  .ms-contexto:has(.ms-contexto-valor) .ms-contexto-texto small { display: none; }
+  .ms-contexto-valor { grid-column: 2; margin: 0; padding: 0; border: 0; gap: 5px; min-width: 0; overflow: hidden; }
+  .ms-contexto-valor b { font-size: 15px; }
+  .ms-contexto-valor small { font-size: 12px; }
+  .ms-contexto-valor em { padding: 0; background: none; font-size: 12px; }
+  .ms-topo[data-compacto] :is(.ms-botao, .ds-badge) { width: 44px; height: 44px; }
   .ms-marca-topo img { width: 112px; height: auto; display: block; }
   .ms-topo-fim { gap: 8px; }
-  .upload-btn span { display: none; }
-  .upload-btn { width: 38px; padding: 0; justify-content: center; }
-  .upload-meta { max-width: 120px; }
   .ms-app .ds-badge-label { display: none; }
   .ms-app .ds-badge { padding: 0; }
   .ms-faixa { margin: 0 -16px 14px; padding: 4px 16px; }

@@ -12,6 +12,7 @@ import {
 } from './data-status.js'
 import { ABA_DO_GRAFICO } from './search-catalog.js'
 import { DATASETS, FOLHAS, folhaAtual, setorDe } from './setores.js'
+import { PlanilhaDaAba, useAtualizar } from './upload.jsx'
 import './status-signal.css'
 
 const POLL_MS = 5 * 60 * 1000
@@ -262,7 +263,7 @@ function PanelLayer({ phase, ...props }) {
   return createPortal(<div className={`ds-panel-layer ${phase}`} style={pos}><PanelBody {...props}/></div>, document.body)
 }
 
-function PanelBody({ status, error, onClose }) {
+function PanelBody({ status, error, onClose, planilha, atualizar }) {
   const ref = React.useRef(null)
   React.useEffect(() => {
     const onDoc = e => { if (ref.current && !ref.current.contains(e.target) && !e.target.closest?.('.ds-badge')) onClose() }
@@ -272,8 +273,9 @@ function PanelBody({ status, error, onClose }) {
     return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey) }
   }, [onClose])
 
+  const daAba = planilha && <PlanilhaDaAba planilha={planilha} atualizar={atualizar}/>
   if (!status) {
-    return <div className="ds-panel" ref={ref}><div className="ds-panel-empty">{error ? `Não foi possível consultar o status: ${error}` : 'Consultando...'}</div></div>
+    return <div className="ds-panel" ref={ref}>{daAba}<div className="ds-panel-empty">{error ? `Não foi possível consultar o status: ${error}` : 'Consultando...'}</div></div>
   }
 
   const entries = Object.entries(status.sources)
@@ -296,6 +298,8 @@ function PanelBody({ status, error, onClose }) {
         <strong>{OVERALL_LABEL[status.overall]}</strong>
         <button className="ds-close" onClick={onClose} aria-label="Fechar">×</button>
       </div>
+
+      {daAba}
 
       <div className="ds-summary">
         <div>
@@ -368,22 +372,26 @@ function PanelBody({ status, error, onClose }) {
   )
 }
 
-export function DataStatusBadge() {
+export function DataStatusBadge({ planilha }) {
+  const atualizar = useAtualizar(planilha)
   const { status, error, loading } = useDataStatus()
   const [open, setOpen] = React.useState(false)
   const color = status?.overall || (error ? 'unknown' : null)
-  const label = loading && !status ? 'Status...' : OVERALL_LABEL[color || 'unknown']
+  const rotulo = loading && !status ? 'Status...' : OVERALL_LABEL[color || 'unknown']
+  const { status: andamento, relativeTime } = atualizar
+  const label = andamento ? { loading: 'Atualizando…', ok: 'Planilha atualizada', err: 'Falha ao atualizar' }[andamento.kind] : rotulo
+  const idade = !andamento && planilha && relativeTime.replace(/(.+) atrás$/, 'há $1')
   const close = React.useCallback(() => setOpen(false), [])
   const anchor = React.useRef(null)
 
   return (
     <div className="ds-wrap">
-      <button ref={anchor} type="button" className={`ds-badge ds-badge-${color || 'loading'}`} onClick={() => setOpen(o => !o)}
-        aria-expanded={open} title="Status das coletas e do Bloomberg">
-        <Dot color={color} size={9} pulse={color === 'red'}/>
-        <span className="ds-badge-label">{label}</span>
+      <button ref={anchor} type="button" className={`ds-badge ds-badge-${color || 'loading'}`} data-andamento={andamento?.kind} onClick={() => setOpen(o => !o)}
+        aria-expanded={open} title="Status dos dados e atualização da planilha">
+        {andamento?.kind === 'loading' ? <i className="ds-gira" aria-hidden="true"/> : <Dot color={andamento?.kind === 'err' ? 'red' : color} size={9} pulse={color === 'red'}/>}
+        <span className="ds-badge-label">{label}{idade && <small> · {idade}</small>}</span>
       </button>
-      <Panel open={open} status={status} error={error} onClose={close} anchor={anchor}/>
+      <Panel open={open} status={status} error={error} onClose={close} anchor={anchor} planilha={planilha} atualizar={atualizar}/>
     </div>
   )
 }

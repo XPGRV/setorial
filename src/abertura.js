@@ -79,3 +79,16 @@ export function fecharNoBloco(setor, navegar) {
   })
   return true
 }
+
+// Claro/escuro: o modo novo se abre em círculo a partir do botão
+export function virarModo(botao, trocar) {
+  if (!pode() || !botao) { trocar(); return }
+  const r = botao.getBoundingClientRect()
+  const x = r.left + r.width / 2, y = r.top + r.height / 2
+  const raio = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+  transicao('ms-virando', {
+    trocar,
+    mover: () => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${raio}px at ${x}px ${y}px)`] },
+      { duration: 620, easing: 'cubic-bezier(.45, .05, .25, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' }),
+  })
+}

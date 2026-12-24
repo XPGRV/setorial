@@ -220,6 +220,8 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-busca-caixa { width: min(620px, calc(100vw - 24px)); margin: 9vh auto auto; border-radius: 26px; overflow: hidden; }
 .ms-app .ms-busca-caixa[data-cresce] { margin: 0; right: auto; bottom: auto; animation: none; }
 .ms-busca-caixa[data-cresce] .ms-achados { animation: ms-veu .3s ease-out .06s backwards; }
+.ms-busca-caixa[data-cresce] .ms-busca-campo { box-sizing: content-box; height: var(--campo); padding-block: 0; }
+.ms-busca-caixa[data-cresce] input { height: 100%; }
 .ms-busca-campo { display: flex; align-items: center; gap: 13px; padding: 4px 10px 4px 22px; border-bottom: 1px solid var(--traco); }
 .ms-busca-campo input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: inherit; height: 60px; font-size: 18px; }
 .ms-busca-campo input::placeholder { color: var(--tinta2); opacity: 1; }

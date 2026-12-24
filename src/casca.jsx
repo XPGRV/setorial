@@ -236,10 +236,14 @@ function encaixar(d) {
   const b = barra?.getBoundingClientRect()
   if (!b?.width) { d.style.left = d.style.top = ''; d.removeAttribute('data-cresce'); return null }
   d.setAttribute('data-cresce', '')
-  const campo = d.querySelector('.ms-busca-campo').offsetHeight
+  // com o topo encolhido, a barra fica rente à borda: o campo baixa de altura
+  // para a lupa não sair do lugar
+  const meio = b.top + b.height / 2
+  const campo = Math.max(44, Math.min(68, 2 * (meio - 4)))
+  d.style.setProperty('--campo', `${campo}px`)
   const lupa = barra.querySelector('svg').getBoundingClientRect().left
   const larg = d.offsetWidth
-  const x = Math.max(8, Math.min(lupa - 22, window.innerWidth - larg - 12)), y = Math.max(6, b.top + b.height / 2 - campo / 2)
+  const x = Math.max(8, Math.min(lupa - 22, window.innerWidth - larg - 12)), y = meio - campo / 2
   d.style.left = `${x}px`; d.style.top = `${y}px`
   return `inset(${b.top - y}px ${x + larg - b.right}px ${y + d.offsetHeight - b.bottom}px ${b.left - x}px round 16px)`
 }

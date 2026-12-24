@@ -2,7 +2,8 @@ import React from 'react'
 import { SETORES, folhaAtual, nomeSetor, rotaDe, setorDe } from './setores.js'
 import { searchDestinations } from './search-catalog.js'
 import { DataStatusBadge } from './status-signal.jsx'
-import { Contexto, useLegendaViva, useTrilho } from './efeitos.jsx'
+import { Contexto, Trilho, useLegendaViva, useTrilho } from './efeitos.jsx'
+import { useNumeros } from './numeros.js'
 
 // Casca do site: menu lateral, topo, barra do celular e busca.
 // A mesma casca envolve a página inicial, as abas e o carregamento.
@@ -183,6 +184,7 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
   const fecharBusca = React.useCallback(() => setBuscando(false), [])
   const trilho = useTrilho(setor)
   useLegendaViva()
+  useNumeros()
 
   React.useEffect(() => {
     const h = e => {
@@ -233,6 +235,8 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
           <div id="conteudo" tabIndex={-1}>{children}</div>
         </div>
       </div>
+
+      {atual && <Trilho chave={`${dataset}/${atual.tab}`}/>}
 
       <nav className="ms-barra" aria-label="Principal">
         <button type="button" aria-current={setor === 'inicio' ? 'page' : undefined} onClick={irInicio}><Icone nome="inicio"/>Início</button>

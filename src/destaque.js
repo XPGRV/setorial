@@ -35,6 +35,10 @@ const partes = raiz => {
   return { valor, irmaos: valor ? [...valor.parentElement.children].filter(e => e !== valor) : [] }
 }
 
+// Onde parar a rolagem para o gráfico i ficar no alto da tela e em destaque
+let pararEm = () => 0
+export const rolagemDe = i => pararEm(i)
+
 export function useDestaque(aba) {
   React.useLayoutEffect(() => {
     const conteudo = document.getElementById('conteudo')
@@ -77,10 +81,20 @@ export function useDestaque(aba) {
       for (let i = 0; i < n; i++) { inicios[i] = Math.max(inicios[i], piso); piso = inicios[i] + dura }
     }
 
+    pararEm = i => {
+      if (!itens[i]) return 0
+      medir()
+      const fim = document.documentElement.scrollHeight - window.innerHeight
+      const de = i ? (inicios[i - 1] ?? 0) + dura : 0, ate = inicios[i] ?? fim
+      return Math.round(entre(itens[i].topo - 80, Math.min(de, ate), ate))
+    }
+
     // ── cópias coloridas ──
     const copiar = it => {
       if (it.tinta) return
       const copia = it.real.cloneNode(true)
+      copia.querySelectorAll('.ms-rola').forEach(e => e.remove())
+      copia.querySelectorAll('[data-rola]').forEach(e => e.removeAttribute('data-rola'))
       copia.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'))
       copia.querySelectorAll('button, a, input, select').forEach(e => { e.tabIndex = -1 })
       it.tinta = document.createElement('div')
@@ -209,6 +223,8 @@ export function useDestaque(aba) {
       const mudados = new Set()
       for (const m of ms) {
         const it = itens.find(i => i.real.contains(m.target))
+        const mexidos = [...m.addedNodes, ...m.removedNodes]
+        if (mexidos.length && mexidos.every(n => n.className === 'ms-rola')) continue // números rolando
         if (!it) continue
         if (m.attributeName === 'style' && (m.target === it.valor || it.irmaos.includes(m.target))) continue // foi daqui
         mudados.add(it)
@@ -240,6 +256,7 @@ export function useDestaque(aba) {
       mostrado = mostrado == null ? Math.round(posicao()) : Math.min(Math.round(mostrado), itens.length - 1)
       veloc = 0
       pintar(mostrado, true)
+      window.dispatchEvent(new Event(AVISO))
       agendar()
       pedir()
     }

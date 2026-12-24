@@ -67,7 +67,7 @@ export function Grafico({ desenhar, className = '' }) {
   const n = g?.pos.length || 0
   const achar = e => {
     if (!n) return
-    const b = ref.current.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top
+    const b = ref.current.getBoundingClientRect(), x = (e.clientX - b.left) * w / b.width, y = (e.clientY - b.top) * h / b.height
     let melhor = Infinity, k = 0
     g.pos.forEach((p, j) => {
       const d = g.dois ? Math.hypot(p[0] - x, p[1] - y) : Math.abs(p[0] - x)
@@ -99,7 +99,7 @@ export function Grafico({ desenhar, className = '' }) {
           {k != null && g.marca && <g dangerouslySetInnerHTML={{ __html: g.marca(k) }}/>}
         </svg>
       )}
-      {k != null && <Dica x={caixa.left + g.pos[k][0]} y={caixa.top + g.pos[k][1]}>{g.dica(k)}</Dica>}
+      {k != null && <Dica x={caixa.left + g.pos[k][0] * caixa.width / w} y={caixa.top + g.pos[k][1] * caixa.height / h}>{g.dica(k)}</Dica>}
     </div>
   )
 }

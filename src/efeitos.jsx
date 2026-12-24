@@ -1,25 +1,62 @@
 import React from 'react'
 import { calmo } from './grafico.jsx'
-import { AVISO } from './destaque.js'
+import { AVISO, rolagemDe } from './destaque.js'
 
 // Efeitos de cursor e de rolagem. Nenhum deles altera dados, ordem ou estrutura
 // dos gráficos, e cada um pode ser retirado sozinho.
 
-// ── 1. Luz que acompanha o cursor dentro de um bloco da página inicial ───────
+// ── 1. Luz que acompanha o cursor e leve inclinação do bloco (página inicial) ──
+const GRAUS = 3 // inclinação máxima; blocos largos inclinam menos
+
 export function Luz() {
   const ref = React.useRef(null)
   React.useEffect(() => {
     const luz = ref.current, bloco = luz.parentElement
+    const quieto = calmo()
+    let quadro = 0, antes = 0, alvo = [0, 0], atual = [0, 0], graus = GRAUS
+
+    // posição do bloco sem a inclinação, senão ele perseguiria a si mesmo
+    const caixa = () => {
+      const pai = bloco.parentElement, p = pai.getBoundingClientRect()
+      return { left: p.left + bloco.offsetLeft - pai.offsetLeft, top: p.top + bloco.offsetTop - pai.offsetTop, w: bloco.offsetWidth, h: bloco.offsetHeight }
+    }
+    const passo = agora => {
+      const k = 1 - Math.exp(-Math.min(48, agora - (antes || agora - 16)) / 90)
+      antes = agora
+      atual = atual.map((v, i) => v + (alvo[i] - v) * k)
+      const perto = Math.abs(alvo[0] - atual[0]) + Math.abs(alvo[1] - atual[1]) < .004
+      if (perto) atual = [...alvo]
+      const [x, y] = atual
+      if (perto && !x && !y) {
+        bloco.style.transform = ''
+        bloco.style.removeProperty('--ix'); bloco.style.removeProperty('--iy')
+        bloco.removeAttribute('data-inclina')
+      } else {
+        bloco.style.transform = `perspective(1100px) rotateX(${(-y * graus).toFixed(3)}deg) rotateY(${(x * graus).toFixed(3)}deg)`
+        bloco.style.setProperty('--ix', x.toFixed(3)); bloco.style.setProperty('--iy', y.toFixed(3))
+      }
+      quadro = perto ? 0 : requestAnimationFrame(passo)
+    }
+    const andar = () => { if (!quadro) { antes = 0; quadro = requestAnimationFrame(passo) } }
     const mover = e => {
       if (e.pointerType !== 'mouse') return
-      const b = bloco.getBoundingClientRect()
-      luz.firstChild.style.transform = `translate(${e.clientX - b.left}px, ${e.clientY - b.top}px)`
+      const b = caixa(), x = e.clientX - b.left, y = e.clientY - b.top
+      luz.firstChild.style.transform = `translate(${x}px, ${y}px)`
+      if (quieto || bloco.hasAttribute('data-surgindo')) return
+      graus = Math.min(GRAUS, 1300 / b.w)
+      alvo = [x / b.w * 2 - 1, y / b.h * 2 - 1].map(v => Math.max(-1, Math.min(1, v)))
+      bloco.setAttribute('data-inclina', '')
+      andar()
     }
+    const sair = () => { alvo = [0, 0]; if (bloco.hasAttribute('data-inclina')) andar() }
     bloco.addEventListener('pointerenter', mover)
     bloco.addEventListener('pointermove', mover)
+    bloco.addEventListener('pointerleave', sair)
     return () => {
+      cancelAnimationFrame(quadro)
       bloco.removeEventListener('pointerenter', mover)
       bloco.removeEventListener('pointermove', mover)
+      bloco.removeEventListener('pointerleave', sair)
     }
   }, [])
   return <span ref={ref} className="ms-luz" aria-hidden="true"><i/></span>
@@ -269,4 +306,34 @@ export function useLegendaViva() {
       limpar()
     }
   }, [])
+}
+
+// ── 6. Trilho: um ponto por gráfico da aba, na lateral ───────────────────────
+export function Trilho({ chave }) {
+  const [itens, setItens] = React.useState([])
+  const [vez, setVez] = React.useState(0)
+  React.useEffect(() => {
+    const ler = () => {
+      const cards = [...document.querySelectorAll('#conteudo .main .card')].filter(c => c.querySelector(':scope > .card-head'))
+      const nomes = cards.map(c => c.querySelector(':scope > .card-head .card-title')?.textContent.trim() || 'Gráfico')
+      setItens(a => (a.length === nomes.length && a.every((n, i) => n === nomes[i]) ? a : nomes))
+      setVez(Math.max(0, cards.findIndex(c => c.hasAttribute('data-vez'))))
+    }
+    ler()
+    window.addEventListener(AVISO, ler)
+    return () => window.removeEventListener(AVISO, ler)
+  }, [chave])
+  if (itens.length < 3) return null
+  return (
+    <nav className="ms-trilho" aria-label="Gráficos desta aba" style={{ '--vez': vez }}>
+      <i className="ms-trilho-vez" aria-hidden="true"/>
+      {itens.map((nome, i) => (
+        <button type="button" key={`${i}/${nome}`} aria-label={nome} aria-current={i === vez ? 'true' : undefined}
+          onClick={e => {
+            window.scrollTo({ top: rolagemDe(i), behavior: calmo() ? 'auto' : 'smooth' })
+            if (e.detail) e.currentTarget.blur() // com o mouse, a lista fecha ao sair
+          }}><span>{nome}</span></button>
+      ))}
+    </nav>
+  )
 }

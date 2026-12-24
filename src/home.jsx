@@ -7,6 +7,7 @@ import { aplicarSetor, guardarDestino, nomeSetor, rotaDe } from './setores.js'
 import { DATASETS_RESUMO } from './resumo-home.js'
 import { Grafico, Pilula } from './grafico.jsx'
 import { Luz, useSurgir } from './efeitos.jsx'
+import { abrirBloco, emAbertura } from './abertura.js'
 import { MES, dataBR, num, ultimo, variacao } from './home-calculos.js'
 import { area, calendario, degraus, duasLinhas, faixaMensal, faixas, janelaLocadoras, limites, mosaico, semanas } from './home-desenhos.jsx'
 
@@ -67,7 +68,7 @@ function Bloco({ area: grade, setor, classe = '', titulo, destino, irPara, dados
       <div className="ms-bloco-topo">
         <a className="ms-cab" href={rotaDe(destino)} onClick={e => {
           if (e.metaKey || e.ctrlKey || e.shiftKey) return
-          e.preventDefault(); irPara(destino)
+          e.preventDefault(); irPara(destino, ref.current)
         }}>
           <span className="ms-selo"><Icone nome={setor}/></span><h2>{titulo || nomeSetor(setor)}</h2><Icone nome="ir" className="ir"/>
         </a>
@@ -122,11 +123,13 @@ export default function HomePage() {
   const [grao, setGrao] = React.useState('soja')
   const dados = useResumos()
 
-  React.useEffect(() => { aplicarSetor('inicio'); document.title = 'Dashboard Setorial'; window.scrollTo(0, 0) }, [])
+  React.useEffect(() => { aplicarSetor('inicio'); document.title = 'Dashboard Setorial'; if (!emAbertura()) window.scrollTo(0, 0) }, [])
 
-  const irPara = React.useCallback(destino => {
+  const irPara = React.useCallback((destino, bloco) => {
+    if (bloco && emAbertura()) return // segundo clique no mesmo bloco
     guardarDestino(destino)
-    runRouteTransition(() => navigate(rotaDe(destino)))
+    const ir = () => navigate(rotaDe(destino))
+    if (!bloco || !abrirBloco(bloco, bloco.dataset.setor, ir)) runRouteTransition(ir)
   }, [navigate])
 
   const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import './reactive.js'
 import HomePage from './home.jsx'
+import { fecharNoBloco } from './abertura.js'
 import { Carregando, Casca, FalhaPagina, Protecao, useModo } from './casca.jsx'
 import { SETORES, aplicarSetor, guardarDestino, nomeSetor, rotaDe } from './setores.js'
 import { runRouteTransition } from './route-transition.js'
@@ -250,7 +251,7 @@ function SetorEspera({ setor, children }) {
   const ir = destino => runRouteTransition(() => navigate(destino))
   return (
     <Casca setor={setor} modo={modo} alternarModo={alternarModo}
-      irPara={d => { guardarDestino(d); ir(rotaDe(d)) }} irInicio={() => ir('/home')}>
+      irPara={d => { guardarDestino(d); ir(rotaDe(d)) }} irInicio={() => { if (!fecharNoBloco(setor, () => navigate('/home'))) ir('/home') }}>
       <main className="main">{children}</main>
     </Casca>
   )

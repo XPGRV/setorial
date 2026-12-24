@@ -445,6 +445,43 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 .ms-bloco.is-ancora { --luz: rgb(255 90 98 / .3); }
 @media (hover: hover) { .ms-bloco:hover > .ms-luz { opacity: 1; } }
 
+/* inclinação: o selo e o número andam um pouco mais que o fundo */
+.ms-bloco[data-inclina] { transition: none; will-change: transform; z-index: 1; }
+.ms-bloco[data-inclina] :is(.ms-selo, .ms-valor, .ms-mini b) { translate: calc(var(--ix, 0) * 3px) calc(var(--iy, 0) * 2px); }
+@media (hover: none) { .ms-bloco:has(.ms-cab:active) { transform: scale(.985); } }
+
+/* bloco vira página (abertura.js) */
+.ms-abrindo .ms-menu, .ms-fechando .ms-menu { view-transition-name: ms-menu; }
+.ms-abrindo::view-transition-old(root), .ms-abrindo::view-transition-new(root),
+.ms-fechando::view-transition-old(root), .ms-fechando::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.ms-fechando::view-transition-old(root) { z-index: 1; }
+::view-transition-old(ms-bloco) { animation: route-fade-out .24s ease-out both; }
+::view-transition-group(ms-menu) { animation-duration: .3s; }
+
+/* números que rolam (numeros.js), no lugar do antigo clarão verde e vermelho */
+.ms-app .card-value:is(.rx-flash-up, .rx-flash-down) { animation: none; }
+[data-rola] { position: relative; -webkit-text-fill-color: transparent; }
+[data-rola] > * { -webkit-text-fill-color: currentcolor; }
+.ms-rola { position: absolute; left: 0; top: 0; display: block; white-space: pre; line-height: 1.1; pointer-events: none; }
+.ms-rola > span { display: inline-block; font: inherit; line-height: inherit; vertical-align: top; }
+.ms-rola > .is-casa { overflow: hidden; overflow: clip; -webkit-mask: linear-gradient(transparent, #000 12% 88%, transparent); mask: linear-gradient(transparent, #000 12% 88%, transparent); }
+.ms-rola b { display: block; position: relative; font: inherit; line-height: inherit; }
+.ms-rola i { position: absolute; left: 0; font-style: normal; white-space: pre; }
+
+/* trilho de gráficos: pontos na lateral; com o cursor em cima, os nomes */
+.ms-trilho { --casa: 26px; position: fixed; z-index: 390; right: 5px; top: 50%; transform: translateY(-50%); display: grid; padding: 6px 0; border-radius: 18px; transition: background-color .16s; }
+.ms-trilho button { display: flex; align-items: center; justify-content: flex-end; height: var(--casa); min-width: 20px; padding: 0 7px; border: 0; background: none; color: var(--tinta2); font: 500 13px/1 var(--font-sans); cursor: pointer; border-radius: 10px; }
+.ms-trilho button::after { content: ""; flex: none; width: 6px; height: 6px; border-radius: 3px; background: currentColor; opacity: .5; }
+.ms-trilho button[aria-current]::after { opacity: 0; }
+.ms-trilho-vez { position: absolute; right: 7px; top: calc(6px + var(--casa) / 2 - 9px); width: 6px; height: 18px; border-radius: 3px; background: var(--c); transform: translateY(calc(var(--vez) * var(--casa))); transition: transform .32s var(--curva); pointer-events: none; }
+.ms-trilho span { display: none; white-space: nowrap; margin-right: 12px; }
+.ms-trilho:is(:hover, :focus-within) { background: var(--bloco); box-shadow: var(--sombra-alta); padding-inline: 7px 0; }
+.ms-trilho:is(:hover, :focus-within) span { display: block; animation: ms-surge .18s var(--curva); --de: 0; }
+.ms-trilho button:hover { color: var(--tinta); background: var(--poco); }
+.ms-trilho button[aria-current] { color: var(--tinta); font-weight: 600; }
+@media (max-width: 819px), (max-height: 520px) { .ms-trilho { display: none; } }
+@media print { .ms-trilho { display: none; } }
+
 /* bloco que ainda não entrou na tela; o desenho do gráfico espera junto */
 .ms-bloco { transition: opacity .5s var(--curva), transform .6s var(--curva); }
 .ms-bloco[data-surgindo] { opacity: 0; transform: translateY(28px); }

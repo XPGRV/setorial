@@ -1,11 +1,11 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import './reactive.js'
 import HomePage from './home.jsx'
 import { fecharNoBloco } from './abertura.js'
 import { Carregando, Casca, FalhaPagina, Protecao, useModo } from './casca.jsx'
-import { SETORES, aplicarSetor, guardarDestino, nomeSetor, rotaDe } from './setores.js'
+import { DATASETS, SETORES, aplicarSetor, guardarDestino, nomeSetor, rotaDe, setorDe } from './setores.js'
 import { runRouteTransition } from './route-transition.js'
 
 // ============================================================================
@@ -234,7 +234,7 @@ function SetorRoute({ setor }) {
   }, [setor])
 
   if (falhou) return <SetorEspera setor={setor}><FalhaPagina /></SetorEspera>
-  if (!ready) return <SetorEspera setor={setor}><Carregando titulo={nomeSetor(setor)} /></SetorEspera>
+  if (!ready) return <SetorEspera setor={setor} carregando><Carregando titulo={nomeSetor(setor)} /></SetorEspera>
   const { Component } = ready
   return (
     <Protecao reserva={<SetorEspera setor={setor}><FalhaPagina /></SetorEspera>}>
@@ -245,12 +245,16 @@ function SetorRoute({ setor }) {
 }
 
 // Mesma casca da página pronta, para o menu não piscar durante a busca
-function SetorEspera({ setor, children }) {
+function SetorEspera({ setor, carregando, children }) {
   const navigate = useNavigate()
+  // a aba pedida já aparece marcada no menu enquanto os dados chegam
+  const [params] = useSearchParams()
+  const pedido = params.get('dataset')
+  const dataset = DATASETS.includes(pedido) && setorDe(pedido) === setor ? pedido : DATASET_INICIAL[setor]
   const [modo, alternarModo] = useModo()
   const ir = destino => runRouteTransition(() => navigate(destino))
   return (
-    <Casca setor={setor} modo={modo} alternarModo={alternarModo}
+    <Casca setor={setor} dataset={dataset} tab={params.get('aba')} carregando={carregando} modo={modo} alternarModo={alternarModo}
       irPara={d => { guardarDestino(d); ir(rotaDe(d)) }} irInicio={() => { if (!fecharNoBloco(setor, () => navigate('/home'))) ir('/home') }}>
       <main className="main">{children}</main>
     </Casca>

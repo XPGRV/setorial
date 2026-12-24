@@ -139,8 +139,20 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 .ms-item[aria-current] .ms-selo { background: color-mix(in oklab, currentColor 17%, transparent); color: inherit; }
 .ms-sub { margin: 6px 0 10px 24px; padding-left: 12px; border-left: 2px solid color-mix(in oklab, var(--c) 28%, transparent); display: grid; }
 .ms-grupo-topo, .ms-folha { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 4px 12px; border-radius: 11px; font-size: 14px; font-weight: 600; width: 100%; text-align: left; background: none; border: 0; color: var(--tinta); cursor: pointer; }
-.ms-grupo-topo .ms-ic { width: 15px; height: 15px; transition: transform .2s var(--curva); }
-.ms-grupo-topo[aria-expanded=true] .ms-ic { transform: rotate(90deg); }
+button.ms-item { width: 100%; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.ms-item-seta { margin-left: auto; opacity: .55; }
+:is(.ms-grupo-topo, .ms-item) > .ms-ic { width: 15px; height: 15px; transition: transform .28s var(--curva); }
+:is(.ms-grupo-topo, .ms-item)[aria-expanded=true] > .ms-ic { transform: rotate(90deg); }
+.ms-menu > .ms-dobra { margin-top: -4px; } /* fechada, não soma o vão do menu */
+.ms-dobra :focus-visible { outline-offset: -3px; }
+/* lista que se desdobra: abre a altura e os itens entram em sequência */
+.ms-dobra { display: grid; grid-template-rows: 0fr; flex: none; transition: grid-template-rows .3s var(--curva); }
+.ms-dobra[data-aberta] { grid-template-rows: 1fr; }
+.ms-dobra-dentro { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility .3s; }
+.ms-dobra[data-aberta] > .ms-dobra-dentro { visibility: visible; }
+.ms-sub > *, .ms-grupo .ms-folha { opacity: 0; translate: -8px 0; transition: opacity .14s, translate .14s; }
+.ms-dobra[data-aberta] > .ms-dobra-dentro > .ms-sub > *, .ms-dobra[data-aberta] > .ms-dobra-dentro > .ms-folha { opacity: 1; translate: none;
+  transition: opacity .26s calc(50ms + var(--i, 0) * 34ms), translate .34s var(--curva) calc(50ms + var(--i, 0) * 34ms); }
 .ms-grupo .ms-folha { color: var(--tinta2); padding-left: 20px; font-weight: 500; }
 .ms-grupo-topo:hover, .ms-folha:hover { background: color-mix(in oklab, var(--c) 9%, transparent); color: var(--tinta); }
 .ms-folha[aria-current] { background: var(--cs); color: var(--ct); font-weight: 700; }
@@ -501,7 +513,47 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
   transition: transform .26s var(--curva), width .26s var(--curva), height .26s var(--curva), background-color .2s, opacity .16s; }
 .ms-rastro[data-sub] { border-radius: 11px; background: color-mix(in oklab, var(--c) 9%, transparent); }
 .ms-rastro[data-on] { opacity: 1; }
-.ms-menu .ms-item[aria-current] { background: none; box-shadow: none; }
+.ms-app .ms-menu .ms-item[aria-current] { background: none; box-shadow: none; }
+.ms-submarca { position: absolute; z-index: -1; pointer-events: none; border-radius: 11px; background: var(--cs); opacity: 0; }
+.ms-submarca[data-on] { opacity: 1; }
+.ms-menu .ms-dobra:not([data-flutua]) .ms-folha[aria-current] { background: none; }
+.ms-menu .ms-item:active .ms-selo { scale: .9; }
+.ms-menu .ms-selo { transition: background-color .14s, color .14s, scale .16s var(--curva); overflow: hidden; }
+
+/* aviso de carregamento: a linha corre no item até a página abrir */
+.ms-menu[data-carregando] .ms-submarca[data-on]::after, .ms-menu[data-carregando]:not(:has(.ms-submarca[data-on])) .ms-marcador::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 2px; border-radius: 2px; color: var(--c);
+  background: linear-gradient(currentColor, currentColor) no-repeat -60% 0 / 38% 100%; animation: ms-corre .9s ease-in-out .15s infinite; }
+.ms-menu[data-carregando] .ms-marcador::after { color: var(--cn) !important; }
+@keyframes ms-corre { from { background-position: -62% 0; } to { background-position: 162% 0; } }
+
+/* ícones com vida: um gesto curto quando o cursor chega */
+[data-ic] :is(path, circle) { transform-box: fill-box; }
+@media (hover: hover) {
+  .ms-menu .ms-item:hover [data-ic=transportes] { animation: ic-anda .62s cubic-bezier(.5, 0, .3, 1); }
+  .ms-menu .ms-item:hover [data-ic=rental] { animation: ic-freia .6s var(--curva); }
+  .ms-menu .ms-item:hover [data-ic=proteinas] { animation: ic-acena .6s ease-in-out; }
+  .ms-menu .ms-item:hover [data-ic=agro] :is(.f1, .f2) { animation: ic-brota .5s var(--curva) backwards; transform-origin: 100% 100%; }
+  .ms-menu .ms-item:hover [data-ic=agro] .f2 { transform-origin: 0 100%; animation-delay: .1s; }
+  .ms-menu .ms-item:hover [data-ic=capitalgoods] .v { animation: ic-pulsa .42s ease-in-out; }
+  .ms-menu .ms-item:hover [data-ic=capitalgoods] .v:nth-of-type(3) { animation-delay: .08s; }
+  .ms-menu .ms-item:hover [data-ic=capitalgoods] .v:nth-of-type(4) { animation-delay: .16s; }
+  .ms-menu .ms-item:hover [data-ic=software] .e { animation: ic-abre .5s ease-in-out; --x: -2px; }
+  .ms-menu .ms-item:hover [data-ic=software] .d { animation: ic-abre .5s ease-in-out; --x: 2px; }
+  .ms-menu .ms-item:hover [data-ic=macro] .risco { animation: ic-risca .6s ease-out; }
+  .ms-menu .ms-item:hover [data-ic=inicio] path { animation: ic-pousa .36s var(--curva) backwards; transform-origin: center; }
+  .ms-menu .ms-item:hover [data-ic=inicio] path:nth-child(2) { animation-delay: .05s; }
+  .ms-menu .ms-item:hover [data-ic=inicio] path:nth-child(3) { animation-delay: .1s; }
+  .ms-menu .ms-item:hover [data-ic=inicio] path:nth-child(4) { animation-delay: .15s; }
+}
+@keyframes ic-anda { 45% { transform: translateX(32px); opacity: 1; } 46% { transform: translateX(32px); opacity: 0; } 47% { transform: translateX(-32px); opacity: 0; } 48% { transform: translateX(-32px); opacity: 1; } }
+@keyframes ic-freia { 35% { transform: translateX(4px); } 65% { transform: translateX(-2px) rotate(-3deg); } }
+@keyframes ic-acena { 25% { transform: rotate(-9deg); } 60% { transform: rotate(7deg); } }
+@keyframes ic-brota { from { transform: scale(.2); } }
+@keyframes ic-pulsa { 50% { transform: scaleY(.35); } }
+@keyframes ic-abre { 45% { transform: translateX(var(--x)); } }
+@keyframes ic-risca { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes ic-pousa { from { transform: scale(.4); opacity: 0; } }
 .ms-menu :is(.ms-item, .ms-grupo-topo, .ms-folha:not([aria-current])):hover { background: none; }
 
 /* topo das abas: fica preso, encolhe e mostra o gráfico da vez */
@@ -544,7 +596,16 @@ svg [data-apagado] { opacity: .1 !important; }
   .ms-marca { padding: 0 0 18px; width: 46px; overflow: hidden; }
   .ms-marca img { width: 131px; max-width: none; }
   .ms-menu .ms-item { padding: 5px; width: 46px; justify-content: center; }
-  .ms-menu :is(.ms-item-nome, .ms-sub, .ms-menu-rodape) { display: none; }
+  .ms-menu :is(.ms-item-nome, .ms-item-seta, .ms-menu-rodape) { display: none; }
+  /* só os ícones: a lista do setor abre num painel ao lado */
+  .ms-menu .ms-submarca { display: none; }
+  .ms-menu:has(.ms-dobra[data-flutua][data-aberta]) { z-index: 450; }
+  .ms-menu .ms-dobra[data-flutua] { display: none; position: fixed; left: 76px; width: 244px; max-height: calc(100dvh - 24px); overflow: auto; padding: 12px; border-radius: 22px; background: var(--bloco); box-shadow: var(--sombra-alta); }
+  .ms-menu .ms-dobra[data-flutua][data-aberta] { display: block; animation: ms-painel .22s var(--curva); }
+  .ms-menu .ms-dobra[data-flutua] .ms-sub { margin: 0; padding: 0; border: 0; }
+  .ms-menu .ms-dobra[data-flutua] :is(.ms-folha:not([aria-current]), .ms-grupo-topo):hover { background: color-mix(in oklab, var(--c) 9%, transparent); }
+  .ms-sub-titulo { margin: 0; padding: 4px 12px 8px; font: 600 16px var(--f-titulo); }
+  @keyframes ms-painel { from { opacity: 0; transform: translateX(-10px); } }
   .ms-faixa { display: flex; gap: 8px; margin: 0 0 16px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
   .ms-faixa button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--bloco); box-shadow: var(--sombra); color: var(--tinta2); font-size: 14px; font-weight: 600; cursor: pointer; }
   .ms-faixa button[aria-current] { background: var(--c); color: var(--cn); }

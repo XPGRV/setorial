@@ -4,19 +4,20 @@ import { searchDestinations } from './search-catalog.js'
 import { DataStatusBadge } from './status-signal.jsx'
 import { Contexto, Trilho, useLegendaViva, useTrilho } from './efeitos.jsx'
 import { useNumeros } from './numeros.js'
+import { calmo } from './grafico.jsx'
 
 // Casca do site: menu lateral, topo, barra do celular e busca.
 // A mesma casca envolve a página inicial, as abas e o carregamento.
 
 const DESENHOS = {
-  inicio: <path d="M4 4h7v9H4zM15 4h5v5h-5zM15 13h5v7h-5zM4 17h7v3H4z"/>,
+  inicio: <><path d="M4 4h7v9H4z"/><path d="M15 4h5v5h-5z"/><path d="M15 13h5v7h-5z"/><path d="M4 17h7v3H4z"/></>,
   proteinas: <path d="M7 8C4 8 3 6 3 4c2 0 3 1 5 1.5M17 8c3 0 4-2 4-4-2 0-3 1-5 1.5M8 5.5c2-1 6-1 8 0 1.5 2 1 5 .5 7.5L15 18c-.5 2-1.5 3-3 3s-2.5-1-3-3l-1.5-5C7 10.5 6.5 7.5 8 5.5zM10.5 17.5h.01M13.5 17.5h.01M10 11h.01M14 11h.01"/>,
   rental: <path d="M4 16v-3.5l2-5C6.3 6.6 7 6 8 6h8c1 0 1.7.6 2 1.5l2 5V16M4 16h16v2.5h-3V16M7 16v2.5H4V16M5 12h14M7.5 14h.01M16.5 14h.01"/>,
-  capitalgoods: <path d="M5 9h14v11H5zM8 9V6M12 9V4M16 9V6M9 13v3.5M12 13v3.5M15 13v3.5"/>,
+  capitalgoods: <><path d="M5 9h14v11H5zM8 9V6M12 9V4M16 9V6"/><path className="v" d="M9 13v3.5"/><path className="v" d="M12 13v3.5"/><path className="v" d="M15 13v3.5"/></>,
   transportes: <path d="M3 6h11v10H3zM14 10h4l3 3.5V16h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>,
-  agro: <path d="M12 21v-9M12 13C12 8.5 9 6 4 6c0 5 3 7.5 8 7M12 11c0-4.5 3-7.5 8-7.5 0 5-3 8-8 7.5"/>,
-  software: <path d="M3.5 5h17v14h-17zM3.5 9h17M10 12l-2 2 2 2M14 12l2 2-2 2"/>,
-  macro: <path d="M3 7h5v4h5v4h5v4h3M15 5l5 5M15.5 9.5h.01M19.5 5.5h.01"/>,
+  agro: <><path d="M12 21v-9"/><path className="f1" d="M12 13C12 8.5 9 6 4 6c0 5 3 7.5 8 7"/><path className="f2" d="M12 11c0-4.500 3-7.500 8-7.500 0 5-3 8-8 7.500"/></>,
+  software: <><path d="M3.5 5h17v14h-17zM3.5 9h17"/><path className="e" d="M10 12l-2 2 2 2"/><path className="d" d="M14 12l2 2-2 2"/></>,
+  macro: <><path className="risco" pathLength="1" d="M3 7h5v4h5v4h5v4h3"/><path d="M15 5l5 5M15.5 9.5h.01M19.5 5.5h.01"/></>,
   ir: <path d="M5 12h14M13 6l6 6-6 6"/>,
   seta: <path d="m9 6 6 6-6 6"/>,
   busca: <><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></>,
@@ -27,19 +28,19 @@ const DESENHOS = {
 }
 
 export function Icone({ nome, className = '' }) {
-  return <svg className={`ms-ic ${className}`} viewBox="0 0 24 24" aria-hidden="true">{DESENHOS[nome]}</svg>
+  return <svg className={`ms-ic ${className}`} data-ic={nome} viewBox="0 0 24 24" aria-hidden="true">{DESENHOS[nome]}</svg>
 }
 
 // ── Navegação ────────────────────────────────────────────────────────────────
 const contemFolha = (item, ds, tab) => item.itens?.some(f => f.ds === ds && f.tab === tab)
 
-function Folha({ item, atual, irPara }) {
+function Folha({ item, atual, irPara, i }) {
   const on = atual && item.ds === atual.ds && item.tab === atual.tab
   if (!item.ds) {
-    return <span className="ms-folha is-breve">{item.nome}<small>em breve</small></span>
+    return <span className="ms-folha is-breve" style={{ '--i': i }}>{item.nome}<small>em breve</small></span>
   }
   return (
-    <a className="ms-folha" href={rotaDe(item)} data-folha={`${item.ds}/${item.tab || ''}`}
+    <a className="ms-folha" style={{ '--i': i }} href={rotaDe(item)} data-folha={`${item.ds}/${item.tab || ''}`}
       aria-current={on ? 'page' : undefined}
       onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irPara({ dataset: item.ds, tab: item.tab }) } }}>
       {item.nome}{item.emBreve && <small>em breve</small>}
@@ -49,21 +50,72 @@ function Folha({ item, atual, irPara }) {
 
 const teclaNovaAba = e => e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1
 
-function Grupo({ item, atual, irPara }) {
-  const ativo = !!atual && contemFolha(item, atual.ds, atual.tab)
-  const [aberto, setAberto] = React.useState(ativo)
-  React.useEffect(() => { if (ativo) setAberto(true) }, [ativo])
+// Lista que se desdobra. Fica sempre montada, para poder animar ao abrir e fechar.
+function Dobra({ aberta, children, ...resto }) {
   return (
-    <div className="ms-grupo">
-      <button type="button" className="ms-grupo-topo" aria-expanded={aberto} onClick={() => setAberto(a => !a)}>
-        {item.nome}<Icone nome="seta"/>
-      </button>
-      {aberto && item.itens.map(f => <Folha key={f.tab} item={f} atual={atual} irPara={irPara}/>)}
+    <div className="ms-dobra" data-aberta={aberta ? '' : undefined} inert={aberta ? undefined : ''} {...resto}>
+      <div className="ms-dobra-dentro">{children}</div>
     </div>
   )
 }
 
-function ListaSetores({ setor, atual, irPara, irInicio, aoTocarAtivo }) {
+function Grupo({ item, atual, irPara, i }) {
+  const id = React.useId()
+  const ativo = !!atual && contemFolha(item, atual.ds, atual.tab)
+  const [aberto, setAberto] = React.useState(ativo)
+  React.useEffect(() => { if (ativo) setAberto(true) }, [ativo])
+  return (
+    <div className="ms-grupo" style={{ '--i': i }}>
+      <button type="button" className="ms-grupo-topo" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto(a => !a)}>
+        {item.nome}<Icone nome="seta"/>
+      </button>
+      <Dobra aberta={aberto} id={id}>
+        {item.itens.map((f, k) => <Folha key={f.tab} item={f} atual={atual} irPara={irPara} i={k}/>)}
+      </Dobra>
+    </div>
+  )
+}
+
+// No menu, um grupo com uma página só vira link direto (Tupy abre Tupy, EUA)
+const ITENS_MENU = Object.fromEntries(SETORES.map(s => [s.id,
+  s.itens.map(i => (i.itens?.length === 1 ? { ...i.itens[0], nome: i.nome } : i))]))
+
+// Quais setores estavam abertos: a casca é remontada a cada página, e o menu
+// continua de onde estava em vez de piscar.
+let menuAntes = null
+
+function useAbertos(setor) {
+  const [abertos, setAbertos] = React.useState(() => menuAntes?.abertos || [setor])
+  React.useEffect(() => {
+    if (menuAntes && menuAntes.setor !== setor) setAbertos([setor])
+  }, [setor])
+  React.useEffect(() => { menuAntes = { setor, abertos } }, [setor, abertos])
+  // um setor por vez, além daquele em que a pessoa está
+  const alternar = (id, lista) => {
+    // em tela baixa, a lista recém-aberta rola até aparecer inteira
+    if (!abertos.includes(id)) setTimeout(() => document.getElementById(lista)?.scrollIntoView({ block: 'nearest', behavior: calmo() ? 'auto' : 'smooth' }), 320)
+    setAbertos(a => (a.includes(id) ? a.filter(x => x !== id) : [...a.filter(x => x === setor), id]))
+  }
+  return [abertos, alternar]
+}
+
+// `compacto`: menu só com ícones; a lista do setor abre num painel ao lado
+function ListaSetores({ setor, atual, irPara, irInicio, compacto }) {
+  const id = React.useId()
+  const [abertos, alternar] = useAbertos(setor)
+  const [painel, setPainel] = React.useState(null)
+  React.useEffect(() => { setPainel(null) }, [compacto, atual?.ds, atual?.tab])
+  React.useLayoutEffect(() => {
+    if (!painel) return
+    const el = document.getElementById(id + painel), botao = document.querySelector(`[aria-controls="${id + painel}"]`)
+    el.style.top = `${Math.max(12, Math.min(botao.getBoundingClientRect().top - 10, window.innerHeight - el.offsetHeight - 12))}px`
+    const fora = e => { if (!el.contains(e.target) && !botao.contains(e.target)) setPainel(null) }
+    const esc = e => { if (e.key === 'Escape') { setPainel(null); botao.focus() } }
+    document.addEventListener('pointerdown', fora)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', esc) }
+  }, [painel, id])
+
   return (
     <>
       <a className="ms-item is-inicio" href="/home" title="Início" aria-current={setor === 'inicio' ? 'page' : undefined}
@@ -72,32 +124,47 @@ function ListaSetores({ setor, atual, irPara, irInicio, aoTocarAtivo }) {
       </a>
       {SETORES.map(s => {
         const ativo = s.id === setor
-        const primeira = s.itens.flatMap(i => i.itens || i).find(f => f.ds)
-        const temSub = s.itens.length > 1
+        const itens = ITENS_MENU[s.id]
+        const dentro = <><span className="ms-selo"><Icone nome={s.id}/></span><span className="ms-item-nome">{s.nome}</span></>
+        const comum = { className: 'ms-item', 'data-setor': s.id, title: compacto ? s.nome : undefined, 'aria-current': ativo ? 'true' : undefined }
+        if (itens.length === 1) {
+          const f = itens[0]
+          return (
+            <a key={s.id} {...comum} href={rotaDe(f)}
+              onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); if (!ativo) irPara({ dataset: f.ds, tab: f.tab }) } }}>{dentro}</a>
+          )
+        }
+        const aberto = compacto ? painel === s.id : abertos.includes(s.id)
         return (
           <React.Fragment key={s.id}>
-            <a className="ms-item" data-setor={s.id} href={rotaDe(primeira)} title={s.nome}
-              aria-current={ativo ? 'true' : undefined}
-              onClick={e => {
-                if (teclaNovaAba(e)) return
-                e.preventDefault()
-                if (!ativo) irPara({ dataset: primeira.ds, tab: primeira.tab })
-                else aoTocarAtivo?.()
-              }}>
-              <span className="ms-selo"><Icone nome={s.id}/></span><span className="ms-item-nome">{s.nome}</span>
-            </a>
-            {ativo && temSub && (
+            <button type="button" {...comum} aria-label={s.nome} aria-expanded={aberto} aria-controls={id + s.id}
+              onClick={() => (compacto ? setPainel(p => (p === s.id ? null : s.id)) : alternar(s.id, id + s.id))}>
+              {dentro}<Icone nome="seta" className="ms-item-seta"/>
+            </button>
+            <Dobra aberta={aberto} id={id + s.id} data-flutua={compacto ? '' : undefined}>
               <div className="ms-sub" data-setor={s.id}>
-                {s.itens.map(i => i.itens
-                  ? <Grupo key={i.nome} item={i} atual={atual} irPara={irPara}/>
-                  : <Folha key={i.nome} item={i} atual={atual} irPara={irPara}/>)}
+                {compacto && <p className="ms-sub-titulo">{s.nome}</p>}
+                {itens.map((i, k) => i.itens
+                  ? <Grupo key={i.nome} item={i} atual={atual} irPara={irPara} i={k}/>
+                  : <Folha key={i.nome} item={i} atual={atual} irPara={irPara} i={k}/>)}
               </div>
-            )}
+            </Dobra>
           </React.Fragment>
         )
       })}
     </>
   )
+}
+
+const MENU_COMPACTO = '(min-width: 820px) and (max-width: 1239px)'
+function useMenuCompacto() {
+  const [sim, setSim] = React.useState(() => window.matchMedia(MENU_COMPACTO).matches)
+  React.useEffect(() => {
+    const mq = window.matchMedia(MENU_COMPACTO), h = () => setSim(mq.matches)
+    mq.addEventListener('change', h)
+    return () => mq.removeEventListener('change', h)
+  }, [])
+  return sim
 }
 
 // Abas do setor em linha, para telas em que o menu não mostra o submenu.
@@ -175,14 +242,15 @@ function Busca({ aberta, fechar, irPara }) {
 }
 
 // ── Casca ────────────────────────────────────────────────────────────────────
-export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarModo, acoes, rodape, children }) {
+export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarModo, acoes, rodape, carregando, children }) {
   const atual = dataset ? folhaAtual(dataset, tab) : null
   const [buscando, setBuscando] = React.useState(false)
   const folhaRef = React.useRef(null)
   const abrirSetores = () => folhaRef.current?.showModal()
   const fecharSetores = () => folhaRef.current?.close()
   const fecharBusca = React.useCallback(() => setBuscando(false), [])
-  const trilho = useTrilho(setor)
+  const compacto = useMenuCompacto()
+  const trilho = useTrilho(setor, `${dataset}/${atual?.tab}/${compacto}`)
   useLegendaViva()
   useNumeros()
 
@@ -204,12 +272,12 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
   return (
     <div className="ms-app">
       <a className="ms-pular" href="#conteudo">Ir para os gráficos</a>
-      <nav className="ms-menu" aria-label="Setores" ref={trilho.menu}>
+      <nav className="ms-menu" aria-label="Setores" ref={trilho.menu} data-carregando={carregando ? '' : undefined}>
         {trilho.fundos}
         <a className="ms-marca" href="/home" onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irInicio() } }}>
           <img src="/xp-asset-logo.svg" alt="XP Asset Management, início" width="142" height="45"/>
         </a>
-        <ListaSetores {...nav} aoTocarAtivo={() => { if (window.innerWidth < 1240) abrirSetores() }}/>
+        <ListaSetores {...nav} compacto={compacto}/>
         {rodape && <div className="ms-menu-rodape">{rodape}</div>}
       </nav>
 

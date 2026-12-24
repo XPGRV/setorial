@@ -127,28 +127,62 @@ export function useSurgirCartoes(aba) {
 
 // ── 3. Menu: o fundo desliza até o setor aberto e outro acompanha o cursor ───
 let ultimo = null // onde o fundo estava, para a próxima página continuar dali
+let ultimoSub = null // o mesmo para a aba aberta dentro do setor
 
-export function useTrilho(setor) {
-  const menu = React.useRef(null), marca = React.useRef(null), rastro = React.useRef(null)
+const DESLIZE = { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+
+export function useTrilho(setor, aba) {
+  const menu = React.useRef(null), marca = React.useRef(null), sub = React.useRef(null), rastro = React.useRef(null)
 
   React.useLayoutEffect(() => {
-    const nav = menu.current, m = marca.current
+    const nav = menu.current, m = marca.current, ms = sub.current
+    const lugar = el => {
+      const b = el.getBoundingClientRect(), n = nav.getBoundingClientRect()
+      return { top: b.top - n.top + nav.scrollTop, left: b.left - n.left, width: b.width, height: b.height }
+    }
+    const por = (el, l) => { for (const k in l) el.style[k] = `${l[k]}px` }
+
     const posicionar = () => {
       const alvo = nav.querySelector('.ms-item[aria-current]')
       if (!alvo?.offsetWidth) return false
-      Object.assign(m.style, { top: `${alvo.offsetTop}px`, left: `${alvo.offsetLeft}px`, width: `${alvo.offsetWidth}px`, height: `${alvo.offsetHeight}px` })
+      por(m, lugar(alvo))
       return true
     }
+    // aba aberta; com o grupo dela recolhido, a marca descansa no nome do grupo
+    let alvoSub = null
+    const posicionarSub = () => {
+      const fechada = '.ms-dobra:not([data-aberta])'
+      let alvo = nav.querySelector('.ms-folha[aria-current]')
+      if (alvo?.closest('[data-flutua]')) alvo = null
+      if (alvo?.closest(fechada)) {
+        const grupo = alvo.closest('.ms-grupo')
+        alvo = grupo && !grupo.closest(fechada) ? grupo.querySelector('.ms-grupo-topo') : null
+      }
+      if (!alvo) { alvoSub = null; delete ms.dataset.on; return }
+      const l = lugar(alvo)
+      por(ms, l)
+      ms.dataset.on = ''
+      if (alvo !== alvoSub && !calmo()) {
+        const salto = ultimoSub?.setor === setor ? ultimoSub.topo - l.top : null
+        if (salto == null) ms.animate({ opacity: [0, 1] }, { duration: 260, delay: 90, fill: 'backwards' })
+        else if (Math.abs(salto) > 1) ms.animate({ transform: [`translateY(${salto}px)`, 'none'] }, DESLIZE)
+      }
+      alvoSub = alvo
+      ultimoSub = { setor, topo: l.top }
+    }
+
     if (posicionar() && ultimo && !calmo()) {
       const salto = ultimo.topo - m.offsetTop
       const cor = getComputedStyle(m).backgroundColor
       if (Math.abs(salto) > 1) {
-        m.animate([{ transform: `translateY(${salto}px)`, backgroundColor: ultimo.cor }, { transform: 'none', backgroundColor: cor }],
-          { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)' })
+        m.animate([{ transform: `translateY(${salto}px)`, backgroundColor: ultimo.cor }, { transform: 'none', backgroundColor: cor }], DESLIZE)
       }
     }
-    const ro = new ResizeObserver(posicionar)
+    posicionarSub()
+    // as listas que abrem e fecham empurram os itens: os fundos vão junto
+    const ro = new ResizeObserver(() => { posicionar(); posicionarSub() })
     ro.observe(nav)
+    nav.querySelectorAll('.ms-dobra').forEach(d => ro.observe(d))
     return () => {
       ro.disconnect()
       if (m.offsetWidth) {
@@ -158,7 +192,7 @@ export function useTrilho(setor) {
         }
       }
     }
-  }, [setor])
+  }, [setor, aba])
 
   React.useEffect(() => {
     const nav = menu.current, r = rastro.current
@@ -167,7 +201,7 @@ export function useTrilho(setor) {
       if (e.pointerType !== 'mouse') return
       const alvo = e.target.closest('.ms-item, .ms-grupo-topo, .ms-folha:not(.is-breve)')
       if (!alvo) return // entre dois itens, o fundo espera no lugar
-      if (alvo.matches('[aria-current]')) return sair()
+      if (alvo.matches('[aria-current]') || alvo.closest('[data-flutua]')) return sair()
       const b = alvo.getBoundingClientRect(), n = nav.getBoundingClientRect()
       const parado = r.dataset.on == null // aparece já no lugar, sem viajar pelo menu
       if (parado) r.style.transition = 'opacity .16s'
@@ -187,7 +221,7 @@ export function useTrilho(setor) {
     }
   }, [])
 
-  return { menu, fundos: <><i ref={rastro} className="ms-rastro" aria-hidden="true"/><i ref={marca} className="ms-marcador" data-setor={setor} aria-hidden="true"/></> }
+  return { menu, fundos: <><i ref={rastro} className="ms-rastro" aria-hidden="true"/><i ref={marca} className="ms-marcador" data-setor={setor} aria-hidden="true"/><i ref={sub} className="ms-submarca" data-setor={setor} aria-hidden="true"/></> }
 }
 
 // ── 4. Topo compacto: nome do gráfico que está na tela ───────────────────────

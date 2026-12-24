@@ -67,7 +67,7 @@
 [data-setor=rental]       { --c: var(--rental);      --ct: var(--rental-t);      --cs: var(--rental-s);      --cn: var(--rental-n); }
 [data-setor=software]     { --c: var(--software);    --ct: var(--software-t);    --cs: var(--software-s);    --cn: var(--software-n); }
 
-/* cor escura do primeiro cartão de cada página */
+/* cor escura do cabeçalho em destaque */
 :root[data-setor=agro]         { --ancora: #06291b; }
 :root[data-setor=macro]        { --ancora: #17133f; }
 :root[data-setor=transportes]  { --ancora: #331b06; }
@@ -257,21 +257,28 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 .ciclo-legend:has([data-ds-slot]) { padding-right: 0; }
 .card:has(> .ds-card-host:not(.is-inline)):not(:has(.ciclo-legend)) { padding-bottom: 42px; }
 
-/* primeiro cartão da página: cabeçalho na cor profunda do setor */
-.main > .card:first-child > .card-head {
+/* Cabeçalho dos cartões: mesma medida com ou sem destaque, para nada pular.
+   --g vai de 0 a 1 conforme o cartão entra em destaque (destaque.js). */
+.main :is(.card, .ms-tinta) > .card-head { margin: -24px -26px 14px; padding: 24px 26px 18px; border-radius: var(--r-bloco) var(--r-bloco) 22px 22px; }
+.card-price { --num: calc(.72 + .28 * var(--g, 0)); }
+.card-price > .card-value { font-size: clamp(42px, 3.7vw, 53px); line-height: 1; transform: scale(var(--num)); transform-origin: 0 80%; }
+.card-price > [data-ao-lado] { transform: translateX(calc(var(--larg, 0px) * (var(--num) - 1))); }
+.ms-tinta { position: absolute; inset: 0 0 auto; z-index: 1; pointer-events: none; overflow: hidden; }
+.main .card > .ms-tinta > .card-head { margin: 0; height: 100%; box-sizing: border-box; }
+.ms-tinta *, .card[data-troca] > .card-head, .card[data-troca] > .card-head * { animation: none !important; transition: none !important; }
+
+/* gráfico em destaque: cabeçalho na cor profunda do setor */
+:is(.card[data-destaque], .ms-tinta) > .card-head {
   --tinta2: #ffffffc9; --fg: #fff; --fg-dim: #ffffffd9; --fg-mute: #ffffffc9; --poco: #ffffff1f; --bg-inset: #ffffff1f;
   --pil: #ffffff1a; --pil-t: #ffffffd9; --pil-on: #fff; --pil-ont: var(--ancora); --foco: #fff;
-  --up: #7ff0b4; --down: #ffb3b9;
-  margin: -24px -26px 20px; padding: 24px 26px 22px; border-radius: var(--r-bloco) var(--r-bloco) 22px 22px;
+  --up: #7ff0b4; --down: #ffb3b9; --serie-neutra: #dfe8e7;
   background: var(--ancora); color: #fff;
 }
-.main > .card:first-child > .card-head .card-value { font-size: clamp(44px, 4.2vw, 62px); }
-.main > .card:first-child > .card-head .card-price > span > .card-value { font-size: clamp(30px, 2.5vw, 38px); }
 /* as listas que abrem dentro do cabeçalho voltam às cores normais */
-.main > .card:first-child > .card-head :is(.year-drop, .events-list-popup, .weg-dd-panel) {
+:is(.card[data-destaque], .ms-tinta) > .card-head :is(.year-drop, .events-list-popup, .weg-dd-panel) {
   --tinta2: #52625f; --fg: #13211f; --fg-dim: #52625f; --fg-mute: #52625f; --poco: #eef3f4; --bg-inset: #eef3f4; color: var(--fg);
 }
-[data-mode=dark] .main > .card:first-child > .card-head :is(.year-drop, .events-list-popup, .weg-dd-panel) {
+[data-mode=dark] :is(.card[data-destaque], .ms-tinta) > .card-head :is(.year-drop, .events-list-popup, .weg-dd-panel) {
   --tinta2: #a3b6b6; --fg: #eef6f5; --fg-dim: #a3b6b6; --fg-mute: #a3b6b6; --poco: #ffffff14; --bg-inset: #ffffff14;
 }
 
@@ -535,12 +542,12 @@ svg [data-apagado] { opacity: .1 !important; }
   .ms-setores .ms-menu-rodape { padding-top: 14px; }
 
   .card { padding: 18px 16px 14px; }
-  .main > .card:first-child > .card-head { margin: -18px -16px 16px; padding: 20px 16px 18px; }
+  .main :is(.card, .ms-tinta) > .card-head { margin: -18px -16px 14px; padding: 18px 16px 16px; }
   .card-head > div, .card-head > div:first-child { width: 100%; flex: none; align-items: flex-start !important; }
   .card-controls, .card-head-right { align-items: flex-start; }
   .card-ctrl-row, .ctrl-btn-group { justify-content: flex-start; }
   .card-ctrl-row > div { margin-left: 0 !important; }
-  .card-value { font-size: 34px; }
+  .card-price > .card-value { font-size: 42px; }
   .year-drop { left: 0; right: auto; }
   .events-toggle-wrap { position: static; }
   .card-controls { position: relative; }
@@ -593,7 +600,7 @@ svg [data-apagado] { opacity: .1 !important; }
 @media (max-width: 719px) {
   .chart-svg :is(.tick-label, .axis-label), .rental-axis { font-size: 17px; }
   .rental-chart, .rental-chart-wrap { min-height: 0; }
-  .main > .card:first-child .rental-latest-item b { font-size: 30px; }
+  .rental-latest-item b { font-size: 30px; }
 }
 @media (pointer: coarse) {
   :is(.seg-btn, .year-seg-btn, .cur-btn, .ms-pil button) { min-height: 44px; }

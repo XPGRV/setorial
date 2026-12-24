@@ -5,6 +5,7 @@ import { DATASETS, aplicarSetor, folhaAtual, guardarDestino, nomeSetor, retirarD
 import { CONSULTA_CELULAR } from './tamanho-grafico.js'
 import { runRouteTransition } from './route-transition.js'
 import { useSurgirCartoes } from './efeitos.jsx'
+import { topoDoCartao, useDestaque } from './destaque.js'
 import { THEMES, ThemePicker } from './reactive.js'
 import { RefreshWidget, SidebarRefresh } from './upload.jsx'
 import { DataStatusCards } from './status-signal.jsx'
@@ -171,6 +172,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
   }, [dashboardSection, activeDataset, tab]);
 
   useSurgirCartoes(`${activeDataset}/${tab}`);
+  useDestaque(`${activeDataset}/${tab}`);
 
   const onUpload = (d, m) => { setData(d); setMeta(m); window.__dashboardData = d; window.__dashboardMeta = m; };
 
@@ -298,13 +300,6 @@ function ComingSoon({ name, icon }) {
       <div style={{fontSize:13,textAlign:'center',maxWidth:340}}>Em breve — dados e gráficos desta empresa serão adicionados aqui.</div>
     </main>
   );
-}
-
-// Posição final do card na página, sem o deslocamento da animação de entrada
-function topoDoCartao(el) {
-  const { transform } = getComputedStyle(el);
-  const desvio = transform === 'none' ? 0 : new DOMMatrix(transform).m42;
-  return el.getBoundingClientRect().top + window.scrollY - desvio;
 }
 
 // Realça um card com pulso na cor de destaque (Web Animations API)

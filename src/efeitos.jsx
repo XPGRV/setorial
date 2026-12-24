@@ -1,5 +1,6 @@
 import React from 'react'
 import { calmo } from './grafico.jsx'
+import { AVISO } from './destaque.js'
 
 // Efeitos de cursor e de rolagem. Nenhum deles altera dados, ordem ou estrutura
 // dos gráficos, e cada um pode ser retirado sozinho.
@@ -165,21 +166,19 @@ export function Contexto({ icone, aba, chave }) {
       const compacto = !!cabeca && cabeca.getBoundingClientRect().bottom < 60
       topo.toggleAttribute('data-compacto', compacto)
       if (!compacto) return
-      // o gráfico "da vez" é o último que já entrou na parte de cima da tela
-      let atual = null
-      for (const t of document.querySelectorAll('#conteudo .card .card-title')) {
-        if (!atual || t.closest('.card').getBoundingClientRect().top < window.innerHeight * .4) atual = t
-      }
+      const atual = document.querySelector('#conteudo .card[data-vez] > .card-head .card-title')
       setNome(atual?.textContent.trim() || '')
     }
     const pedir = () => { quadro ||= requestAnimationFrame(ler) }
     pedir()
     window.addEventListener('scroll', pedir, { passive: true })
     window.addEventListener('resize', pedir)
+    window.addEventListener(AVISO, pedir)
     return () => {
       cancelAnimationFrame(quadro)
       window.removeEventListener('scroll', pedir)
       window.removeEventListener('resize', pedir)
+      window.removeEventListener(AVISO, pedir)
       topo.removeAttribute('data-compacto')
     }
   }, [chave])

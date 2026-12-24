@@ -1,5 +1,6 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
+import { Cursor, eixoTempo, useAltura, useCursor } from './cursor.jsx'
 import { useFadeOut, fmt } from './data-utils.jsx'
 
 // ContinuousChart — série contínua (não sazonal) com controles simplificados
@@ -50,9 +51,10 @@ function filterByRangeYears(rows, field, rangeYears) {
 }
 
 function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height = 260, events = [], showEvents = true, chartStyle = 'line', zeroBaseline = false, highlightZero = false, endPaddingMonths = 0, bottomPadding = 32, connectGaps = false, onZoom, onResetZoom, mmField = null, showMM = false, mmLabel = 'MM12M', mmColor = 'oklch(0.78 0.16 70)', seriesLabel = 'Valor', quarterMarkers = false, quarterMarkerField = null, quarterMarkerColor = 'oklch(0.68 0.22 25)', yMaxOverride = null }) {
+  const cursor = useCursor();
   const reactId = React.useId().replace(/[^a-z0-9-]/gi, '');
   const svgRef = React.useRef(null);
-  const [hovered, setHovered] = React.useState(null); // { x, y, row, mouseY }
+  const setHovered = cursor.definir;
   const [svgW, setSvgW] = React.useState(760);
   const dragRef = React.useRef(null);
   const selRef = React.useRef(null);
@@ -73,7 +75,7 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
   const showMMLine = showMM && !!mmField;
   const { shouldRender: showMMRender, isLeaving: mmLeaving } = useFadeOut(showMMLine, 500);
 
-  const W = svgW, H = height;
+  const W = svgW, H = useAltura(height, cursor);
   const padL = ehCelular() ? 8 : 58, padR = 72, padT = 14, padB = bottomPadding;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -178,7 +180,6 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
     const { px, py } = pxOf(e);
     if (dragRef.current != null) {
       drawRect(dragRef.current, clampX(px));
-      return;
     }
     const ord = ordAtX(px);
     let best = null, bestD = Infinity;
@@ -196,7 +197,6 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
     if (e.button !== 0 || !onZoom || !svgRef.current) return;
     const { px } = pxOf(e);
     dragRef.current = clampX(px);
-    setHovered(null);
     drawRect(dragRef.current, dragRef.current);
   };
   const onMouseUp = e => {
@@ -223,19 +223,16 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
   const fmt = v => v == null ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   const clipId = `cc-clip-${field}-${reactId}`;
   const gradId = `cc-grad-${field}-${reactId}`;
-  const dataKey = valid.length > 0
-    ? `${valid[0].year}-${valid[0].month}-${valid.length}`
-    : 'empty';
 
   // Mês trimestral com marcador (bolinha vermelha) sob o cursor: usado para
   // destacar o MM3M como proxy da receita da WEG na legenda e no tooltip.
-  const hoverIsQuarter = !!(hovered && quarterMarkers
+  const ehTrimestre = hovered => !!(hovered && quarterMarkers
     && [3, 6, 9, 12].includes(hovered.row.month)
     && hovered.row[markerField] != null);
 
   return (
     <div style={{position:'relative', animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg key={dataKey} ref={svgRef} className="chart-svg" width="100%" height={H}
+      <svg {...cursor.eixo(eixoTempo(firstOrd / 12, domainLastOrd / 12, padL, padL + chartW, W, 12))} data-zoom={onZoom ? '' : undefined} ref={svgRef} className="chart-svg" width="100%" height={H}
         style={{display:'block', overflow:'visible'}}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp}
         onMouseLeave={onMouseLeave} onDoubleClick={() => onResetZoom && onResetZoom()}>
@@ -344,18 +341,18 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
           style={{ visibility: 'hidden' }}/>
 
         {/* Hover crosshair */}
-        {hovered && (
+        <g className="ms-cursor"><Cursor de={cursor}>{hovered => hovered && (
           <g>
             <line x1={hovered.x} x2={hovered.x} y1={padT} y2={padT + chartH}
               stroke="var(--fg)" strokeOpacity={0.2} strokeWidth={1}/>
             <circle cx={hovered.x} cy={hovered.y} r={4} fill="var(--bg-panel)"
               stroke={accent} strokeWidth={2} className="rx-no-anim"/>
           </g>
-        )}
+        )}</Cursor></g>
       </svg>
 
       {/* Tooltip — mesmo estilo do SeasonalChart */}
-      {hovered && (() => {
+      <Cursor de={cursor}>{hovered => { const hoverIsQuarter = ehTrimestre(hovered); return hovered && (() => {
         const r = hovered.row;
         const TW = 170;
         const rawLeft = hovered.x > svgW * 0.65 ? hovered.x - TW - 16 : hovered.x + 16;
@@ -369,12 +366,12 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
             <div className="hover-rows">
               <div className="hover-row">
                 {mmField && <span className="hover-year" style={{color: accent}}>Total</span>}
-                <span className="hover-val">{fmt(r[field])}<span className="hover-unit"> {unit}</span></span>
+                <span className="hover-val" data-v={r[field]}>{fmt(r[field])}<span className="hover-unit"> {unit}</span></span>
               </div>
               {showMMRender && r[mmField] != null && (
                 <div className="hover-row hover-stat">
                   <span className="hover-year" style={{color: hoverIsQuarter ? quarterMarkerColor : mmColor}}>{mmLabel}</span>
-                  <span className="hover-val">{fmt(r[mmField])}<span className="hover-unit"> {unit}</span></span>
+                  <span className="hover-val" data-v={r[mmField]}>{fmt(r[mmField])}<span className="hover-unit"> {unit}</span></span>
                 </div>
               )}
               {hoverIsQuarter && (
@@ -385,9 +382,9 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
             </div>
           </div>
         );
-      })()}
+      })() }}</Cursor>
 
-      {showMMRender && (
+      <Cursor de={cursor}>{hovered => { const hoverIsQuarter = ehTrimestre(hovered); return showMMRender && (
         <div className="ciclo-legend">
           <span className="legend-year">
             <span className="legend-line" style={{background: accent}}/>
@@ -399,7 +396,7 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
             {hoverIsQuarter && <span style={{ color: quarterMarkerColor }}> · ≈ proxy da média trimestral WEG</span>}
           </span>
         </div>
-      )}
+      ) }}</Cursor>
     </div>
   );
 }
@@ -533,8 +530,9 @@ function ContinuousCard({ cardId, title, sub, accent, data, dataset, field, unit
 
 // ── MultiContinuousChart ──────────────────────────────────────────────────────
 function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 260, chartId = 'mc', chartStyle = 'line', pinnedSeries, setPinnedSeries, highlightZero = false, zeroBaseline = false, domainStart = null, showDots = false, monthlyTicks = false, hiddenSeries = [], drawIn = false, onZoom = null, onResetZoom = null }) {
+  const cursor = useCursor();
   const svgRef = React.useRef(null);
-  const [hovered, setHovered] = React.useState(null);
+  const setHovered = cursor.definir;
   const [svgW, setSvgW] = React.useState(760);
   const dragRef = React.useRef(null); // px inicial do arraste do brush (ou null)
   const selRef  = React.useRef(null); // <rect> da seleção, atualizado imperativamente
@@ -554,7 +552,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
     return () => obs.disconnect();
   }, []);
 
-  const W = svgW, H = height;
+  const W = svgW, H = useAltura(height, cursor);
   const padL = ehCelular() ? 8 : 58, padR = 48, padT = 14, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -682,10 +680,9 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
     e.preventDefault(); // evita seleção de texto durante o arraste
     const rect0 = svgRef.current.getBoundingClientRect();
     dragRef.current = clampX(e.clientX - rect0.left);
-    setHovered(null);
     drawRect(dragRef.current, dragRef.current);
     const move = ev => {
-      if (dragRef.current == null || !svgRef.current) return;
+      if (!ev.isTrusted || dragRef.current == null || !svgRef.current) return;
       const rect = svgRef.current.getBoundingClientRect();
       drawRect(dragRef.current, clampX(ev.clientX - rect.left));
     };
@@ -708,7 +705,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
   };
 
   const onMouseMove = e => {
-    if (!svgRef.current || dragRef.current != null) return;
+    if (!svgRef.current) return;
     const rect = svgRef.current.getBoundingClientRect();
     const px = (e.clientX - rect.left - padL) / chartW;
     const t = firstT + px * totalT;
@@ -739,15 +736,12 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
     .filter(f => !isHidden(f.key));
 
   // drawIn: classe chart-svg traz as animações de entrada padrão (rx-draw nas
-  // linhas sólidas, fade em dots/textos/grid) e o key remonta o svg quando os
-  // dados mudam — redisparando o desenho, igual aos gráficos sazonais.
-  const dataKey = drawIn
-    ? `${valid[0].year}-${valid[0].month}-${valid.length}`
-    : undefined;
+  // linhas sólidas, fade em dots/textos/grid). Ao trocar o período, a linha se
+  // ajusta em vez de ser redesenhada (interacao.js).
 
   return (
     <div style={{position:'relative', animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg key={dataKey} ref={svgRef} className={drawIn ? 'chart-svg' : undefined}
+      <svg {...cursor.eixo(eixoTempo(firstT, lastT, padL, padL + chartW, W, valid.some(r => r.day) ? 0 : 12))} data-zoom={onZoom ? '' : undefined} ref={svgRef} className={drawIn ? 'chart-svg' : undefined}
         width="100%" height={H} style={{display:'block', overflow:'visible'}}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseLeave={onMouseLeave}
         onDoubleClick={() => onResetZoom && onResetZoom()}>
@@ -895,7 +889,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
           strokeWidth="1" pointerEvents="none" style={{ visibility: 'hidden' }}/>
 
         {/* Hover crosshair + dots */}
-        {hovered && (
+        <g className="ms-cursor"><Cursor de={cursor}>{hovered => hovered && (
           <g>
             <line x1={hovered.x} x2={hovered.x} y1={padT} y2={padT + chartH}
               stroke="var(--fg)" strokeOpacity={0.2} strokeWidth={1}/>
@@ -915,10 +909,10 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
               );
             })}
           </g>
-        )}
+        )}</Cursor></g>
       </svg>
 
-      {hovered && (() => {
+      <Cursor de={cursor}>{hovered => hovered && (() => {
         const r = hovered.row;
         const TW = 200;
         const rawLeft = hovered.x > svgW * 0.65 ? hovered.x - TW - 16 : hovered.x + 16;
@@ -932,13 +926,13 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
               {visFields.map(f => (
                 <div key={f.key} className="hover-row">
                   <span className="hover-year" style={{color: f.color}}>{f.label}</span>
-                  <span className="hover-val">{fmt(r[f.key])}<span className="hover-unit"> {unit}</span></span>
+                  <span className="hover-val" data-v={r[f.key]}>{fmt(r[f.key])}<span className="hover-unit"> {unit}</span></span>
                 </div>
               ))}
             </div>
           </div>
         );
-      })()}
+      })()}</Cursor>
     </div>
   );
 }

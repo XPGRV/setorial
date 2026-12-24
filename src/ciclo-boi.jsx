@@ -1,11 +1,13 @@
-import { tamanhoGrafico, ehCelular, rarear } from './tamanho-grafico.js'
+import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
+import { Cursor, eixoTempo, useCursor, useTamanho } from './cursor.jsx'
 import { MONTHS_PT, useFadeOut } from './data-utils.jsx'
 
 // Ciclo do Boi — série temporal contínua: %Fêmeas no abate + MM12
 
 const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
-  const { W, H } = tamanhoGrafico(260);
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
   const padL = 52, padR = 24, padT = 20, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -25,7 +27,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
     }).filter(Boolean);
   }, [points]);
 
-  const [hover, setHover] = React.useState(null);
+  const setHover = cursor.definir;
 
   if (!points.length) return null;
 
@@ -49,7 +51,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
     if (yr % 2 === 0) xTicks.push(yr);
   }
 
-  const [mouseY, setMouseY] = React.useState(0);
+  const setMouseY = cursor.definirY;
 
   const onMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -71,13 +73,13 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
   const rawColor = 'var(--serie-bruta)';
   const EVENT_COLOR = 'var(--evento)';
   const { shouldRender: showEventsRender, isLeaving: eventsLeaving } = useFadeOut(showEvents, 400);
-  const nearEvent = hover && showEvents
+  const acharEvento = hover => hover && showEvents
     ? events.find(ev => { const evT = ev.year + (ev.month - 1) / 12; return Math.abs(hover.t - evT) < 0.09; })
     : null;
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.eixo(eixoTempo(tMin, tMax, padL, padL + chartW, W, 12))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
 
         {yTicks.map(t => (
@@ -113,7 +115,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
         )}
 
         {/* Hover */}
-        {hover && (
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover && (
           <g>
             <line x1={xs(hover.t)} x2={xs(hover.t)} y1={padT} y2={H - padB}
               stroke="var(--fg)" strokeOpacity="0.15" strokeWidth="1"/>
@@ -124,13 +126,13 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
               return <circle cx={xs(mm.t)} cy={ys(mm.mm)} r={4} fill="var(--bg)" stroke={accent} strokeWidth="2"/>;
             })()}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
         <line x1={padL} x2={padL} y1={padT} y2={H - padB} className="axis-line"/>
 
         {/* Event markers — after axis lines so dots sit on top */}
-        {showEventsRender && events.map((ev, i) => {
+        <Cursor de={cursor}>{hover => { const nearEvent = acharEvento(hover); return showEventsRender && events.map((ev, i) => {
           const evT = ev.year + (ev.month - 1) / 12;
           if (evT < tMin || evT > tMax) return null;
           const cx = xs(evT);
@@ -155,10 +157,10 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
               )}
             </g>
           );
-        })}
+        }) }}</Cursor>
       </svg>
 
-      {hover && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => { const nearEvent = acharEvento(hover); return hover && (() => {
         const xPos = xs(hover.t);
         const isRightSide = xPos > chartW * 0.75;
         const style = {
@@ -172,7 +174,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
             <div className="hover-rows">
               <div className="hover-row">
                 <span className="hover-year" style={{color: rawColor}}>%Fêmeas</span>
-                <span className="hover-val">{hover.v.toFixed(0)}<span className="hover-unit"> %</span></span>
+                <span className="hover-val" data-v={hover.v}>{hover.v.toFixed(0)}<span className="hover-unit"> %</span></span>
               </div>
               {(() => {
                 const mm = mm12.find(p => p.year === hover.year && p.month === hover.month);
@@ -180,7 +182,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
                 return (
                   <div className="hover-row">
                     <span className="hover-year" style={{color: accent}}>MM12</span>
-                    <span className="hover-val">{mm.mm.toFixed(1)}<span className="hover-unit"> %</span></span>
+                    <span className="hover-val" data-v={mm.mm}>{mm.mm.toFixed(1)}<span className="hover-unit"> %</span></span>
                   </div>
                 );
               })()}
@@ -195,7 +197,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
             )}
           </div>
         );
-      })()}
+      })() }}</Cursor>
 
       <div className="ciclo-legend">
         <span className="legend-year" style={{userSelect:'none', padding:'2px 6px'}}>

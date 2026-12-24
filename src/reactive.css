@@ -12,12 +12,12 @@
   to   { opacity: 1; }
 }
 @keyframes rx-draw {
-  from { stroke-dashoffset: var(--len, 4000); }
-  to   { stroke-dashoffset: 0; }
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to   { stroke-dasharray: 1; stroke-dashoffset: 0; }
 }
 @keyframes rx-undraw {
-  from { stroke-dashoffset: 0; }
-  to   { stroke-dashoffset: var(--len, 4000); }
+  from { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  to   { stroke-dasharray: 1; stroke-dashoffset: 1; }
 }
 @keyframes rx-undraw-fill {
   from { opacity: var(--rx-fill-op, 1); }
@@ -81,14 +81,6 @@
   background: var(--up);
   box-shadow: 0 0 0 0 color-mix(in oklch, var(--up) 80%, transparent);
   animation: rx-pulse 1.6s ease-in-out infinite;
-}
-
-/* === Crosshair (chart hover) — added by reactive.jsx === */
-.rx-crosshair {
-  pointer-events: none;
-  stroke: color-mix(in oklch, var(--accent) 60%, transparent);
-  stroke-width: 1;
-  stroke-dasharray: 3 4;
 }
 
 /* === Buttons: ripple/glow on click === */
@@ -182,17 +174,14 @@
 
 /* === Chart line draw-on entry === */
 .chart-svg path[stroke]:not([stroke="transparent"]):not([stroke-dasharray]) {
-  stroke-dasharray: var(--len, 3000);
   animation: rx-draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) backwards;
 }
-/* grid-line has opacity:0.6 in CSS — animate to that exact value to avoid flash */
-@keyframes rx-grid-fade {
-  from { opacity: 0; }
-  to   { opacity: 0.6; }
-}
+/* Grade: a opacidade final fica no elemento e a entrada anima só o traço, para a
+   animação terminar e liberar a camada */
+@keyframes rx-grade { from { stroke-opacity: 0; } }
 .chart-svg .grid-line {
-  opacity: 0;
-  animation: rx-grid-fade 0.6s ease-out forwards;
+  opacity: 1 !important;
+  animation: rx-grade 0.6s ease-out backwards;
 }
 .chart-svg .axis-line { animation: rx-fade-in  0.6s ease-out backwards; }
 
@@ -211,7 +200,8 @@
   to   { opacity: var(--rx-stat-op, 0.06); }
 }
 .chart-svg .rx-stat-band {
-  animation: rx-stat-fade 0.5s ease-out both;
+  opacity: var(--rx-stat-op, 0.06);
+  animation: rx-stat-fade 0.5s ease-out backwards;
   animation-delay: 0.15s;
 }
 /* Stat mean line: reveal left→right so the dashes remain intact */
@@ -224,7 +214,7 @@
   to   { clip-path: inset(0 100% 0 0); }
 }
 .chart-svg .rx-stat-mean {
-  animation: rx-stat-mean-reveal 1.0s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: rx-stat-mean-reveal 1.0s cubic-bezier(0.4, 0, 0.2, 1) backwards;
   animation-delay: 0.2s;
 }
 .chart-svg .rx-stat-mean.rx-stat-leaving {
@@ -293,7 +283,8 @@
   to   { opacity: var(--rx-area-op, 1); }
 }
 .chart-svg .rx-area {
-  animation: rx-area-fade-in 0.5s ease-out forwards;
+  opacity: var(--rx-area-op, 1);
+  animation: rx-area-fade-in 0.5s ease-out;
 }
 /* Fade-out quando a área é desligada (chartStyle deixa de ser 'area') */
 @keyframes rx-area-fade-out {
@@ -316,14 +307,13 @@
   animation-name: rx-stat-mean-reveal;
   animation-duration: 1.2s;
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  animation-fill-mode: both;
+  animation-fill-mode: backwards;
   transition: opacity 0.5s ease;
 }
 .chart-svg path[stroke-dasharray]:not(.rx-dashed-line) { transition: opacity 0.5s ease; }
 
 /* === Undraw animation: linha "volta" da direita pra esquerda quando ano sai === */
 .chart-svg path.rx-leaving[stroke]:not([stroke="transparent"]) {
-  stroke-dasharray: var(--len, 3000);
   animation: rx-undraw 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
   transition: none !important;
 }
@@ -355,7 +345,7 @@
   from { opacity: var(--bm-area-op, 0.7); }
   to   { opacity: 0; }
 }
-.bm-area         { animation: bm-area-in  0.5s ease-out forwards; }
+.bm-area         { opacity: var(--bm-area-op, 0.7); animation: bm-area-in 0.5s ease-out; }
 .bm-area-leaving { animation: bm-area-out 0.4s ease-out forwards !important; }
 
 /* === Theme switcher chips (in TweaksPanel) === */

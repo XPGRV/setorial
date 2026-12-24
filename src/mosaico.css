@@ -273,9 +273,9 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-app .ds-card-label { font: 500 12px var(--font-sans); letter-spacing: 0; text-transform: none; }
 
 /* o selo fica no canto de baixo: legenda e eixo abrem espaço para ele */
-.ciclo-legend { padding-right: 112px; }
+.ciclo-legend { padding-right: 190px; }
 .ciclo-legend:has([data-ds-slot]) { padding-right: 0; }
-.card:has(> .ds-card-host:not(.is-inline)):not(:has(.ciclo-legend)) { padding-bottom: 42px; }
+.card:has(> .ds-card-host:not(.is-inline), > .ms-acoes-canto):not(:has(.ciclo-legend)) { padding-bottom: 42px; }
 
 /* Cabeçalho dos cartões: mesma medida com ou sem destaque, para nada pular.
    destaque.js move a faixa (.ms-tinta) e o tamanho do número. */
@@ -340,6 +340,12 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .legend-line { width: 18px; height: 4px; border-radius: 2px; }
 .latest-label, .latest-label-sub, .quad-label .quad-title, .quad-sub { font-family: var(--font-sans); letter-spacing: 0; }
 .hover-card, .drag-range-card { border: 0; border-radius: 16px; padding: 12px 15px; background: var(--bloco); box-shadow: var(--sombra-alta); backdrop-filter: none; }
+/* com centenas de barras, elas aparecem de uma vez */
+.chart-svg .rx-bar.rx-no-anim { animation: none; }
+/* a leitura acompanha o mouse sem esperar animação de entrada; o balão
+   fica em camada própria, para não repintar o gráfico embaixo dele */
+.chart-svg .ms-cursor * { animation: none !important; transition: none !important; }
+.hover-card { transition: none; will-change: transform; contain: layout style; }
 [data-mode=dark] :is(.hover-card, .drag-range-card) { background: color-mix(in oklab, var(--bloco) 88%, #fff); }
 .hover-month, .drag-range-header { font: 600 14px var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
 .hover-row { font-size: 13px; }
@@ -482,7 +488,6 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 ::view-transition-old(ms-bloco) { animation: route-fade-out .24s ease-out both; }
 
 /* números que rolam (numeros.js), no lugar do antigo clarão verde e vermelho */
-.ms-app .card-value:is(.rx-flash-up, .rx-flash-down) { animation: none; }
 [data-rola] { position: relative; -webkit-text-fill-color: transparent; }
 [data-rola] > * { -webkit-text-fill-color: currentcolor; }
 .ms-rola { position: absolute; left: 0; top: 0; display: block; white-space: pre; line-height: 1.1; pointer-events: none; }
@@ -512,8 +517,10 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 /* nas abas, a entrada do cartão e o desenho do gráfico esperam juntos */
 .card { animation: ms-cartao .5s var(--curva) backwards; }
 @keyframes ms-cartao { from { opacity: 0; transform: translateY(28px); } }
-.card[data-surgindo], .card[data-surgindo] * { animation-play-state: paused !important; }
-@media print { .ms-bloco[data-surgindo] { opacity: 1; transform: none; } .card[data-surgindo], .card[data-surgindo] * { animation: none !important; } }
+/* espera sem nenhuma animação ligada: pausadas, elas prendiam dezenas de camadas */
+.card[data-surgindo] { opacity: 0; }
+.card[data-surgindo], .card[data-surgindo] *, .card[data-surgindo] *::after { animation: none !important; }
+@media print { .ms-bloco[data-surgindo] { opacity: 1; transform: none; } .card[data-surgindo] { opacity: 1; } }
 
 /* menu: fundo do setor aberto e fundo que segue o cursor */
 .ms-menu { isolation: isolate; }
@@ -777,3 +784,59 @@ svg [data-apagado] { opacity: .1 !important; }
 @media (forced-colors: active) {
   :is([aria-current], [aria-pressed=true], .is-on) { outline: 2px solid; }
 }
+
+/* ── Gráficos: medir, copiar, tela cheia ─────────────────────────────────── */
+svg[data-graf] { user-select: none; -webkit-user-select: none; }
+[data-sinc] > .hover-card { padding: 8px 12px; box-shadow: 0 0 0 1px var(--grade); }
+[data-medindo] > .hover-card { visibility: hidden; }
+.ms-medida-faixa { position: absolute; pointer-events: none; background: color-mix(in oklab, var(--accent) 9%, transparent); border-inline: 1.5px solid color-mix(in oklab, var(--accent) 55%, transparent); }
+.ms-medida { position: absolute; z-index: 8; pointer-events: none; display: grid; gap: 4px; padding: 11px 15px; border-radius: 16px; background: var(--bloco); box-shadow: var(--sombra-alta); font: 600 13px/1.25 var(--font-sans); color: var(--tinta); white-space: nowrap; animation: ms-medida .16s ease-out; }
+[data-mode=dark] .ms-medida { background: color-mix(in oklab, var(--bloco) 88%, #fff); }
+.ms-medida > b { font-size: 14px; }
+.ms-medida > span { display: flex; justify-content: space-between; gap: 18px; }
+.ms-medida i { font-style: normal; }
+.ms-medida em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; margin-left: auto; }
+.ms-medida em[data-sinal=up] { color: var(--up); }
+.ms-medida em[data-sinal=down] { color: var(--down); }
+@keyframes ms-medida { from { opacity: 0; transform: translateY(4px); } }
+
+.ms-acoes-canto { position: absolute; right: var(--pad-card); bottom: calc(var(--pad-card) - 1px); z-index: 2; line-height: 0; }
+.ds-card-host:has(.ms-acoes) { display: inline-flex; align-items: center; gap: 10px; }
+.ms-acoes { display: inline-flex; gap: 2px; margin-block: -8px; }
+.ms-acoes button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; height: 32px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--tinta2); font: 600 13px var(--font-sans); cursor: pointer; transition: background-color .15s, color .15s, transform .12s; }
+.ms-acoes button:hover { background: var(--poco); color: var(--tinta); }
+.ms-acoes button:active { transform: scale(.94); }
+.ms-acoes button[data-estado=feito] { color: var(--up); }
+.ms-acoes button[data-estado=indo] { opacity: .5; }
+.ms-acoes button[data-aviso]::after { content: attr(data-aviso); position: absolute; right: 0; bottom: calc(100% + 6px); padding: 7px 11px; border-radius: 10px; background: var(--tinta); color: var(--bloco); font: 600 12px/1 var(--font-sans); white-space: nowrap; animation: ms-medida .16s ease-out; }
+
+html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
+.main .card[data-cheio] { position: fixed; inset: 16px; z-index: 900; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; overflow: auto; overscroll-behavior: contain; color: var(--tinta); animation: none; transform: none; will-change: auto; }
+.main .card[data-cheio]::backdrop { background: color-mix(in oklab, var(--ancora) 62%, transparent); }
+.main .card[data-cheio] .ds-card-dot { display: none; }
+::view-transition-group(ms-cheio) { animation-duration: .46s; animation-timing-function: cubic-bezier(.3, .05, .12, 1); }
+::view-transition-image-pair(ms-cheio) { overflow: clip; border-radius: var(--r-bloco); }
+::view-transition-old(ms-cheio), ::view-transition-new(ms-cheio) { width: 100%; height: auto; animation-duration: .3s; }
+:root.ms-ampliando::view-transition-old(root), :root.ms-ampliando::view-transition-new(root) { animation-duration: .34s; }
+
+/* fundo com profundidade: anda a pouco mais da metade da velocidade da página */
+.ms-app { position: relative; }
+.ms-fundo { display: none; position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
+.ms-fundo i { position: absolute; inset: 0; background: radial-gradient(circle, color-mix(in oklab, var(--c, var(--tinta)) 26%, transparent) 1.1px, transparent 1.6px) 0 0 / 26px 26px; opacity: .55; }
+[data-mode=dark] .ms-fundo i { opacity: .4; }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ms-fundo { display: block; }
+    .ms-fundo i { animation: ms-fundo linear both; animation-timeline: scroll(root); }
+  }
+}
+@keyframes ms-fundo { from { transform: none; } to { transform: translateY(calc((100% - 100vh) * .4)); } }
+
+@media (hover: none) {
+  .ms-app .hover-card { display: block !important; pointer-events: none; }
+  .ms-acoes button { min-width: 40px; height: 40px; }
+  .ms-acoes { margin-block: -12px; }
+}
+@media (max-width: 719px) { .hover-card { top: 0 !important; padding: 8px 11px; } .hover-row { font-size: 12px; } .main .card[data-cheio] { inset: 0; border-radius: 0; } .ciclo-legend { padding-right: 168px; } }
+@media print { .ms-fundo, .ms-acoes { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ms-medida, .ms-acoes button[data-aviso]::after { animation: none; } }

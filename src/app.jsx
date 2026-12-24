@@ -595,9 +595,15 @@ function TickerBar({ data, activeDataset }) {
   useEffect(() => {
     // Usuário pediu menos movimento → ticker fica parado (conteúdo continua visível)
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    requestRef.current = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(requestRef.current);
-  }, [animate]);
+    // Fora da tela a faixa para, para não gastar processador enquanto se leem os gráficos
+    const parar = () => { cancelAnimationFrame(requestRef.current); requestRef.current = null; };
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) parar();
+      else if (!requestRef.current) requestRef.current = requestAnimationFrame(animate);
+    });
+    if (trackRef.current) io.observe(trackRef.current.parentElement);
+    return () => { io.disconnect(); parar(); };
+  }, [animate, items.length > 0]);
 
   const onMouseEnter = () => { hoveredRef.current = true; };
   const onMouseLeave = () => { hoveredRef.current = false; };

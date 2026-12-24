@@ -1,5 +1,6 @@
-import { ehCelular, tamanhoGrafico } from './tamanho-grafico.js'
+import { ehCelular } from './tamanho-grafico.js'
 import React from 'react'
+import { Cursor, eixoTempo, useCheio, useCursor, useTamanho } from './cursor.jsx'
 import { MONTHS_PT, fmt, fmtCompact, useFadeOut } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
 import { ChartControls } from './price-card.jsx'
@@ -88,7 +89,8 @@ function niceStep(range, target = 5) {
 }
 
 function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRecent, completeTo, unit, seriesLabel = 'Net Orders', patternId = 'tupy-ytd-hatch' }) {
-  const { W, H } = tamanhoGrafico(260);
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
   const padL = 14, padR = 64, padT = 26, padB = 30;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -174,7 +176,7 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.eixo(null)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => { setHover(null); setHoverEvent(null); }}>
         <defs>
           <pattern id={patternId} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -292,7 +294,7 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
           <div className="hover-rows">
             <div className="hover-row">
               <span className="hover-year">{seriesLabel}</span>
-              <span className="hover-val">{fmtUn(hovered.value)}<span className="hover-unit"> {unit}</span></span>
+              <span className="hover-val" data-v={hovered.value}>{fmtUn(hovered.value)}<span className="hover-unit"> {unit}</span></span>
             </div>
             {hovered.prevSame != null && (
               <div className="hover-row">
@@ -553,13 +555,16 @@ function axisRange(vals, padFrac = 0.08, target = 4) {
 }
 
 function FreightPanels({ rows, showAvg }) {
-  const { W } = tamanhoGrafico();
+  const cursor = useCursor();
+  const { W } = useTamanho(260, cursor), cheia = useCheio(cursor)?.altura;
   const padL = 50, padR = 64;
-  const topT = 10, topH = 80, gap = 20, botH = 150, axisH = 26;
+  // em tela cheia, os dois painéis crescem na mesma proporção
+  const escala = cheia ? Math.max(1, (cheia - 56) / 230) : 1;
+  const topT = 10, topH = 80 * escala, gap = 20, botH = 150 * escala, axisH = 26;
   const botT = topT + topH + gap;
   const H = botT + botH + axisH;
   const chartW = W - padL - padR;
-  const [hover, setHover] = useState(null);
+  const setHover = cursor.definir;
 
   const pts = rows.filter(r => r.linehaul != null);
   if (pts.length < 2) return <div className="chart-wrap" style={{ height: 200 }}/>;
@@ -592,12 +597,11 @@ function FreightPanels({ rows, showAvg }) {
     for (const r of pts) { const d = Math.abs(tOf(r) - t); if (d < bd) { bd = d; best = r; } }
     setHover(best);
   };
-  const hx = hover ? x(tOf(hover)) : 0;
   const gid = 'tupy-linehaul-grad';
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.eixo(eixoTempo(t0, t1, padL, padL + chartW, W))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
@@ -645,16 +649,16 @@ function FreightPanels({ rows, showAvg }) {
         </g>
         <line x1={padL} x2={W - padR} y1={botT + botH} y2={botT + botH} className="axis-line"/>
 
-        {hover && (
+        <g className="ms-cursor"><Cursor de={cursor}>{hover => { const hx = hover ? x(tOf(hover)) : 0; return hover && (
           <g>
             <line x1={hx} x2={hx} y1={topT} y2={botT + botH} stroke="var(--fg)" strokeOpacity="0.25"/>
             <circle cx={hx} cy={yB(hover.van_spot)} r="3" fill="var(--bg)" stroke={B.color} strokeWidth="1.6"/>
             <circle cx={hx} cy={yD(hover.diesel_mile)} r="3" fill="var(--bg)" stroke={D.color} strokeWidth="1.6"/>
             <circle cx={hx} cy={yL(hover.linehaul)} r="4" fill="var(--bg)" stroke={L.color} strokeWidth="2"/>
           </g>
-        )}
+        ) }}</Cursor></g>
       </svg>
-      {hover && (
+      <Cursor de={cursor}>{hover => { const hx = hover ? x(tOf(hover)) : 0; return hover && (
         <div className="hover-card" style={{
           left: `${(hx / W * 100).toFixed(1)}%`, top: Math.round(H * 0.42),
           transform: hx > W * 0.7 ? 'translateX(calc(-100% - 16px))' : 'translateX(16px)',
@@ -664,7 +668,7 @@ function FreightPanels({ rows, showAvg }) {
             {[L, B, D].map(m => (
               <div key={m.key} className="hover-row">
                 <span className="hover-year" style={{ color: m.color }}>{m.label}</span>
-                <span className="hover-val">{fmt2(hover[m.key])}<span className="hover-unit"> {FREIGHT_UNIT}</span></span>
+                <span className="hover-val" data-v={hover[m.key]}>{fmt2(hover[m.key])}<span className="hover-unit"> {FREIGHT_UNIT}</span></span>
               </div>
             ))}
             <div className="hover-row hover-stat">
@@ -673,7 +677,7 @@ function FreightPanels({ rows, showAvg }) {
             </div>
           </div>
         </div>
-      )}
+      ) }}</Cursor>
     </div>
   );
 }
@@ -818,12 +822,13 @@ function niceAxis(maxV, target = 5) {
 }
 
 function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], height = 260, chartId, actualUntil = null }) {
-  const { W, H } = tamanhoGrafico(height);
+  const cursor = useCursor();
+  const { W, H } = useTamanho(height, cursor);
   const shown = series.filter(s => visible[s.key]);
   const hasRight = shown.some(s => s.axis === 'right');
   const padL = hasRight ? 58 : 14, padR = 64, padT = 12, padB = 30;
   const chartW = W - padL - padR, chartH = H - padT - padB;
-  const [hover, setHover] = useState(null);
+  const setHover = cursor.definir;
 
   const pts = rows.filter(r => shown.some(s => r[s.key] != null));
   if (pts.length < 2) return <div className="chart-wrap" style={{ height: 200 }}/>;
@@ -865,12 +870,11 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
     const t = t0 + i / 12;
     setHover(pts.find(r => Math.abs(tMonth(r) - t) < 1 / 24) || null);
   };
-  const hx = hover ? x(tMonth(hover)) : 0;
   const fmtFor = s => s.axis === 'right' ? rightFmt : leftFmt;
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.eixo(eixoTempo(t0, t1, padL + slot / 2, padL + chartW - slot / 2, W, 12))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <g className="grid">
           {aL.ticks.map(t => (
@@ -887,7 +891,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
         {bars.map((s, bi) => (
           <g key={s.key}>
             {pts.map(r => r[s.key] != null && (
-              <rect key={tMonth(r)} className="rx-bar" x={x(tMonth(r)) - (bars.length * barW) / 2 + bi * barW} y={yOf(s)(r[s.key])}
+              <rect key={tMonth(r)} className={pts.length > 160 ? 'rx-bar rx-no-anim' : 'rx-bar'} x={x(tMonth(r)) - (bars.length * barW) / 2 + bi * barW} y={yOf(s)(r[s.key])}
                 width={barW} height={Math.max(0, padT + chartH - yOf(s)(r[s.key]))}
                 fill={s.color} fillOpacity={s.opacity ?? 0.5}/>
             ))}
@@ -919,16 +923,16 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
           ))}
         </g>
         <line x1={padL} x2={W - padR} y1={padT + chartH} y2={padT + chartH} className="axis-line"/>
-        {hover && (
+        <g className="ms-cursor"><Cursor de={cursor}>{hover => { const hx = hover ? x(tMonth(hover)) : 0; return hover && (
           <g>
             <line x1={hx} x2={hx} y1={padT} y2={padT + chartH} stroke="var(--fg)" strokeOpacity="0.25"/>
             {shown.filter(s => s.type === 'line' && hover[s.key] != null).map(s => (
               <circle key={s.key} cx={hx} cy={yOf(s)(hover[s.key])} r="3.5" fill="var(--bg)" stroke={s.color} strokeWidth="1.8"/>
             ))}
           </g>
-        )}
+        ) }}</Cursor></g>
       </svg>
-      {hover && (
+      <Cursor de={cursor}>{hover => { const hx = hover ? x(tMonth(hover)) : 0; return hover && (
         <div className="hover-card" style={{
           left: `${(hx / W * 100).toFixed(1)}%`, top: 20,
           transform: hx > W * 0.68 ? 'translateX(calc(-100% - 16px))' : 'translateX(16px)',
@@ -938,12 +942,12 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
             {shown.map(s => (
               <div key={s.key} className="hover-row">
                 <span className="hover-year" style={{ color: s.color }}>{s.label}</span>
-                <span className="hover-val">{fmtFor(s)(hover[s.key])}</span>
+                <span className="hover-val" data-v={hover[s.key]}>{fmtFor(s)(hover[s.key])}</span>
               </div>
             ))}
           </div>
         </div>
-      )}
+      ) }}</Cursor>
     </div>
   );
 }

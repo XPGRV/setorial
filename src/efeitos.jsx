@@ -103,9 +103,9 @@ export function useSurgirCartoes(aba) {
       if (!isIntersecting) return
       io.unobserve(el)
       jaSurgiu.add(espera.get(el))
-      // gráfico em ritmo mais rápido, para não atrasar a leitura
-      el.getAnimations({ subtree: true }).forEach(a => { if (a.effect.target !== el) a.playbackRate = 1.6 })
       el.removeAttribute('data-surgindo')
+      // gráfico em ritmo mais rápido, para não atrasar a leitura
+      requestAnimationFrame(() => el.getAnimations({ subtree: true }).forEach(a => { if (a.effect.target !== el && a.effect.getTiming().iterations === 1) a.playbackRate = 1.6 }))
     }), { rootMargin: '99999px 0px 0px 0px' })
     const observar = () => {
       clearTimeout(prazo)
@@ -308,20 +308,25 @@ export function Contexto({ icone, aba, chave }) {
   React.useEffect(() => {
     const topo = ref.current.closest('.ms-topo')
     const conteudo = document.getElementById('conteudo')
-    let quadro = 0
+    let quadro = 0, medidas = null
+    // As posições são medidas uma vez e guardadas: rolar só faz conta
+    const medir = () => {
+      const y = window.scrollY, fim = el => el.getBoundingClientRect().bottom + y
+      const cabeca = conteudo.querySelector('.ms-cabeca')
+      const cards = [...conteudo.querySelectorAll('.main .card')].filter(c => c.querySelector(':scope > .card-head'))
+      medidas = { cabeca: cabeca ? fim(cabeca) : Infinity, cards, fins: cards.map(fim), alt: window.innerHeight, total: document.documentElement.scrollHeight }
+    }
     const ler = () => {
       quadro = 0
-      const cabeca = conteudo.querySelector('.ms-cabeca')
-      const compacto = !!cabeca && cabeca.getBoundingClientRect().bottom < 60
-      topo.toggleAttribute('data-compacto', compacto)
-      if (!compacto) return
-      const cards = [...conteudo.querySelectorAll('.main .card')].filter(c => c.querySelector(':scope > .card-head'))
-      if (!cards.length) return
+      if (document.documentElement.hasAttribute('data-cheio')) return
+      if (!medidas || medidas.cards.some(c => !c.isConnected)) medir()
+      const { cards, fins, alt, total } = medidas, y = window.scrollY
+      const compacto = medidas.cabeca - y < 60
+      if (compacto !== topo.hasAttribute('data-compacto')) topo.toggleAttribute('data-compacto', compacto)
+      if (!compacto || !cards.length) return
       // perto do fim da página a linha desce, para o último gráfico também ter vez
-      const alt = window.innerHeight
-      const falta = document.documentElement.scrollHeight - alt - window.scrollY
-      const linha = 64 + alt * (.2 + .5 * Math.max(0, 1 - falta / (alt * .35)))
-      const achado = cards.findIndex(c => c.getBoundingClientRect().bottom > linha)
+      const linha = y + 64 + alt * (.2 + .5 * Math.max(0, 1 - (total - alt - y) / (alt * .35)))
+      const achado = fins.findIndex(f => f > linha)
       const i = achado < 0 ? cards.length - 1 : achado
       const novo = resumoDoCartao(cards[i])
       setR(a => (a.i === i && ['nome', 'valor', 'unidade', 'serie', 'variacao', 'sinal'].every(k => a[k] === novo[k]) ? a : { ...novo, i, desce: a.i === i ? a.desce : i > a.i }))
@@ -329,15 +334,20 @@ export function Contexto({ icone, aba, chave }) {
     const pedir = () => { quadro ||= requestAnimationFrame(ler) }
     pedir()
     // troca de moeda ou de período muda o número sem rolar a página
-    const olho = new MutationObserver(() => { if (topo.hasAttribute('data-compacto')) pedir() })
+    const noCabecalho = ({ target: n }) => (n.nodeType === 1 ? n : n.parentElement)?.closest('.card-head')
+    const olho = new MutationObserver(ms => { if (topo.hasAttribute('data-compacto') && ms.some(noCabecalho)) pedir() })
+    const remedir = () => { medidas = null; pedir() }
+    const tamanho = new ResizeObserver(remedir)
+    tamanho.observe(conteudo)
     olho.observe(conteudo, { subtree: true, childList: true, characterData: true })
     window.addEventListener('scroll', pedir, { passive: true })
-    window.addEventListener('resize', pedir)
+    window.addEventListener('resize', remedir)
     return () => {
       cancelAnimationFrame(quadro)
       olho.disconnect()
+      tamanho.disconnect()
       window.removeEventListener('scroll', pedir)
-      window.removeEventListener('resize', pedir)
+      window.removeEventListener('resize', remedir)
       topo.removeAttribute('data-compacto')
     }
   }, [chave])
@@ -535,5 +545,8 @@ export function Ambiente({ setor, menu }) {
       { transform: `scale(${(raio / 400).toFixed(2)})`, opacity: 0 },
     ], { duration: 1700, delay: 160, easing: 'cubic-bezier(.35, .3, .4, 1)' })
   }, [setor, menu])
-  return <div className="ms-ambiente" data-setor={setor} aria-hidden="true"><i ref={onda}/></div>
+  return <>
+    <div className="ms-ambiente" data-setor={setor} aria-hidden="true"><i ref={onda}/></div>
+    <div className="ms-fundo" data-setor={setor} aria-hidden="true"><i/></div>
+  </>
 }

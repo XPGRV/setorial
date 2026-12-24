@@ -1,5 +1,5 @@
-import { tamanhoGrafico } from './tamanho-grafico.js'
 import React from 'react'
+import { Cursor, eixoAno, useCursor, useTamanho } from './cursor.jsx'
 import { EventDot, MONTHS_PT, buildSeasonal, buildStats, fmt, fmtCompact, useFadeOut, useTrackedYears } from './data-utils.jsx'
 
 // Seasonal chart — futuristic dark style: one current year line, others faded, area fill under current
@@ -11,7 +11,8 @@ const SeasonalChart = ({
   height = 260,
   hideAvg = false,
 }) => {
-  const { W, H } = tamanhoGrafico(height);
+  const cursor = useCursor();
+  const { W, H } = useTamanho(height, cursor);
   const padL = 56, padR = 64, padT = 14, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -108,7 +109,7 @@ const SeasonalChart = ({
   const barW = slotW * 0.85 / Math.max(selectedYears.length, 1);
   const xBar = (mi) => padL + (mi + 0.5) * slotW;
 
-  const [hover, setHover] = React.useState(null);
+  const setHover = cursor.definir;
   const [pinnedYear, setPinnedYear] = React.useState(null);
   const [dotHoverYear, setDotHoverYear] = React.useState(null);
   const { shouldRender: showLabels, isLeaving: labelsLeaving } = useFadeOut(!!pinnedYear, 150);
@@ -126,7 +127,7 @@ const SeasonalChart = ({
     return yr === latestYear ? 2 : 1.25;
   };
 
-  const [mouseY, setMouseY] = React.useState(0);
+  const setMouseY = cursor.definirY;
 
   const onMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -152,7 +153,7 @@ const SeasonalChart = ({
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.eixo(eixoAno(12, padL, padL + chartW, W))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {sortedAsc.map(yr => (
@@ -404,7 +405,7 @@ const SeasonalChart = ({
         })()}
 
         {/* Hover crosshair */}
-        {hover != null && (
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover != null && (
           <g>
             {chartStyle !== 'bars' && (
               <line x1={x(hover)} x2={x(hover)} y1={padT} y2={H - padB}
@@ -444,12 +445,12 @@ const SeasonalChart = ({
               })
             )}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
       </svg>
 
-      {hover != null && (
+      <Cursor de={cursor}>{(hover, mouseY) => hover != null && (
         <HoverCard
           month={hover}
           years={selectedYears}
@@ -465,7 +466,7 @@ const SeasonalChart = ({
           highlightYear={dotHoverYear}
           yearColor={yearColor}
         />
-      )}
+      )}</Cursor>
 
       <div className="ciclo-legend">
         {[...selectedYears].sort((a,b) => b-a).map(yr => (
@@ -532,7 +533,7 @@ const HoverCard = ({ month, years, seasonal, stats, events, fmtOpts, unit, xPos,
           return (
             <div key={yr} className="hover-row">
               <span className="hover-year" style={{color}}>{yr}</span>
-              <span className="hover-val">{fmt(v, fmtOpts)}<span className="hover-unit"> {unit}</span></span>
+              <span className="hover-val" data-v={v}>{fmt(v, fmtOpts)}<span className="hover-unit"> {unit}</span></span>
             </div>
           );
         })}

@@ -186,7 +186,8 @@ export function useDestaque(aba) {
 
     const passo = agora => {
       quadro = 0
-      if (!itens.length) return
+      // com um cartão em tela cheia, a página atrás fica como estava
+      if (!itens.length || document.documentElement.hasAttribute('data-cheio')) return
       if (medirDeNovo) medir()
       if (window.scrollY !== ultimoY) {
         sentido = Math.sign(window.scrollY - ultimoY)

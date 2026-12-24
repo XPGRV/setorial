@@ -4,6 +4,7 @@
 //                       CARD_SOURCES (src/data-status.js), com o detalhe no hover
 //
 // Os dados vêm de GET /api/status, buscado ao abrir e a cada 5 minutos.
+import { soLeitura } from './cursor.jsx'
 import React from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -219,7 +220,7 @@ function useCardHosts() {
       })
       setHosts(prev => (prev.length === found.length && prev.every((h, i) => h.host === found[i].host && h.id === found[i].id)) ? prev : found)
     }
-    const obs = new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(scan) })
+    const obs = new MutationObserver(ms => { if (!raf && !ms.every(soLeitura)) raf = requestAnimationFrame(scan) })
     obs.observe(document.body, { childList: true, subtree: true })
     scan()
     return () => { obs.disconnect(); if (raf) cancelAnimationFrame(raf) }

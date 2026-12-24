@@ -1,5 +1,6 @@
-import { tamanhoGrafico, ehCelular, rarear } from './tamanho-grafico.js'
+import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
+import { Cursor, eixoAno, eixoTempo, useAltura, useCursor, useTamanho } from './cursor.jsx'
 import { buildBimonthlyStats, useFadeOut, useTrackedYears } from './data-utils.jsx'
 import { MultiContinuousChart } from './continuous-chart.jsx'
 
@@ -43,7 +44,8 @@ function makeYearColor(accent) {
 
 // ── Seasonal (eixo bimestral, 1 empresa, anos sobrepostos) ────────────────────
 function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chartStyle = 'line', showStats, stats, height = 260, chartId = 'sea' }) {
-  const { W, H } = tamanhoGrafico(height);
+  const cursor = useCursor();
+  const { W, H } = useTamanho(height, cursor);
   const padL = 58, padR = 48, padT = 16, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -67,9 +69,8 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
   const { shouldRender: showBarsRender, isLeaving: barsLeaving } = useFadeOut(chartStyle === 'bars', 300);
 
   const [pinnedYear, setPinnedYear] = React.useState(null);
-  const [hoverBm, setHoverBm] = React.useState(null);
-  const [mouseX, setMouseX]   = React.useState(0);
-  const [mouseY, setMouseY]   = React.useState(0);
+  const setHoverBm = cursor.definir;
+  const setMouseY = cursor.definirY;
 
   const allVals = React.useMemo(() => {
     const vals = bmRows.filter(r => selectedYears.includes(r.year)).map(r => r[fieldKey]).filter(v => v != null);
@@ -135,13 +136,13 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
     const py = (e.clientY - rect.top) * (H / rect.height);
     const bm = Math.round(((px - padL) / chartW) * 5) + 1;
     if (bm >= 1 && bm <= 6) {
-      setHoverBm(bm); setMouseX(prev => Math.abs(prev - px) < 16 ? prev : px); setMouseY(prev => Math.abs(prev - py) < 16 ? prev : py);
+      setHoverBm(bm); setMouseY(prev => Math.abs(prev - py) < 16 ? prev : py);
     }
   };
 
   return (
     <div className="chart-wrap" style={{animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.eixo(eixoAno(6, padL, padL + chartW, W))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMouseMove} onMouseLeave={() => setHoverBm(null)}>
         <defs>
           <clipPath id={`bm-sea-clip-${chartId}`}>
@@ -319,7 +320,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
         )}
 
         {/* Hover crosshair + dots */}
-        {hoverBm != null && (
+        <g className="ms-cursor"><Cursor de={cursor}>{hoverBm => hoverBm != null && (
           <g>
             {chartStyle !== 'bars' && (
               <line x1={x(hoverBm)} x2={x(hoverBm)} y1={padT} y2={padT + chartH}
@@ -357,13 +358,13 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
               })
             )}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W - padR} y1={padT + chartH} y2={padT + chartH} className="axis-line"/>
       </svg>
 
       {/* Tooltip */}
-      {hoverBm != null && (
+      <Cursor de={cursor}>{(hoverBm, mouseY) => hoverBm != null && (
         <div className="hover-card" style={{
           left:`${(mouseX / W * 100).toFixed(1)}%`,
           top: Math.max(10, Math.min(H - 120, mouseY - 40)),
@@ -376,7 +377,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
               return (
                 <div key={yr} className="hover-row">
                   <span className="hover-year" style={{color: yearColor(yr, selectedYears)}}>{yr}</span>
-                  <span className="hover-val">{fmt(v)}</span>
+                  <span className="hover-val" data-v={v}>{fmt(v)}</span>
                 </div>
               );
             })}
@@ -388,7 +389,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
             )}
           </div>
         </div>
-      )}
+      )}</Cursor>
 
       {/* Legenda de anos */}
       <div className="ciclo-legend">
@@ -426,9 +427,10 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
 
 // ── Continuous (3 linhas, eixo temporal bimestral) ────────────────────────────
 function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', height = 260, prevFirstOrd = null, chartId = 'cont' }) {
+  const cursor = useCursor();
   const svgRef    = React.useRef(null);
   const [W, setW] = React.useState(1000);
-  const [hovered, setHovered]             = React.useState(null);
+  const setHovered = cursor.definir;
   const [pinnedCompany, setPinnedCompany] = React.useState(null);
 
   const { shouldRender: showAreaRender,  isLeaving: areaLeaving   } = useFadeOut(chartStyle === 'area', 450);
@@ -459,7 +461,8 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
 
   // Dimensões e padding proporcionais ao W (igual ao sazonal com viewBox 1000×height)
   const sc   = ehCelular() ? 1 : W / 1000;
-  const H    = Math.round(height * sc);
+  const altura = Math.round(height * sc);
+  const H    = useAltura(altura, cursor);
   const padL = ehCelular() ? 8 : Math.round(58 * sc), padR = Math.round(48 * sc);
   const padT = Math.round(16 * sc), padB = Math.round(40 * sc);
   const chartW = W - padL - padR;
@@ -554,7 +557,7 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
 
   return (
     <div className="chart-wrap" style={{animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg ref={svgRef} width="100%" height={H} style={{display:'block', overflow:'visible'}}
+      <svg {...cursor.eixo(eixoTempo(firstOrd / 6, (firstOrd + totalBms) / 6, padL, padL + chartW, W, 6))} ref={svgRef} width="100%" height={H} style={{display:'block', overflow:'visible'}}
         onMouseMove={onMouseMove} onMouseLeave={() => setHovered(null)}>
         <defs>
           <clipPath id={`bm-cont-clip-${chartId}`}>
@@ -681,7 +684,7 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
         )}
 
         {/* Hover crosshair + dots */}
-        {hovered && (
+        <g className="ms-cursor"><Cursor de={cursor}>{hovered => hovered && (
           <g>
             <line x1={hovered.x} x2={hovered.x} y1={padT} y2={padT + chartH}
               stroke="var(--fg)" strokeOpacity={0.2} strokeWidth={1}/>
@@ -701,13 +704,13 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
               );
             })}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W - padR} y1={padT + chartH} y2={padT + chartH} className="axis-line"/>
       </svg>
 
       {/* Tooltip */}
-      {hovered && (() => {
+      <Cursor de={cursor}>{hovered => hovered && (() => {
         const r = hovered.row;
         const isRight = hovered.x > W * 0.75;
         const visFields = pinnedCompany ? fields.filter(f => f.key === pinnedCompany) : fields;
@@ -722,13 +725,13 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
               {visFields.map(f => (
                 <div key={f.key} className="hover-row">
                   <span className="hover-year" style={{color: f.color}}>{f.label}</span>
-                  <span className="hover-val">{fmt(r[f.key])}</span>
+                  <span className="hover-val" data-v={r[f.key]}>{fmt(r[f.key])}</span>
                 </div>
               ))}
             </div>
           </div>
         );
-      })()}
+      })()}</Cursor>
 
       {/* Legenda — clicável para pinnar empresa */}
       <div className="ciclo-legend">

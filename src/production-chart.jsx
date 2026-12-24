@@ -1,5 +1,5 @@
-import { tamanhoGrafico } from './tamanho-grafico.js'
 import React from 'react'
+import { Cursor, eixoAno, useCursor, useTamanho } from './cursor.jsx'
 import { EventDot, useFadeOut, useTrackedYears } from './data-utils.jsx'
 
 // Production USDA — quarterly forecast comparison chart
@@ -153,7 +153,8 @@ function ProductionChart({
   events = [],
   showEvents = true,
 }) {
-  const { W, H } = tamanhoGrafico(260);
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
   const padL = 72, padR = 24, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -184,7 +185,7 @@ function ProductionChart({
 
   // ── ALL hooks must come before any early return ──────────────────────────────
   // (iii) Selected year for data labels
-  const [hover,   setHover]   = React.useState(null);
+  const setHover = cursor.definir;
   const [selYear, setSelYear] = React.useState(null);
 
   // Stats band
@@ -293,7 +294,7 @@ function ProductionChart({
 
   // ── Helpers ───────────────────────────────────────────────────────────────────
   const toggleSelYear = yr => setSelYear(prev => prev === yr ? null : yr);
-  const [mouseY, setMouseY] = React.useState(0);
+  const setMouseY = cursor.definirY;
 
   const onMove = e => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -312,14 +313,14 @@ function ProductionChart({
   const gradId = 'prod-grad';
   const EVENT_COLOR = 'var(--evento)';
   // Events that fall in the hovered quarter among visible years
-  const eventsInHoverQ = hover != null && showEvents
+  const eventosDoTri = hover => hover != null && showEvents
     ? events.filter(ev => Math.ceil(ev.month / 3) - 1 === hover && allShownYears.includes(ev.year))
     : [];
 
   return (
     <div className="chart-wrap">
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.eixo(eixoAno(4, padL, padL + chartW, W))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}
         onClick={onSvgClick} style={{cursor:'default'}}>
 
@@ -559,7 +560,7 @@ function ProductionChart({
           })}
 
         {/* Hover crosshair + dots — rendered after events, so dots cover event markers */}
-        {hover != null && (
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover != null && (
           <g pointerEvents="none">
             <line x1={x(hover)} x2={x(hover)} y1={padT} y2={H-padB} stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
             {sortedHist.map(yr => {
@@ -599,14 +600,14 @@ function ProductionChart({
               );
             })}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W-padR} y1={H-padB} y2={H-padB} className="axis-line"/>
         <line x1={padL} x2={padL}   y1={padT}    y2={H-padB} className="axis-line"/>
       </svg>
 
       {/* Hover card */}
-      {hover != null && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => { const eventsInHoverQ = eventosDoTri(hover); return hover != null && (() => {
         const rows = [];
         for (const yr of [...compYears].reverse()) {
           const clr = yearColor(yr);
@@ -635,7 +636,7 @@ function ProductionChart({
               {rows.map((r, i) => (
                 <div key={i} className="hover-row" style={r.muted ? {opacity:0.5} : {}}>
                   <span className="hover-year" style={{color: r.color}}>{r.label}</span>
-                  <span className="hover-val">{fmtVal(r.val)}<span className="hover-unit"> 000 lb</span></span>
+                  <span className="hover-val" data-v={r.val}>{fmtVal(r.val)}<span className="hover-unit"> 000 lb</span></span>
                 </div>
               ))}
             </div>
@@ -651,7 +652,7 @@ function ProductionChart({
             )}
           </div>
         );
-      })()}
+      })() }}</Cursor>
 
       {/* Legend — clicking also selects year */}
       <div className="ciclo-legend" style={{flexWrap:'wrap', gap:4}}>
@@ -944,7 +945,8 @@ function buildAnnualSeries(records) {
 function AnnualProductionChart({ annualB, annualA, compYears, allYears, showForecast, accent, pair }) {
   const fmtSnap = s => { if (!s) return ''; const [mo, yr] = s.split('-'); return (PT_MON_ABBR[mo]||mo)+'-'+yr; };
   const { useState } = React;
-  const { W, H } = tamanhoGrafico(260);
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
   const padL = 72, padR = 24, padT = 20, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -1025,7 +1027,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
 
   return (
     <div className="chart-wrap" style={{ position: 'relative' }}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.eixo(null)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
 
         <defs>
@@ -1155,7 +1157,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
               {rows.map((r, i) => (
                 <div key={i} className="hover-row" style={r.muted ? { opacity: 0.55 } : {}}>
                   <span className="hover-year" style={{ color: r.color }}>{r.label}</span>
-                  <span className="hover-val">{fmtVal(r.val)}<span className="hover-unit"> 000 lb</span></span>
+                  <span className="hover-val" data-v={r.val}>{fmtVal(r.val)}<span className="hover-unit"> 000 lb</span></span>
                 </div>
               ))}
               {delta != null && (

@@ -1,0 +1,311 @@
+import { flushSync } from 'react-dom'
+import { definirCheio, soLeitura } from './cursor.jsx'
+import { ehCelular } from './tamanho-grafico.js'
+import { transicao, podeAnimar } from './abertura.js'
+
+// Dois botões em cada cartão com gráfico, ao lado do selo "Atualizado":
+// copiar como imagem e abrir em tela cheia.
+
+const traco = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const IC = {
+  copiar: traco('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.500 4H15"/>'),
+  certo: traco('<path d="M5 12.500l4.500 4.500L19 7.500"/>'),
+  abrir: traco('<path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/>'),
+  fechar: traco('<path d="M6 6l12 12M18 6L6 18"/>'),
+}
+const esperar = ms => new Promise(r => setTimeout(r, ms))
+
+// ── Botões ───────────────────────────────────────────────────────────────────
+function botao(acao, rotulo) {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.dataset.acao = acao
+  b.innerHTML = IC[acao]
+  rotular(b, rotulo)
+  return b
+}
+function rotular(b, rotulo) { b.setAttribute('aria-label', rotulo); b.title = rotulo }
+
+function porBotoes() {
+  document.querySelectorAll('#conteudo .main .card').forEach(card => {
+    const tem = card.querySelector('[data-graf]')
+    let caixa = card.querySelector('.ms-acoes')
+    if (!tem) { caixa?.closest('.ms-acoes-canto')?.remove(); caixa?.remove(); return }
+    if (!caixa) {
+      caixa = document.createElement('span')
+      caixa.className = 'ms-acoes'
+      caixa.append(botao('copiar', 'Copiar gráfico como imagem'), botao('abrir', 'Ver em tela cheia'))
+    }
+    // junto do selo de status; sem ele, no mesmo canto
+    const selo = card.querySelector('.ds-card-host')
+    if (selo) {
+      const canto = caixa.closest('.ms-acoes-canto')
+      if (caixa.parentElement !== selo) selo.prepend(caixa)
+      canto?.remove()
+    } else if (!caixa.isConnected) {
+      const canto = document.createElement('span')
+      canto.className = 'ms-acoes-canto'
+      canto.append(caixa)
+      card.append(canto)
+    }
+  })
+}
+
+// ── Tela cheia ───────────────────────────────────────────────────────────────
+let aberto = null // { card, vago, foco }
+
+function medirCheio(card) {
+  const svgs = [...card.querySelectorAll('[data-graf]')]
+  if (!svgs.length) return null
+  card.style.height = 'max-content'
+  const natural = card.offsetHeight
+  card.style.height = ''
+  const linhas = new Map()
+  svgs.forEach(s => { const r = s.getBoundingClientRect(), t = Math.round(r.top / 40); linhas.set(t, Math.max(linhas.get(t) || 0, r.height)) })
+  const usado = [...linhas.values()].reduce((a, b) => a + b, 0)
+  const px = Math.max(240, Math.min((card.clientHeight - natural + usado) / linhas.size, svgs[0].getBoundingClientRect().width * 1.5))
+  const larg = svgs[0].getBoundingClientRect().width
+  const largura = ehCelular() ? 520 : Math.max(1000, Math.round(larg / 1.12))
+  return { card, largura, altura: Math.floor(px * largura / larg), px: Math.floor(px) }
+}
+
+function ajustarCheio() {
+  if (!aberto) return
+  flushSync(() => definirCheio(medirCheio(aberto.card)))
+  // a legenda e os avisos podem mudar de altura com o gráfico maior: uma segunda conta acerta
+  flushSync(() => definirCheio(medirCheio(aberto.card)))
+}
+function trocarBotao(card, cheio) {
+  const b = card.querySelector('.ms-acoes [data-acao=abrir], .ms-acoes [data-acao=fechar]')
+  if (!b) return
+  b.dataset.acao = cheio ? 'fechar' : 'abrir'
+  b.innerHTML = cheio ? `${IC.fechar}<span>Fechar</span>` : IC.abrir
+  rotular(b, cheio ? 'Fechar tela cheia' : 'Ver em tela cheia')
+}
+
+function animar(card, trocar) {
+  const raiz = document.documentElement
+  raiz.setAttribute('data-ampliando', '')
+  const fim = () => { card.style.viewTransitionName = ''; raiz.removeAttribute('data-ampliando') }
+  if (!podeAnimar()) { trocar(); fim(); return }
+  card.style.viewTransitionName = 'ms-cheio'
+  transicao('ms-ampliando', { trocar, mover: () => {}, fim })
+}
+
+function abrir(card) {
+  if (aberto) return
+  animar(card, () => {
+    if (aberto || !card.isConnected) return // dois cliques seguidos
+    const vago = document.createElement('div')
+    vago.className = 'ms-vago'
+    vago.style.height = `${card.offsetHeight}px`
+    vago.style.gridColumn = getComputedStyle(card).gridColumn
+    vago.style.marginBottom = getComputedStyle(card).marginBottom
+    aberto = { card, vago }
+    document.documentElement.setAttribute('data-cheio', '')
+    card.after(vago)
+    card.setAttribute('data-cheio', '')
+    card.setAttribute('role', 'dialog')
+    card.setAttribute('aria-modal', 'true')
+    card.setAttribute('aria-label', card.querySelector('.card-title')?.textContent || 'Gráfico')
+    // camada de cima do navegador: nada da página fica na frente
+    if (card.showPopover) { card.setAttribute('popover', 'manual'); card.showPopover() }
+    trocarBotao(card, true)
+    ajustarCheio()
+    card.querySelector('.ms-acoes [data-acao=fechar]')?.focus({ preventScroll: true })
+  })
+}
+
+function limpar() {
+  if (!aberto) return
+  const { card, vago } = aberto
+  aberto = null
+  vago.remove()
+  for (const a of ['data-cheio', 'role', 'aria-modal', 'aria-label', 'popover']) card.removeAttribute(a)
+  document.documentElement.removeAttribute('data-cheio')
+  flushSync(() => definirCheio(null))
+  trocarBotao(card, false)
+  window.dispatchEvent(new Event('resize')) // topo e faixa medem de novo
+}
+function fechar() {
+  if (!aberto) return
+  const { card } = aberto
+  animar(card, () => { limpar(); card.querySelector('.ms-acoes [data-acao=abrir]')?.focus({ preventScroll: true }) })
+}
+
+// ── Copiar como imagem ───────────────────────────────────────────────────────
+const FONTES = 'https://fonts.googleapis.com/css2?family=Funnel+Display:wght@600&family=Funnel+Sans:wght@400;500;600;700&display=swap'
+let fontes = null
+// Uma imagem não enxerga as fontes da página: elas vão dentro do desenho
+const buscarFontes = () => fontes ||= (async () => {
+  const css = await (await fetch(FONTES)).text()
+  const partes = css.split('/*').filter(b => /^ latin \*\//.test(b)).map(b => b.slice(b.indexOf('@font-face')))
+  return (await Promise.all(partes.map(async b => {
+    const url = b.match(/url\(([^)]+)\)/)?.[1]
+    const blob = await (await fetch(url)).blob()
+    const dado = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob) })
+    return b.replace(url, dado)
+  }))).join('\n')
+})().catch(() => { fontes = null; return '' }) // sem rede, sai com a fonte do sistema
+
+const ESTILOS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'visibility', 'display', 'font-family', 'font-size', 'font-weight', 'letter-spacing', 'text-anchor', 'dominant-baseline', 'stop-color', 'stop-opacity', 'paint-order']
+const texto = el => (el ? [...el.childNodes].filter(n => !n.classList?.contains('ms-rola')).map(n => n.textContent).join('') : '').replace(/\s+/g, ' ').trim()
+const xml = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+
+function copiarDesenho(svg, x, y, larg, alt) {
+  const c = svg.cloneNode(true), orig = [svg, ...svg.querySelectorAll('*')], nov = [c, ...c.querySelectorAll('*')]
+  orig.forEach((o, i) => {
+    const e = getComputedStyle(o)
+    nov[i].removeAttribute('class')
+    nov[i].setAttribute('style', ESTILOS.map(p => `${p}:${e.getPropertyValue(p)}`).join(';').replace(/"/g, "'"))
+  })
+  orig.forEach((o, i) => { if (o.matches('.ms-cursor')) nov[i].remove() })
+  if (!c.getAttribute('viewBox')) c.setAttribute('viewBox', `0 0 ${larg} ${alt}`)
+  for (const [k, v] of Object.entries({ x, y, width: larg, height: alt })) c.setAttribute(k, v)
+  c.style.overflow = 'visible'
+  return new XMLSerializer().serializeToString(c)
+}
+
+async function imagem(card) {
+  // termina as animações em curso para não fotografar uma linha pela metade
+  card.getAnimations({ subtree: true }).forEach(a => { if (a.effect.getComputedTiming().endTime !== Infinity) try { a.finish() } catch { /* segue */ } })
+  const cor = n => getComputedStyle(card).getPropertyValue(n).trim()
+  const fundo = getComputedStyle(card).backgroundColor, tinta = cor('--tinta') || cor('--fg'), fraca = cor('--tinta2') || cor('--fg-dim')
+  const cab = card.querySelector(':scope > .card-head')
+  const M = 32, svgs = [...card.querySelectorAll('[data-graf]')]
+  const caixas = svgs.map(s => s.getBoundingClientRect())
+  const x0 = Math.min(...caixas.map(r => r.left)), larg = Math.max(...caixas.map(r => r.right)) - x0
+  const L = Math.max(larg, 480) + 2 * M
+  const partes = []
+  let y = M + 6
+  const escrever = (s, x, t, peso, c, extra = '') => partes.push(`<text x="${x}" y="${y}" font-family="${extra || 'Funnel Sans'}, sans-serif" font-size="${t}" font-weight="${peso}" fill="${c}">${xml(s)}</text>`)
+  const sobre = texto(cab?.querySelector('.card-eyebrow')) || texto(cab?.querySelector('.card-sub'))
+  if (sobre) { escrever(sobre, M, 13, 500, fraca); y += 26 }
+  escrever(texto(cab?.querySelector('.card-title')) || 'Gráfico', M, 22, 600, tinta, 'Funnel Display')
+
+  // número do cabeçalho com variações e data
+  const lapis = document.createElement('canvas').getContext('2d')
+  const mede = (s, t, peso, f = 'Funnel Sans') => { lapis.font = `${peso} ${t}px "${f}"`; return lapis.measureText(s).width }
+  const itens = [...(cab?.querySelectorAll('.card-price > *, .rental-latest-item') || [])].map(el => [el, el.matches('.rental-latest-item') ? [...el.children].map(texto).join(' ') : texto(el)]).filter(([, s]) => s)
+  if (itens.length) {
+    y += 40
+    let x = M
+    for (const [el, s] of itens) {
+      const grande = el.matches('.card-value'), t = grande ? 34 : 14, f = grande ? 'Funnel Display' : 'Funnel Sans', w = mede(s, t, 600, f)
+      if (x + w > L - M && x > M) { x = M; y += 24 }
+      const sinal = el.matches('.card-delta') ? cor(el.classList.contains('is-down') ? '--down' : '--up') : el.matches('.rental-latest-item') ? getComputedStyle(el).color : ''
+      escrever(s, x, t, 600, grande ? tinta : sinal || fraca, f)
+      x += w + (grande ? 10 : 16)
+    }
+  }
+  y += 22
+  const topo = Math.min(...caixas.map(r => r.top))
+  svgs.forEach((s, i) => { const r = caixas[i]; partes.push(copiarDesenho(s, M + r.left - x0, y + r.top - topo, r.width, r.height)) })
+  y += Math.max(...caixas.map(r => r.bottom)) - topo + 30
+
+  // legenda: o que está visível, com a cor de cada série
+  let x = M
+  for (const el of card.querySelectorAll('.ciclo-legend .legend-year, [data-legenda]')) {
+    const s = texto(el), risco = el.querySelector('.legend-line, .legend-dot, line, rect') || el.firstElementChild
+    if (!s || el.closest('.ms-tinta') || +getComputedStyle(el).opacity < .5) continue
+    const e = risco && getComputedStyle(risco), c = !e ? fraca : risco.namespaceURI.endsWith('svg') ? (e.stroke !== 'none' ? e.stroke : e.fill) : e.backgroundColor, w = 24 + mede(s, 13, 600)
+    if (x + w > L - M && x > M) { x = M; y += 22 }
+    partes.push(`<rect x="${x}" y="${y - 6}" width="18" height="4" rx="2" fill="${c}"/>`)
+    escrever(s, x + 24, 13, 600, tinta)
+    x += w + 18
+  }
+  if (x > M) y += 30
+  partes.push(`<rect x="${M}" y="${y - 18}" width="${L - 2 * M}" height="1" fill="${fraca}" opacity=".25"/>`)
+  y += 6
+  const hoje = new Date().toLocaleDateString('pt-BR')
+  escrever(`${sobre ? `Fonte: ${sobre} · ` : ''}Dashboard Setorial · copiado em ${hoje}`, M, 12, 500, fraca)
+  const A = Math.ceil(y + M - 8)
+
+  const css = await buscarFontes()
+  const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${A}"><style>${css}</style><rect width="100%" height="100%" fill="${fundo}"/>${partes.join('')}</svg>`
+  const img = new Image()
+  await new Promise((ok, erro) => { img.onload = ok; img.onerror = erro; img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc)}` })
+  await img.decode?.().catch(() => {})
+  await esperar(60) // as fontes embutidas assentam depois do carregamento
+  const tela = document.createElement('canvas')
+  tela.width = Math.round(L * 2); tela.height = A * 2
+  const ctx = tela.getContext('2d')
+  ctx.scale(2, 2)
+  ctx.drawImage(img, 0, 0)
+  return new Promise((ok, erro) => tela.toBlob(b => (b ? ok(b) : erro(new Error('imagem vazia'))), 'image/png'))
+}
+
+async function copiar(card, b) {
+  if (b.dataset.estado) return
+  b.dataset.estado = 'indo'
+  const png = imagem(card)
+  let aviso = 'Imagem copiada'
+  try {
+    // o navegador só aceita a cópia se ela for pedida já no clique
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]) } catch {
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(await png)
+      a.download = `${texto(card.querySelector('.card-title')) || 'grafico'}.png`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+      aviso = 'Imagem baixada'
+    }
+    b.innerHTML = IC.certo
+  } catch { aviso = 'Não deu para copiar' }
+  b.dataset.estado = 'feito'
+  b.dataset.aviso = aviso
+  rotular(b, aviso)
+  await esperar(1800)
+  b.innerHTML = IC.copiar
+  delete b.dataset.estado; delete b.dataset.aviso
+  rotular(b, 'Copiar gráfico como imagem')
+}
+
+// ── Liga e desliga ───────────────────────────────────────────────────────────
+export function ligarAcoes() {
+  const conteudo = document.getElementById('conteudo')
+  let quadro = 0
+  const varrer = () => { quadro = 0; if (aberto && !aberto.card.isConnected) limpar(); porBotoes() }
+  const olho = new MutationObserver(ms => { if (!quadro && ms.some(m => !soLeitura(m) && !m.target.closest?.('.ms-acoes, .ms-tinta'))) quadro = requestAnimationFrame(varrer) })
+  olho.observe(conteudo, { childList: true, subtree: true })
+  varrer()
+
+  const clique = e => {
+    const b = e.target.closest?.('.ms-acoes button')
+    if (!b) return
+    const card = b.closest('.card')
+    if (b.dataset.acao === 'copiar') copiar(card, b)
+    else if (b.dataset.acao === 'abrir') abrir(card)
+    else fechar()
+  }
+  // clique fora do cartão aberto
+  const fora = e => {
+    if (!aberto || e.target !== aberto.card) return
+    const r = aberto.card.getBoundingClientRect()
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fechar()
+  }
+  const tecla = e => {
+    if (!aberto) return
+    if (e.key === 'Escape') { e.preventDefault(); fechar() }
+    if (e.key !== 'Tab') return
+    const f = [...aberto.card.querySelectorAll('button, a[href], input, select, [tabindex]')].filter(x => x.tabIndex >= 0 && !x.disabled && x.offsetParent && !x.closest('.ms-tinta'))
+    const i = f.indexOf(document.activeElement), vai = e.shiftKey ? (i <= 0 ? f.length - 1 : -1) : (i === f.length - 1 || i < 0 ? 0 : -1)
+    if (vai >= 0) { e.preventDefault(); f[vai]?.focus() }
+  }
+  let prazo
+  const tamanho = () => { if (aberto) { clearTimeout(prazo); prazo = setTimeout(ajustarCheio, 80) } }
+  document.addEventListener('click', clique)
+  document.addEventListener('pointerdown', fora)
+  document.addEventListener('keydown', tecla)
+  window.addEventListener('resize', tamanho)
+  return () => {
+    if (aberto) limpar()
+    olho.disconnect()
+    cancelAnimationFrame(quadro)
+    clearTimeout(prazo)
+    document.removeEventListener('click', clique)
+    document.removeEventListener('pointerdown', fora)
+    document.removeEventListener('keydown', tecla)
+    window.removeEventListener('resize', tamanho)
+  }
+}

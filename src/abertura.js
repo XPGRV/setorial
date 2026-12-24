@@ -25,7 +25,7 @@ const esperar = pronto => new Promise(ok => {
 
 let emCurso = false
 export const emAbertura = () => emCurso // quem anima cuida da rolagem
-function transicao(classe, { antes, trocar, depois, mover }) {
+export function transicao(classe, { antes, trocar, depois, mover, fim }) {
   const raiz = document.documentElement
   emCurso = true
   raiz.classList.add(classe)
@@ -33,8 +33,9 @@ function transicao(classe, { antes, trocar, depois, mover }) {
   const vt = document.startViewTransition(async () => { await trocar(); depois?.() })
   let anima
   vt.ready.then(() => { anima = mover() }).catch(() => {})
-  vt.finished.catch(() => {}).finally(() => { anima?.cancel(); raiz.classList.remove(classe); emCurso = false })
+  vt.finished.catch(() => {}).finally(() => { anima?.cancel(); raiz.classList.remove(classe); emCurso = false; fim?.() })
 }
+export const podeAnimar = () => pode()
 const pode = () => !!document.startViewTransition && !calmo() && !emCurso
 
 // Devolve false quando não dá para animar; quem chamou faz a troca comum

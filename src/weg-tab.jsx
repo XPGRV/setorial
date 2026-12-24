@@ -1,5 +1,6 @@
-import { tamanhoGrafico, ehCelular, rarear } from './tamanho-grafico.js'
+import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
+import { Cursor, eixoTempo, useCursor, useTamanho } from './cursor.jsx'
 import { MONTHS_PT, fmt, useFadeOut } from './data-utils.jsx'
 import { ContinuousCard, ContinuousChart, computeMM12, computeMovingAverage } from './continuous-chart.jsx'
 import { WEG_BACKTEST_CHARTS } from './weg-backtest-data.js'
@@ -79,13 +80,14 @@ export function Dropdown({ label, children, width = 200 }) {
 
 // ── Gráfico multi-linha diário contínuo ──────────────────────────────────────
 export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey, chartId = 'weg', decimals = 1, onZoom, onResetZoom }) {
-  const { W, H } = tamanhoGrafico(340);
+  const cursor = useCursor();
+  const { W, H } = useTamanho(340, cursor);
   const padL = 56, padR = 24, padT = 18, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
-  const [hover, setHover] = React.useState(null);
-  const [mouseY, setMouseY] = React.useState(0);
+  const setHover = cursor.definir;
+  const setMouseY = cursor.definirY;
   const dragRef = React.useRef(null); // px inicial do arraste (ou null)
   const selRef  = React.useRef(null); // <rect> da seleção, atualizado imperativamente (sem re-render)
   const { shouldRender: showAreaRender, isLeaving: areaLeaving } = useFadeOut(chartStyle === 'area', 400);
@@ -183,12 +185,11 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
     if (e.button !== 0) return;
     const { px } = pxOf(e);
     dragRef.current = clampX(px);
-    setHover(null);
     drawRect(dragRef.current, dragRef.current);
   };
   const onMove = e => {
     const { px, py } = pxOf(e);
-    if (dragRef.current != null) { drawRect(dragRef.current, clampX(px)); return; }
+    if (dragRef.current != null) { drawRect(dragRef.current, clampX(px)); }
     const t = tAtPx(px);
     let best = null, bestD = Infinity;
     for (const r of rows) { const d = Math.abs(tOf(r) - t); if (d < bestD) { bestD = d; best = r; } }
@@ -213,7 +214,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.eixo(eixoTempo(geom.tFirst, geom.tFirst + geom.span, padL, padL + chartW, W))} data-zoom={onZoom ? '' : undefined} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp} onMouseLeave={onLeave}
         onDoubleClick={() => onResetZoom && onResetZoom()}>
         <defs>
@@ -263,7 +264,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
           fill="var(--accent)" fillOpacity="0.12" stroke="var(--accent)" strokeOpacity="0.5" strokeWidth="1"
           pointerEvents="none" style={{ visibility: 'hidden' }}/>
 
-        {hover && (
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover && (
           <g>
             <line x1={xOf(hover)} x2={xOf(hover)} y1={padT} y2={H - padB}
               stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
@@ -275,13 +276,13 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
                 fill="var(--bg)" stroke={p.color} strokeWidth={2} opacity={dimmed ? 0.3 : 1}/>;
             })}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
         <line x1={padL} x2={padL} y1={padT} y2={H - padB} className="axis-line"/>
       </svg>
 
-      {hover && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => hover && (() => {
         const xPos = xOf(hover);
         const isRight = xPos > W * 0.68;
         return (
@@ -295,13 +296,13 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
               {visForTip.map(p => hover[p.key] == null ? null : (
                 <div key={p.key} className="hover-row">
                   <span className="hover-year" style={{ color: p.color }}>{p.label}</span>
-                  <span className="hover-val">{fmt(hover[p.key], { decimals })}</span>
+                  <span className="hover-val" data-v={hover[p.key]}>{fmt(hover[p.key], { decimals })}</span>
                 </div>
               ))}
             </div>
           </div>
         );
-      })()}
+      })()}</Cursor>
 
       <div className="ciclo-legend" style={{ marginTop: 8 }}>
         {peers.map(p => (

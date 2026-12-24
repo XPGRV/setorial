@@ -1,4 +1,5 @@
 import React from 'react'
+import { Cursor, eixoTempo, useAltura, useCursor } from './cursor.jsx'
 import { useFadeOut } from './data-utils.jsx'
 
 const { useState, useEffect, useMemo, useRef, useLayoutEffect } = React;
@@ -48,10 +49,9 @@ function ordToMoYr(ord) {
 // ── SelicSnapshotChart ────────────────────────────────────────────────────────
 
 function SelicSnapshotChart({ series, height = 320 }) {
+  const cursor = useCursor();
   const svgRef = useRef(null);
   const [svgW, setSvgW] = useState(760);
-  const [hovOrd, setHovOrd] = useState(null);
-  const [hovMouse, setHovMouse] = useState({ x: 0, y: 0 });
   const [pinnedSnap, setPinnedSnap] = useState(null);
   const { shouldRender: showLabels, isLeaving: labelsLeaving } = useFadeOut(!!pinnedSnap, 150);
   const lastPinnedRef = useRef(pinnedSnap);
@@ -72,7 +72,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
     return () => obs.disconnect();
   }, []);
 
-  const W = svgW, H = height;
+  const W = svgW, H = useAltura(height, cursor);
   const padL = 52, padR = 16, padT = 20, padB = 36;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -131,16 +131,13 @@ function SelicSnapshotChart({ series, height = 320 }) {
     const target = firstOrd + px * span;
     const closest = allOrds.reduce((best, ord) =>
       Math.abs(ord - target) < Math.abs(best - target) ? ord : best, allOrds[0]);
-    setHovOrd(closest);
-    setHovMouse({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    cursor.definir({ hovOrd: closest, hovMouse: { x: e.clientX - rect.left, y: e.clientY - rect.top } });
   };
 
   const fmt = v => v == null ? '—' : v.toFixed(2).replace('.', ',');
 
   // Mostra só os meses que cabem lado a lado, sempre incluindo o último
   const passoRotulo = Math.max(1, Math.ceil(48 * xTicks.length / (W - padL - padR)));
-
-  const hovX = hovOrd != null ? xOfOrd(hovOrd) : null;
 
   const seriesOpacity = s => {
     if (!pinnedSnap) return 1;
@@ -153,9 +150,9 @@ function SelicSnapshotChart({ series, height = 320 }) {
 
   return (
     <div style={{position:'relative', animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg ref={svgRef} className="chart-svg" width="100%" height={H}
+      <svg {...cursor.eixo(eixoTempo((firstOrd - 1) / 12, (firstOrd + span - 1) / 12, padL, padL + chartW, W, 12))} ref={svgRef} className="chart-svg" width="100%" height={H}
         style={{display:'block', overflow:'visible'}}
-        onMouseMove={onMouseMove} onMouseLeave={() => setHovOrd(null)}>
+        onMouseMove={onMouseMove} onMouseLeave={() => cursor.definir(null)}>
 
         {/* Y grid + labels */}
         {yTicks.map((v, i) => (
@@ -256,7 +253,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
         })()}
 
         {/* Hover crosshair + dots */}
-        {hovOrd != null && hovX != null && (
+        <g className="ms-cursor"><Cursor de={cursor}>{v => { if (!v) return null; const { hovOrd } = v, hovX = xOfOrd(hovOrd); return hovOrd != null && hovX != null && (
           <g>
             <line x1={hovX} x2={hovX} y1={padT} y2={padT + chartH}
               stroke="var(--fg)" strokeOpacity={0.15} strokeWidth={1}/>
@@ -271,7 +268,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
               );
             })}
           </g>
-        )}
+        ) }}</Cursor></g>
       </svg>
 
       {/* Legend */}
@@ -309,7 +306,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
       </div>
 
       {/* Hover tooltip */}
-      {hovOrd != null && (() => {
+      <Cursor de={cursor}>{v => { if (!v) return null; const { hovOrd, hovMouse } = v; return hovOrd != null && (() => {
         const { mo, yr } = ordToMoYr(hovOrd);
         const TW  = 180;
         const rawL = hovMouse.x > svgW * 0.65 ? hovMouse.x - TW - 16 : hovMouse.x + 16;
@@ -329,7 +326,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
               {tooltipRows.map((tr, i) => (
                 <div key={i} className="hover-row">
                   <span style={{fontSize:10, color:'var(--fg-dim)', minWidth:44}}>{tr.label}</span>
-                  <span className="hover-val" style={{color: tr.color}}>
+                  <span className="hover-val" data-v={tr.point?.value} style={{color: tr.color}}>
                     {tr.point ? fmt(tr.point.value) : '—'}
                     {tr.point && <span className="hover-unit"> %</span>}
                   </span>
@@ -339,7 +336,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
             </div>
           </div>
         );
-      })()}
+      })() }}</Cursor>
     </div>
   );
 }

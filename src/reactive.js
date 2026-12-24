@@ -17,102 +17,23 @@ import React from 'react'
     t.style.setProperty('--rx-y', ((e.clientY - r.top)  / r.height * 100) + '%');
   });
 
-  // --- Flash card-value when its text changes ---------------------------
-  const valueObservers = new WeakMap();
-  function attachValueWatcher(node) {
-    if (valueObservers.has(node)) return;
-    let prev = node.textContent;
-    let prevNum = parseFloat(prev.replace(/[^\d.,-]/g, '').replace(',', '.'));
-    const obs = new MutationObserver(() => {
-      const cur = node.textContent;
-      if (cur === prev) return;
-      const curNum = parseFloat(cur.replace(/[^\d.,-]/g, '').replace(',', '.'));
-      node.classList.remove('rx-flash-up', 'rx-flash-down');
-      // force reflow so animation restarts
-      void node.offsetWidth;
-      if (!isNaN(prevNum) && !isNaN(curNum)) {
-        node.classList.add(curNum >= prevNum ? 'rx-flash-up' : 'rx-flash-down');
-      }
-      prev = cur;
-      prevNum = curNum;
-    });
-    obs.observe(node, { childList: true, characterData: true, subtree: true });
-    valueObservers.set(node, obs);
-  }
-  // --- Stroke length (--len) for chart line draw-on ----------------------
-  // Sem polling: um MutationObserver único mede apenas paths novos (childList)
-  // ou cujo `d` mudou (attributeFilter) — getTotalLength() força layout, então
-  // só roda quando o gráfico realmente muda, agrupado num requestAnimationFrame.
-  function measurePath(p) {
-    p.__rxLenMeasured = true;
-    try {
-      const len = p.getTotalLength();
-      if (len > 0) p.style.setProperty('--len', len);
-    } catch {}
-  }
-
-  const dirtyPaths = new Set();
-  let scanScheduled = false;
-  function scheduleScan() {
-    if (scanScheduled) return;
-    scanScheduled = true;
-    requestAnimationFrame(() => {
-      scanScheduled = false;
-      document.querySelectorAll('.card-value').forEach(attachValueWatcher);
-      document.querySelectorAll('.chart-svg path[stroke]:not([stroke="transparent"])').forEach(p => {
-        if (!p.__rxLenMeasured) measurePath(p);
-      });
-      dirtyPaths.forEach(p => { if (p.isConnected) measurePath(p); });
-      dirtyPaths.clear();
-    });
-  }
-
+  // --- Entrada das linhas -------------------------------------------------
+  // `pathLength=1` faz o traço de entrada (rx-draw) valer para qualquer linha
+  // sem medir o comprimento dela, o que obrigava o navegador a refazer a página.
+  const LINHA = '.chart-svg path[stroke]:not([stroke="transparent"]):not([stroke-dasharray])';
   const rootObs = new MutationObserver(muts => {
-    for (const m of muts) {
-      if (m.type === 'attributes') dirtyPaths.add(m.target);
+    for (const m of muts) for (const n of m.addedNodes) {
+      if (n.nodeType !== 1 || n.closest('.ms-cursor, .hover-card')) continue;
+      if (n.matches(LINHA)) n.setAttribute('pathLength', 1);
+      if (!n.firstElementChild) continue;
+      n.querySelectorAll(LINHA).forEach(p => p.setAttribute('pathLength', 1));
     }
-    scheduleScan();
   });
   const startObserver = () => {
-    rootObs.observe(document.body, {
-      childList: true, subtree: true,
-      attributes: true, attributeFilter: ['d'],
-    });
-    scheduleScan();
+    rootObs.observe(document.body, { childList: true, subtree: true });
   };
   if (document.body) startObserver();
   else document.addEventListener('DOMContentLoaded', startObserver);
-
-  // --- Crosshair on chart hover -----------------------------------------
-  let crosshairSvg = null; // svg com crosshair ativo — evita query em todo mousemove
-  const hideCrosshair = (svg) => {
-    const v = svg && svg.querySelector('.rx-crosshair');
-    if (v) v.style.opacity = 0;
-  };
-  document.addEventListener('mousemove', (e) => {
-    const svg = e.target.closest('.chart-svg');
-    if (!svg) {
-      if (crosshairSvg) { hideCrosshair(crosshairSvg); crosshairSvg = null; }
-      return;
-    }
-    if (crosshairSvg && crosshairSvg !== svg) hideCrosshair(crosshairSvg);
-    crosshairSvg = svg;
-    const rect = svg.getBoundingClientRect();
-    const vb = svg.viewBox?.baseVal;
-    if (!vb) return;
-    const px = (e.clientX - rect.left) / rect.width * vb.width;
-    let v = svg.querySelector('.rx-crosshair');
-    if (!v) {
-      v = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      v.setAttribute('class', 'rx-crosshair');
-      v.setAttribute('y1', 14);
-      v.setAttribute('y2', vb.height - 32);
-      svg.appendChild(v);
-    }
-    v.setAttribute('x1', px);
-    v.setAttribute('x2', px);
-    v.style.opacity = (px > 56 && px < vb.width - 64) ? 0.9 : 0;
-  });
 })();
 
 // =========================================================================

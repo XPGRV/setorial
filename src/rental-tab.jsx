@@ -1,5 +1,6 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
+import { Cursor, eixoTempo, useCheio, useCursor } from './cursor.jsx'
 import { WegPeersChart } from './weg-tab.jsx'
 import { fmt } from './data-utils.jsx'
 
@@ -21,10 +22,10 @@ const pathFor = (rows, field, x, y) => {
 }
 
 function RentalPriceChart({ rows, mode }) {
-  const [hover, setHover] = React.useState(null)
-  const [mouseY, setMouseY] = React.useState(0)
+  const cursor = useCursor(), setHover = cursor.definir, setMouseY = cursor.definirY
   const isMom = mode === 'mom'
-  const [W, H] = ehCelular() ? [520, 440] : [1100, 390]
+  const cheia = useCheio(cursor)
+  const [W, H] = cheia ? [cheia.largura, cheia.altura] : ehCelular() ? [520, 440] : [1100, 390]
   const pad = { l: 58, r: 62, t: 24, b: 48 }
   const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b
   const newField = isMom ? 'new_price_mom' : 'new_price_index'
@@ -54,9 +55,9 @@ function RentalPriceChart({ rows, mode }) {
   }
 
   return <div className="rental-chart-wrap">
-    <svg className="rental-chart" viewBox={`0 0 ${W} ${H}`} role="img"
+    <svg {...cursor.eixo(rows.length ? eixoTempo(rows[0].year + (rows[0].month - 1) / 12, rows.at(-1).year + (rows.at(-1).month - 1) / 12, pad.l, pad.l + innerW, W, 12) : null)} className="rental-chart" viewBox={`0 0 ${W} ${H}`} role="img"
       aria-label="Preço de automóveis novos e usados e spread usado sobre novo"
-      onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
+      onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
       {priceTicks.map((v, i) => {
         const yy = yPrice(v)
         return <g key={v}><line x1={pad.l} x2={W-pad.r} y1={yy} y2={yy} className="rental-grid"/><text x={pad.l-10} y={yy+4} textAnchor="end" className="rental-axis">{isMom ? `${(v*100).toFixed(0)}%` : v.toFixed(0)}</text>{!isMom && <text x={W-pad.r+10} y={yy+4} className="rental-axis">{(spreadTicks[i]*100).toFixed(0)}%</text>}</g>
@@ -72,13 +73,13 @@ function RentalPriceChart({ rows, mode }) {
       {isMom && <line x1={pad.l} x2={W-pad.r} y1={yPrice(0)} y2={yPrice(0)} className="rental-zero-line"/>}
       <path d={pathFor(rows, newField, x, yPrice)} fill="none" stroke={BLUE} strokeWidth="2.5"/>
       <path d={pathFor(rows, usedField, x, yPrice)} fill="none" stroke={RED} strokeWidth="2.5"/>
-      {hover != null && <>
+      <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => rows[hover] && <>
         <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H-pad.b} className="rental-crosshair"/>
         {rows[hover][newField] != null && <circle cx={x(hover)} cy={yPrice(rows[hover][newField])} r="4" fill={BLUE}/>}
         {rows[hover][usedField] != null && <circle cx={x(hover)} cy={yPrice(rows[hover][usedField])} r="4" fill={RED}/>}
-      </>}
+      </>}</Cursor></g>
     </svg>
-    {hover != null && (() => {
+    <Cursor de={cursor}>{(hover, mouseY) => rows[hover] && (() => {
       const row = rows[hover]
       const xPos = x(hover)
       const isRight = xPos > W * .68
@@ -89,12 +90,12 @@ function RentalPriceChart({ rows, mode }) {
       }}>
         <div className="hover-month">{MONTHS[row.month-1]}/{row.year}</div>
         <div className="hover-rows">
-          <div className="hover-row"><span className="hover-year" style={{color:BLUE}}>Novo</span><span className="hover-val">{row[newField] == null ? '—' : `${fmt(row[newField] * (isMom ? 100 : 1),{decimals:1})}${isMom ? '%' : ''}`}</span></div>
-          <div className="hover-row"><span className="hover-year" style={{color:RED}}>Usado ajustado</span><span className="hover-val">{row[usedField] == null ? '—' : `${fmt(row[usedField] * (isMom ? 100 : 1),{decimals:1})}${isMom ? '%' : ''}`}</span></div>
-          {!isMom && <div className="hover-row"><span className="hover-year" style={{color:GRAY}}>Spread</span><span className="hover-val">{row.used_new_spread == null ? '—' : `${fmt(row.used_new_spread*100,{decimals:1})}%`}</span></div>}
+          <div className="hover-row"><span className="hover-year" style={{color:BLUE}}>Novo</span><span className="hover-val" data-v={row[newField] == null ? undefined : row[newField] * (isMom ? 100 : 1)}>{row[newField] == null ? '—' : `${fmt(row[newField] * (isMom ? 100 : 1),{decimals:1})}${isMom ? '%' : ''}`}</span></div>
+          <div className="hover-row"><span className="hover-year" style={{color:RED}}>Usado ajustado</span><span className="hover-val" data-v={row[usedField] == null ? undefined : row[usedField] * (isMom ? 100 : 1)}>{row[usedField] == null ? '—' : `${fmt(row[usedField] * (isMom ? 100 : 1),{decimals:1})}${isMom ? '%' : ''}`}</span></div>
+          {!isMom && <div className="hover-row"><span className="hover-year" style={{color:GRAY}}>Spread</span><span className="hover-val" data-v={row.used_new_spread == null ? undefined : row.used_new_spread * 100}>{row.used_new_spread == null ? '—' : `${fmt(row.used_new_spread*100,{decimals:1})}%`}</span></div>}
         </div>
       </div>
-    })()}
+    })()}</Cursor>
   </div>
 }
 

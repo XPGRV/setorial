@@ -3,6 +3,8 @@ import { flushSync } from 'react-dom'
 import { FOLHAS, SETORES, folhaAtual, nomeSetor, rotaDe, setorDe } from './setores.js'
 import { graficosDaAba, searchDestinations } from './search-catalog.js'
 import { DataStatusBadge, useAvisosDoMenu } from './status-signal.jsx'
+import { ligarAcoes } from './acoes.js'
+import { ligarInteracoes } from './interacao.js'
 import { Ambiente, Contexto, Trilho, useDock, useLegendaViva, useTrilho } from './efeitos.jsx'
 import { useNumeros } from './numeros.js'
 import { calmo } from './grafico.jsx'
@@ -372,6 +374,10 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
   const fecharBusca = React.useCallback(() => setBuscando(false), [])
   useLegendaViva()
   useNumeros()
+  React.useEffect(() => {
+    const fins = [ligarAcoes(), ligarInteracoes()]
+    return () => fins.forEach(f => f())
+  }, [])
 
   React.useEffect(() => {
     const h = e => {

@@ -1,5 +1,6 @@
-import { tamanhoGrafico, ehCelular, rarear } from './tamanho-grafico.js'
+import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
+import { Cursor, eixoAno, eixoTempo, useCursor, useTamanho } from './cursor.jsx'
 import { EventDot, MONTHS_PT, fmt, useFadeOut, useTrackedYears } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
 import { PriceCard } from './price-card.jsx'
@@ -79,7 +80,8 @@ const FrangoUSChart = ({
   byYear, allYears, selectedYears, pinnedYear, setPinnedYear,
   chartStyle, showStats, showEvents, events, accent, unit, decimals = 3, chartId = 'us',
 }) => {
-  const { W, H } = tamanhoGrafico(260);
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
   const padL = 68, padR = 24, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -91,8 +93,8 @@ const FrangoUSChart = ({
   const { shouldRender: showStatsRender, isLeaving: statsLeaving } = useFadeOut(showStats, 500);
   const { shouldRender: showEventsRender, isLeaving: eventsLeaving } = useFadeOut(showEvents, 400);
 
-  const [hover, setHover] = React.useState(null);
-  const [mouseY, setMouseY] = React.useState(0);
+  const setHover = cursor.definir;
+  const setMouseY = cursor.definirY;
   React.useEffect(() => { setHover(null); }, [selectedYears.join(',')]);
 
   const { vMin, vMax, step } = React.useMemo(() => {
@@ -188,7 +190,7 @@ const FrangoUSChart = ({
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.eixo(eixoAno(365, padL, padL + chartW, W))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {sortedAsc.map(yr => {
@@ -312,7 +314,7 @@ const FrangoUSChart = ({
           );
         })}
 
-        {hover != null && (
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover != null && (
           <g>
             <line x1={xFn(hover)} x2={xFn(hover)} y1={padT} y2={H-padB} stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
             {sortedAsc.map(yr => {
@@ -329,13 +331,13 @@ const FrangoUSChart = ({
               );
             })}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W-padR} y1={H-padB} y2={H-padB} className="axis-line"/>
         <line x1={padL} x2={padL}   y1={padT}    y2={H-padB} className="axis-line"/>
       </svg>
 
-      {hover != null && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => hover != null && (() => {
         const rows = [...sortedAsc].reverse()
           .map(yr => ({ yr, pt: getHoverPoint(yr, hover) }))
           .filter(r => r.pt);
@@ -354,7 +356,7 @@ const FrangoUSChart = ({
               {rows.map(({yr, pt}) => (
                 <div key={yr} className="hover-row">
                   <span className="hover-year" style={{color: yearColor(yr)}}>{yr}</span>
-                  <span className="hover-val">{fmt(pt.value, {decimals})}<span className="hover-unit"> {unit}</span></span>
+                  <span className="hover-val" data-v={pt.value}>{fmt(pt.value, {decimals})}<span className="hover-unit"> {unit}</span></span>
                 </div>
               ))}
               {showStats && statEntry && (
@@ -366,7 +368,7 @@ const FrangoUSChart = ({
             </div>
           </div>
         );
-      })()}
+      })()}</Cursor>
 
       <div className="ciclo-legend">
         {[...selectedYears].sort((a,b)=>b-a).map(yr => (
@@ -857,14 +859,15 @@ function filterRatioByRange(rows, rangeYears) {
 }
 
 const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT = null }) => {
-  const { W, H } = tamanhoGrafico(260);
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
   const padL = 64, padR = 24, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
   const rows = filteredRows;
-  const [hover, setHover] = React.useState(null);
-  const [mouseY, setMouseY] = React.useState(0);
+  const setHover = cursor.definir;
+  const setMouseY = cursor.definirY;
   const { shouldRender: showAreaRender, isLeaving: areaLeaving } = useFadeOut(chartStyle === 'area', 400);
 
   if (!rows.length) return null;
@@ -949,7 +952,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.eixo(eixoTempo(tFirst, tFirst + span, padL, padL + chartW, W))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id={gradId} x1="0" x2="0"
@@ -992,20 +995,20 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
         <line x1={padL} x2={W - padR} y1={meanY} y2={meanY}
           stroke="var(--fg)" strokeOpacity="0.45" strokeWidth={1} strokeDasharray="4 3"/>
 
-        {hover && (
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover && (
           <g>
             <line x1={xOf(hover)} x2={xOf(hover)} y1={padT} y2={H - padB}
               stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
             <circle cx={xOf(hover)} cy={yOf(hover.poultry_beef_ratio)} r={4}
               fill="var(--bg)" stroke={RATIO_ACCENT} strokeWidth={2}/>
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
         <line x1={padL} x2={padL}     y1={padT}     y2={H - padB} className="axis-line"/>
       </svg>
 
-      {hover && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => hover && (() => {
         const xPos    = xOf(hover);
         const isRight = xPos > W * 0.75;
         return (
@@ -1018,7 +1021,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
             <div className="hover-rows">
               <div className="hover-row">
                 <span className="hover-year" style={{color: RATIO_ACCENT}}>Ratio</span>
-                <span className="hover-val">{fmt(hover.poultry_beef_ratio, {decimals: 3})}</span>
+                <span className="hover-val" data-v={hover.poultry_beef_ratio}>{fmt(hover.poultry_beef_ratio, {decimals: 3})}</span>
               </div>
               <div className="hover-row hover-stat">
                 <span className="hover-year">Média hist.</span>
@@ -1027,7 +1030,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
             </div>
           </div>
         );
-      })()}
+      })()}</Cursor>
 
       <div className="ciclo-legend">
         <span className="legend-year" style={{userSelect: 'none', padding: '2px 6px'}}>
@@ -1138,12 +1141,13 @@ const NC_WEEKLY_COLORS = [
 ];
 
 function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries }) {
-  const { W, H } = tamanhoGrafico(260);
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
   const padL = 64, padR = 24, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
-  const [hover, setHover] = React.useState(null);
-  const [mouseY, setMouseY] = React.useState(0);
+  const setHover = cursor.definir;
+  const setMouseY = cursor.definirY;
 
   const tOf = r => r.year + (r.month - 1) / 12 + (r.day - 1) / 365.25;
 
@@ -1219,7 +1223,7 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.eixo(eixoTempo(tFirst, tLast, padL, padL + chartW, W))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {fields.map((f, i) => (
@@ -1268,7 +1272,7 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
           ))}
         </g>
 
-        {hover && (
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover && (
           <g>
             <line x1={xOf(hover)} x2={xOf(hover)} y1={padT} y2={H - padB}
               stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
@@ -1286,13 +1290,13 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
                 onClick={() => setPinnedSeries(p => p === f.key ? null : f.key)}/>;
             })}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
         <line x1={padL} x2={padL}     y1={padT}     y2={H - padB} className="axis-line"/>
       </svg>
 
-      {hover && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => hover && (() => {
         const xPos = xOf(hover), isRight = xPos > W * 0.75;
         return (
           <div className="hover-card" style={{
@@ -1310,14 +1314,14 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
                 return (
                   <div key={f.key} className="hover-row">
                     <span className="hover-year" style={{color: f.color}}>{f.label}</span>
-                    <span className="hover-val">{fmt(v, {decimals: 2})}<span className="hover-unit"> USDc/lb</span></span>
+                    <span className="hover-val" data-v={v}>{fmt(v, {decimals: 2})}<span className="hover-unit"> USDc/lb</span></span>
                   </div>
                 );
               })}
             </div>
           </div>
         );
-      })()}
+      })()}</Cursor>
 
       <div className="ciclo-legend">
         {fields.map(f => (

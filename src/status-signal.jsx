@@ -10,6 +10,8 @@ import {
   CARD_SOURCES, SOURCES, DATASET_LABELS, DATASET_FILES, DATASET_JOB, STATUS_ORDER,
   cardColor, worstColor,
 } from './data-status.js'
+import { ABA_DO_GRAFICO } from './search-catalog.js'
+import { DATASETS, FOLHAS, folhaAtual, setorDe } from './setores.js'
 import './status-signal.css'
 
 const POLL_MS = 5 * 60 * 1000
@@ -384,6 +386,42 @@ export function DataStatusBadge() {
       <Panel open={open} status={status} error={error} onClose={close} anchor={anchor}/>
     </div>
   )
+}
+
+// ── Menu lateral ────────────────────────────────────────────────────────────
+// Mesma regra do painel, reunida por setor, por planilha e por aba. Só entra o
+// que está atrasado ou com erro; o que está em dia não aparece no menu.
+const chaveAba = f => `${f.ds}/${f.tab || ''}`
+const ABAS_DA_FONTE = {}
+for (const [card, fontes] of Object.entries(CARD_SOURCES)) {
+  const onde = ABA_DO_GRAFICO[card]
+  if (!onde) continue
+  for (const id of fontes) (ABAS_DA_FONTE[id] ||= new Set()).add(chaveAba(folhaAtual(onde.dataset, onde.tab)))
+}
+
+export function avisosDoMenu(status) {
+  const avisos = {}
+  const anotar = (onde, s) => {
+    const a = (avisos[onde] ||= { cor: s.color, fontes: [] })
+    a.cor = worstColor([a.cor, s.color])
+    a.fontes.push(s.label)
+  }
+  for (const [id, s] of Object.entries(status?.sources || {})) {
+    if ((s.color !== 'red' && s.color !== 'yellow') || !DATASETS.includes(s.dataset)) continue
+    anotar(setorDe(s.dataset), s)
+    anotar(`${s.dataset}/*`, s)
+    const doDataset = FOLHAS.filter(f => f.ds === s.dataset)
+    // fonte sem gráfico próprio: só dá para apontar a aba se ela for a única
+    const abas = ABAS_DA_FONTE[id] || (doDataset.length === 1 ? [chaveAba(doDataset[0])] : [])
+    abas.forEach(aba => anotar(aba, s))
+    if (!ABAS_DA_FONTE[id] && !abas.length) anotar(`${s.dataset}/sem-aba`, s)
+  }
+  return avisos
+}
+
+export function useAvisosDoMenu() {
+  const { status } = useDataStatus()
+  return React.useMemo(() => avisosDoMenu(status), [status])
 }
 
 // ── Quadro por planilha (Home) ──────────────────────────────────────────────

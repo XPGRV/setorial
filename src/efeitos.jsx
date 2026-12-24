@@ -221,7 +221,24 @@ export function useTrilho(setor, aba) {
     }
   }, [])
 
-  return { menu, fundos: <><i ref={rastro} className="ms-rastro" aria-hidden="true"/><i ref={marca} className="ms-marcador" data-setor={setor} aria-hidden="true"/><i ref={sub} className="ms-submarca" data-setor={setor} aria-hidden="true"/></> }
+  // brilho do setor aberto: a borda e o halo acendem perto do cursor
+  React.useEffect(() => {
+    const nav = menu.current, m = marca.current
+    const apagar = () => { delete m.dataset.brilha }
+    const mover = e => {
+      const alvo = e.pointerType === 'mouse' && e.target.closest('.ms-item[aria-current]')
+      if (!alvo) return apagar()
+      const b = alvo.getBoundingClientRect()
+      m.style.setProperty('--bx', `${(e.clientX - b.left).toFixed(1)}px`)
+      m.style.setProperty('--by', `${(e.clientY - b.top).toFixed(1)}px`)
+      m.dataset.brilha = ''
+    }
+    nav.addEventListener('pointermove', mover)
+    nav.addEventListener('pointerleave', apagar)
+    return () => { nav.removeEventListener('pointermove', mover); nav.removeEventListener('pointerleave', apagar) }
+  }, [])
+
+  return { menu, fundos: <><i ref={rastro} className="ms-rastro" aria-hidden="true"/><i ref={marca} className="ms-marcador" data-setor={setor} aria-hidden="true"><i className="ms-halo"/><i className="ms-borda"/></i><i ref={sub} className="ms-submarca" data-setor={setor} aria-hidden="true"/></> }
 }
 
 // ── 4. Topo compacto: nome do gráfico que está na tela ───────────────────────

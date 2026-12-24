@@ -526,6 +526,28 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-menu .ms-item[aria-current] { transition: color .12s .2s; }
 .ms-menu .ms-item[aria-current] .ms-selo { transition: background-color .12s .2s, color .12s .2s, scale .16s var(--curva); }
 
+/* brilho do setor aberto: halo por fora e luz na borda; o meio quase não clareia, para o nome continuar legível */
+.ms-halo, .ms-borda { position: absolute; border-radius: inherit; opacity: 0; transition: opacity .28s; }
+.ms-halo { inset: -14px; border-radius: 28px; background: radial-gradient(95px circle at calc(var(--bx, 50%) + 14px) calc(var(--by, 50%) + 14px), color-mix(in oklab, var(--c, var(--tinta)) 60%, transparent), transparent); filter: blur(7px); }
+.ms-borda { inset: 0; background: radial-gradient(80px circle at var(--bx, 50%) var(--by, 50%), rgb(255 255 255 / .07), transparent); }
+.ms-borda::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: radial-gradient(90px circle at var(--bx, 50%) var(--by, 50%), rgb(255 255 255 / .95), transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.ms-marcador[data-brilha] > i { opacity: 1; }
+
+/* ponto de status: só no que está atrasado ou com erro */
+.ms-ponto { --p: var(--ds-red); position: relative; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: var(--p); vertical-align: 2px; animation: ms-ponto .3s var(--curva); }
+.ms-ponto[data-cor=yellow] { --p: var(--ds-yellow); }
+.ms-item { position: relative; }
+.ms-item > .ms-ponto { position: absolute; left: 33px; top: 4px; width: 10px; height: 10px; margin: 0; box-shadow: 0 0 0 2px var(--bloco); }
+.ms-item > .ms-ponto::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--p); z-index: -1; animation: ms-pulso 2s ease-out infinite; }
+.ms-item > .ms-ponto[data-cor=yellow]::after { animation-duration: 2.8s; }
+/* no setor aberto o fundo pode ter a mesma cor do ponto: contorno e pulso brancos */
+.ms-item[aria-current] > .ms-ponto { box-shadow: 0 0 0 2px #fff; }
+.ms-item[aria-current] > .ms-ponto::after { background: #fff; }
+@keyframes ms-ponto { from { scale: 0; } }
+@keyframes ms-pulso { from { transform: scale(1); opacity: .6; } 70%, to { transform: scale(2.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ms-ponto, .ms-item > .ms-ponto::after { animation: none; } }
+
 /* aviso de carregamento: a linha corre no item até a página abrir */
 .ms-menu[data-carregando] .ms-submarca[data-on]::after, .ms-menu[data-carregando]:not(:has(.ms-submarca[data-on])) .ms-marcador::after {
   content: ""; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 2px; border-radius: 2px; color: var(--c);

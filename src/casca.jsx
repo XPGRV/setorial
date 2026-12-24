@@ -1,7 +1,7 @@
 import React from 'react'
 import { SETORES, folhaAtual, nomeSetor, rotaDe, setorDe } from './setores.js'
 import { searchDestinations } from './search-catalog.js'
-import { DataStatusBadge } from './status-signal.jsx'
+import { DataStatusBadge, useAvisosDoMenu } from './status-signal.jsx'
 import { Contexto, Trilho, useLegendaViva, useTrilho } from './efeitos.jsx'
 import { useNumeros } from './numeros.js'
 import { calmo } from './grafico.jsx'
@@ -34,7 +34,16 @@ export function Icone({ nome, className = '' }) {
 // ── Navegação ────────────────────────────────────────────────────────────────
 const contemFolha = (item, ds, tab) => item.itens?.some(f => f.ds === ds && f.tab === tab)
 
-function Folha({ item, atual, irPara, i }) {
+// Ponto de status: só existe quando há dado atrasado ou coleta com erro.
+const textoAviso = a => {
+  const n = a.fontes.length
+  return `${n} ${n > 1 ? 'fontes' : 'fonte'} com atraso ou erro: ${a.fontes.slice(0, 3).join(', ')}${n > 3 ? ` e mais ${n - 3}` : ''}`
+}
+const Ponto = ({ aviso }) => aviso
+  ? <span className="ms-ponto" data-cor={aviso.cor} role="img" aria-label={textoAviso(aviso)} title={textoAviso(aviso)}/>
+  : null
+
+function Folha({ item, atual, irPara, i, avisos }) {
   const on = atual && item.ds === atual.ds && item.tab === atual.tab
   if (!item.ds) {
     return <span className="ms-folha is-breve" style={{ '--i': i }}>{item.nome}<small>em breve</small></span>
@@ -43,7 +52,7 @@ function Folha({ item, atual, irPara, i }) {
     <a className="ms-folha" style={{ '--i': i }} href={rotaDe(item)} data-folha={`${item.ds}/${item.tab || ''}`}
       aria-current={on ? 'page' : undefined}
       onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irPara({ dataset: item.ds, tab: item.tab }) } }}>
-      {item.nome}{item.emBreve && <small>em breve</small>}
+      <span>{item.nome}<Ponto aviso={avisos[`${item.ds}/${item.tab || ''}`]}/></span>{item.emBreve && <small>em breve</small>}
     </a>
   )
 }
@@ -59,7 +68,7 @@ function Dobra({ aberta, children, ...resto }) {
   )
 }
 
-function Grupo({ item, atual, irPara, i }) {
+function Grupo({ item, atual, irPara, i, avisos }) {
   const id = React.useId()
   const ativo = !!atual && contemFolha(item, atual.ds, atual.tab)
   const [aberto, setAberto] = React.useState(ativo)
@@ -67,10 +76,10 @@ function Grupo({ item, atual, irPara, i }) {
   return (
     <div className="ms-grupo" style={{ '--i': i }}>
       <button type="button" className="ms-grupo-topo" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto(a => !a)}>
-        {item.nome}<Icone nome="seta"/>
+        <span>{item.nome}<Ponto aviso={avisos[`${item.itens[0].ds}/${aberto ? 'sem-aba' : '*'}`]}/></span><Icone nome="seta"/>
       </button>
       <Dobra aberta={aberto} id={id}>
-        {item.itens.map((f, k) => <Folha key={f.tab} item={f} atual={atual} irPara={irPara} i={k}/>)}
+        {item.itens.map((f, k) => <Folha key={f.tab} item={f} atual={atual} irPara={irPara} i={k} avisos={avisos}/>)}
       </Dobra>
     </div>
   )
@@ -100,6 +109,7 @@ function ListaSetores({ setor, atual, irPara, irInicio, compacto }) {
   const id = React.useId()
   const [abertos, alternar] = useAbertos(setor)
   const [painel, setPainel] = React.useState(null)
+  const avisos = useAvisosDoMenu()
   React.useEffect(() => { setPainel(null) }, [compacto, atual?.ds, atual?.tab])
   React.useLayoutEffect(() => {
     if (!painel) return
@@ -121,7 +131,7 @@ function ListaSetores({ setor, atual, irPara, irInicio, compacto }) {
       {SETORES.map(s => {
         const ativo = s.id === setor
         const itens = ITENS_MENU[s.id]
-        const dentro = <><span className="ms-selo"><Icone nome={s.id}/></span><span className="ms-item-nome">{s.nome}</span></>
+        const dentro = <><span className="ms-selo"><Icone nome={s.id}/></span><span className="ms-item-nome">{s.nome}</span><Ponto aviso={avisos[s.id]}/></>
         const comum = { className: 'ms-item', 'data-setor': s.id, title: compacto ? s.nome : undefined, 'aria-current': ativo ? 'true' : undefined }
         if (itens.length === 1) {
           const f = itens[0]
@@ -133,7 +143,7 @@ function ListaSetores({ setor, atual, irPara, irInicio, compacto }) {
         const aberto = compacto ? painel === s.id : abertos.includes(s.id)
         return (
           <React.Fragment key={s.id}>
-            <button type="button" {...comum} aria-label={s.nome} aria-expanded={aberto} aria-controls={id + s.id}
+            <button type="button" {...comum} aria-label={avisos[s.id] ? `${s.nome}, ${textoAviso(avisos[s.id])}` : s.nome} aria-expanded={aberto} aria-controls={id + s.id}
               onClick={() => (compacto ? setPainel(p => (p === s.id ? null : s.id)) : alternar(s.id, id + s.id))}>
               {dentro}<Icone nome="seta" className="ms-item-seta"/>
             </button>
@@ -141,8 +151,8 @@ function ListaSetores({ setor, atual, irPara, irInicio, compacto }) {
               <div className="ms-sub" data-setor={s.id}>
                 {compacto && <p className="ms-sub-titulo">{s.nome}</p>}
                 {itens.map((i, k) => i.itens
-                  ? <Grupo key={i.nome} item={i} atual={atual} irPara={irPara} i={k}/>
-                  : <Folha key={i.nome} item={i} atual={atual} irPara={irPara} i={k}/>)}
+                  ? <Grupo key={i.nome} item={i} atual={atual} irPara={irPara} i={k} avisos={avisos}/>
+                  : <Folha key={i.nome} item={i} atual={atual} irPara={irPara} i={k} avisos={avisos}/>)}
               </div>
             </Dobra>
           </React.Fragment>

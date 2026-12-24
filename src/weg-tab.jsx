@@ -149,7 +149,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
       areaPaths[p.key] = `M${line}L${xOf(pts[pts.length - 1]).toFixed(1)},${baseY.toFixed(1)}L${xOf(pts[0]).toFixed(1)},${baseY.toFixed(1)}Z`;
     }
     return { vMin, vMax, tFirst, span, xOf, yOf, yTicks, xTicks, paths, areaPaths, baseY };
-  }, [rows, peers, tOf]);
+  }, [rows, peers, tOf, W, H]);
 
   if (!geom) {
     return <div style={{ height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-dim)', fontSize: 13 }}>Selecione ao menos uma empresa</div>;

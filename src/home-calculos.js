@@ -30,6 +30,11 @@ function base(s, janela) {
   if (janela === 'dia') return s.freq === 'd' ? P[P.length - 2] : null
   if (janela === 'semana' && s.freq === 'm') return null
   const alvo = recuar(z[0], janela === 'semana' ? { dias: 7 } : { meses: janela === 'mes' ? 1 : 12 })
+  if (s.freq === 's') { // na série semanal, a semana mais próxima da data pedida
+    const dist = p => Math.abs(tempo(p[0]) - tempo(alvo))
+    const b = P.slice(0, -1).reduce((m, p) => (!m || dist(p) <= dist(m) ? p : m), null)
+    return b && dist(b) <= 7 * 864e5 ? b : null
+  }
   for (let i = P.length - 1; i >= 0; i--) if (P[i][0] <= alvo) return P[i]
   return null
 }

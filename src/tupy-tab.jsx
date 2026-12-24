@@ -1,4 +1,4 @@
-import { tamanhoGrafico } from './tamanho-grafico.js'
+import { ehCelular, tamanhoGrafico } from './tamanho-grafico.js'
 import React from 'react'
 import { MONTHS_PT, fmt, fmtCompact, useFadeOut } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
@@ -745,7 +745,7 @@ function FreightCard({ data }) {
           </div>
           <div style={{ display: 'flex', gap: 16, marginTop: 6, fontSize: 12, color: 'var(--fg-dim)', fontVariantNumeric: 'tabular-nums' }}>
             <span><span style={{ color: FM.van_spot.color }}>Frete bruto</span> {fmt2(last.van_spot)}</span>
-            <span><span style={{ color: FM.diesel_mile.color }}>Diesel</span> {fmt2(last.diesel_mile)}{share != null && ` (${share}% do frete)`}</span>
+            <span>Diesel {fmt2(last.diesel_mile)}{share != null && ` (${share}% do frete)`}</span>
           </div>
         </div>
         <div className="card-head-right">
@@ -897,12 +897,12 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
           <g key={i}>
             <line x1={padL} x2={W - padR} y1={(l.axis === 'right' ? yR : yL)(l.value)} y2={(l.axis === 'right' ? yR : yL)(l.value)}
               stroke="var(--fg)" strokeOpacity="0.45" strokeDasharray="4 4"/>
-            <text x={padL + 4} y={(l.axis === 'right' ? yR : yL)(l.value) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: 'var(--fg-dim)', stroke: 'var(--bg-panel)', strokeWidth: 3, paintOrder: 'stroke' }}>{l.label}</text>
+            <text x={padL + 4} y={(l.axis === 'right' ? yR : yL)(l.value) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: ehCelular() ? 15 : 12, fill: 'var(--fg)', stroke: 'var(--bg-panel)', strokeWidth: 5, paintOrder: 'stroke' }}>{l.label}</text>
           </g>
         ))}
         {splitAt && (<>
           <line x1={x(actualUntil)} x2={x(actualUntil)} y1={padT} y2={padT + chartH} stroke="var(--fg)" strokeOpacity="0.3" strokeDasharray="2 3"/>
-          <text x={x(actualUntil) + 5} y={padT + 10} style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: 'var(--fg-dim)' }}>projeção →</text>
+          <text x={x(actualUntil) + 5} y={padT + 10} style={{ fontFamily: 'var(--font-mono)', fontSize: ehCelular() ? 15 : 12, fill: 'var(--fg-dim)' }}>projeção →</text>
         </>)}
         {shown.filter(s => s.type === 'line').map(s => splitAt ? (
           <g key={s.key}>

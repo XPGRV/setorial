@@ -78,17 +78,6 @@
 }
 :root[data-theme="terminal"] .brand-title { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
 :root[data-theme="terminal"] .tab { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
-:root[data-theme="terminal"] .topbar { border-bottom: 1px solid var(--border-strong); }
-:root[data-theme="terminal"] .topbar::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0;
-  bottom: -2px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--accent) 50%, transparent);
-  opacity: 0.4;
-}
-:root[data-theme="terminal"] .topbar { position: relative; }
 
 /* ---------- 3. AURORA  (gradientes vivos, glass, profundidade) ---------- */
 /* Accent é controlado pelo dataset ativo (BR=verde, US=azul). Os gradientes
@@ -146,7 +135,6 @@
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 0 16px color-mix(in oklch, var(--accent) 30%, transparent));
 }
-:root[data-theme="aurora"] .topbar { border-bottom-color: color-mix(in oklch, var(--fg) 10%, transparent); }
 
 /* ---------- 4. NEON HUD  (neon real, glow agressivo, scanlines) ---------- */
 :root[data-theme="neon"] {
@@ -349,7 +337,6 @@
   background: var(--accent);
 }
 :root[data-theme="editorial"] .card-head { padding-left: 12px; }
-:root[data-theme="editorial"] .topbar { padding: 32px 0 24px; }
 :root[data-theme="editorial"] .brand-title { font-size: 22px; }
 
 /* ---------- 7. EMBER  (laranja quente, gradientes densos) ---------- */
@@ -406,7 +393,6 @@
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 0 14px color-mix(in oklch, var(--accent) 28%, transparent));
 }
-:root[data-theme="ember"] .topbar { border-bottom-color: color-mix(in oklch, var(--fg) 10%, transparent); }
 
 /* O tema padrão (flux) vive em mosaico.css. */
 

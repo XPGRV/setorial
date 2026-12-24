@@ -255,7 +255,7 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
             <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)}
               className="grid-line" style={{opacity: i === 0 ? 0 : 0.6}}
             />
-            <text x={W - padR + 8} y={yOf(v)} textAnchor="start" fontSize={10} fill="var(--fg-dim)">
+            <text x={W - padR + 8} y={yOf(v)} textAnchor="start" fontSize={12} fill="var(--fg-dim)">
               {fmt(v)}
             </text>
           </g>
@@ -275,7 +275,7 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
         {(ehCelular() ? rarear(xTicks, chartW, 48) : xTicks).map((t, i) => (
           <g key={i}>
             <line x1={t.x} x2={t.x} y1={padT + chartH} y2={padT + chartH + 4} stroke="var(--fg-dim)" strokeWidth={0.5}/>
-            <text x={t.x} y={padT + chartH + 14} textAnchor="middle" fontSize={10} fill="var(--fg-dim)">{t.label}</text>
+            <text x={t.x} y={padT + chartH + 14} textAnchor="middle" fontSize={12} fill="var(--fg-dim)">{t.label}</text>
           </g>
         ))}
 
@@ -776,7 +776,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
           <g key={i}>
             <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)}
               className="grid-line" style={{opacity: i === 0 ? 0 : 0.6}}/>
-            <text x={W - padR + 8} y={yOf(v)} textAnchor="start" fontSize={10} fill="var(--fg-dim)">
+            <text x={W - padR + 8} y={yOf(v)} textAnchor="start" fontSize={12} fill="var(--fg-dim)">
               {fmt(v)}
             </text>
           </g>
@@ -794,7 +794,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
         {(ehCelular() ? rarear(xTicks, chartW, 48) : xTicks).map((t, i) => (
           <g key={i}>
             <line x1={t.x} x2={t.x} y1={padT + chartH} y2={padT + chartH + 4} stroke="var(--fg-dim)" strokeWidth={0.5}/>
-            <text x={t.x} y={padT + chartH + 14} textAnchor="middle" fontSize={10} fill="var(--fg-dim)">{t.label}</text>
+            <text x={t.x} y={padT + chartH + 14} textAnchor="middle" fontSize={12} fill="var(--fg-dim)">{t.label}</text>
           </g>
         ))}
 

@@ -9,6 +9,8 @@ const Lista = ({ itens }) => <div className="ls">{itens.map(([a, b]) => <React.F
 const casas = t => (t.every(Number.isInteger) ? 0 : t.every(v => Math.abs(v * 10 - Math.round(v * 10)) < 1e-6) ? 1 : 2)
 const entra = (primeira, classe, atraso = 0) => (primeira ? `class="${classe}" style="--a:${atraso}ms"` : '')
 
+const VAZIO = { svg: '', pos: [], rotulo: 'Sem dados no período.' }
+
 const PALETA = [[94, 26, 53], [163, 38, 74], [238, 70, 83], [255, 138, 85], [255, 217, 163]]
 function tom(t) {
   t = Math.max(0, Math.min(1, t)) * (PALETA.length - 1)
@@ -69,13 +71,13 @@ export const degraus = s => (w, h, prim) => {
     o += `<path d="M${X(corte)} ${Y(p[corte - 1].v)}${deg(corte, p.length).replace(/^M[\d.]+ /, 'V')}" fill="none" stroke="var(--cn)" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round"/>`
     o += `<text class="forte" x="${w}" y="${Y(p.at(-1).v) - 10}" text-anchor="end">${num(p.at(-1).v)}</text>`
   }
-  p.forEach((q, i) => { if (q.mes === 1) o += `<text x="${X(i)}" y="${h - 4}">${q.ano}${q.proj ? ', projeção' : ''}</text>` })
+  p.forEach((q, i) => { if (q.mes === 1) o += `<text x="${X(i)}" y="${h - 4}">${q.ano}${q.proj ? ', CDI projetado' : ''}</text>` })
   const pico = v.indexOf(Math.max(...v))
   o += `<text class="forte" x="${X(pico)}" y="${Y(v[pico]) - 9}">${num(v[pico])}</text><circle cx="${X(corte)}" cy="${Y(p[corte - 1].v)}" r="6" fill="var(--cn)" stroke="var(--c)" stroke-width="3"/>`
   return {
-    svg: o, pos: p.map((q, i) => [X(i + 0.5), Y(q.v)]), rotulo: `Selic, média mensal de ${p[0].ano} a ${p.at(-1).ano}, realizado e projeção.`,
+    svg: o, pos: p.map((q, i) => [X(i + 0.5), Y(q.v)]), rotulo: `Selic, média mensal desde ${p[0].ano}, e projeção de CDI até ${p.at(-1).ano}.`,
     marca: i => `<path d="M${X(i + 0.5)} ${Y(p[i].v)}V${h - b}" stroke="var(--cn)" stroke-width="1.5"/><circle cx="${X(i + 0.5)}" cy="${Y(p[i].v)}" r="5" fill="var(--cn)"/>`,
-    dica: i => <><T>{MES[p[i].mes - 1]}/{p[i].ano}{p[i].proj ? `, projeção de ${s.foto}` : ', realizado'}</T><br/><b>{num(p[i].v)}%</b> ao ano</>,
+    dica: i => <><T>{MES[p[i].mes - 1]}/{p[i].ano}{p[i].proj ? `, CDI projetado em ${s.foto}` : ', Selic realizada'}</T><br/><b>{num(p[i].v)}%</b> ao ano</>,
   }
 }
 
@@ -99,6 +101,7 @@ export const semanas = s => (w, h, prim) => {
 
 // Agro: calendário de variações; quadrado sobe, círculo cai
 export const calendario = s => (w, h, prim) => {
+  if (s.pontos.length < 2) return VAZIO
   const p = s.pontos, L = 26, b = 22, t = 16, sem = d => Math.floor((tempo(d) / 864e5 + 3) / 7)
   const fimS = sem(p.at(-1)[0]), alt = (h - t - b) / 5, n = Math.min(fimS - sem(p[1][0]) + 1, Math.floor((w - L) / alt))
   const lx = (w - L) / n, c = Math.min(alt, lx) - 3.5
@@ -131,6 +134,7 @@ const MESES_LINHA = 180 // cerca de oito meses e meio de pregões
 export const duasLinhas = (s1, s2) => (w, h, prim) => {
   const outro = new Map(s2.pontos)
   const a = s1.pontos.filter(q => outro.has(q[0])).slice(-MESES_LINHA), b = a.map(q => [q[0], outro.get(q[0])])
+  if (a.length < 2) return VAZIO
   const v = [...a, ...b].map(q => q[1])
   const X = lin(tempo(a[0][0]), tempo(a.at(-1)[0]), 2, w - 8), Y = lin(Math.min(...v), Math.max(...v), h - 24, 8)
   const pa = a.map(q => [X(tempo(q[0])), Y(q[1])]), pb = b.map(q => [X(tempo(q[0])), Y(q[1])])
@@ -147,10 +151,13 @@ export const duasLinhas = (s1, s2) => (w, h, prim) => {
 }
 
 // Locadoras: preço atual entre a mínima e a máxima recentes.
-// A queda de 26/10/2026 (40% a 58% num dia) ainda não foi explicada: a janela começa depois dela.
+// Em 26/10/2026 as três caíram de 40% a 58% num dia: a escala começa depois disso
+// para o movimento recente ficar visível. A data de início aparece na tela.
 const INICIO_LOCADORAS = '2026-10-27'
 export const janelaLocadoras = s => s.pontos.filter(q => q[0] >= INICIO_LOCADORAS).slice(-60)
-export const faixas = (series, janela) => (w, h, prim) => {
+export const faixas = (todas, janela) => (w, h, prim) => {
+  const series = todas.filter(s => janelaLocadoras(s).length)
+  if (!series.length) return VAZIO
   const lw = w / series.length, bw = Math.min(58, lw * 0.62), t = 24, b = h - 72
   let o = ''
   const pos = [], ref = []
@@ -177,7 +184,7 @@ export const area = s => (w, h, prim) => {
   const X = lin(0, p.length - 1, 6, w - 12), Y = lin(Math.min(...v), Math.max(...v), h - 34, 8), c = p.map((q, i) => [X(i), Y(q[1])]), u = c.at(-1)
   return {
     svg: `<path d="${caminho(c)}V${h - 20}H6Z" fill="var(--c)" opacity=".22"/><path d="${caminho(c)}" pathLength="1" fill="none" stroke="var(--c)" stroke-width="3" stroke-linejoin="round" ${entra(prim, 'd-traco')}/><circle cx="${u[0]}" cy="${u[1]}" r="6" fill="var(--c)" stroke="var(--cs)" stroke-width="3"/><text x="6" y="${h - 3}">${dataBR(p[0][0]).slice(3)}</text><text x="${w - 6}" y="${h - 3}" text-anchor="end">${dataBR(p.at(-1)[0]).slice(3)}</text>`,
-    pos: c, rotulo: `${s.nome}, fechamento diário em ${s.un}.`,
+    pos: c, rotulo: `${s.nome}, preço diário em ${s.un}.`,
     marca: i => `<path d="M${c[i][0]} ${c[i][1]}V${h - 20}" stroke="var(--c)" stroke-width="1.5"/><circle cx="${c[i][0]}" cy="${c[i][1]}" r="5" fill="var(--c)"/>`,
     dica: i => <><T>{dataBR(p[i][0])}</T><br/><b>{num(p[i][1], s.dec)}</b> {s.un}</>,
   }

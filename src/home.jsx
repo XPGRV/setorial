@@ -1,9 +1,9 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Casca, Icone, useModo } from './casca.jsx'
+import { Casca, Icone, Protecao, useModo } from './casca.jsx'
 import { DataStatusBoard, DataStatusSummary } from './status-signal.jsx'
 import { runRouteTransition } from './route-transition.js'
-import { aplicarSetor, nomeSetor, rotaDe } from './setores.js'
+import { aplicarSetor, guardarDestino, nomeSetor, rotaDe } from './setores.js'
 import { DATASETS_RESUMO } from './resumo-home.js'
 import { Grafico, Pilula } from './grafico.jsx'
 import { MES, dataBR, num, ultimo, variacao } from './home-calculos.js'
@@ -40,9 +40,18 @@ function Variacao({ serie, janela, etiqueta }) {
   )
 }
 
+// Série diária mais velha que a data do cabeçalho mostra a própria data
+const Referencia = React.createContext('')
+function DataPropria({ serie }) {
+  const ref = React.useContext(Referencia), d = ultimo(serie)[0]
+  return serie.freq === 'd' && d < ref ? ` · ${dataBR(d).slice(0, 5)}` : null
+}
 const Valor = ({ serie, dec = serie.dec, children }) => (
-  <p className="ms-valor">{num(ultimo(serie)[1], dec)}<small>{children ?? serie.un}</small></p>
+  <p className="ms-valor">{num(ultimo(serie)[1], dec)}<small>{children ?? serie.un}<DataPropria serie={serie}/></small></p>
 )
+
+// Componente próprio para a Protecao alcançar erros do conteúdo
+const Conteudo = ({ desenhar, series }) => desenhar(series)
 
 function Bloco({ area: grade, setor, classe = '', titulo, destino, irPara, dados, precisa, lado, children }) {
   const faltam = precisa.filter(([, chave]) => !dados.series[chave])
@@ -60,7 +69,11 @@ function Bloco({ area: grade, setor, classe = '', titulo, destino, irPara, dados
         </a>
         {!faltam.length && lado}
       </div>
-      {!faltam.length ? children(dados.series)
+      {!faltam.length ? (
+          <Protecao reserva={<div className="ms-estado"><h3>Não foi possível desenhar</h3><p>Abra o setor para ver os gráficos.</p></div>}>
+            <Conteudo desenhar={children} series={dados.series}/>
+          </Protecao>
+        )
         : erro ? (
           <div className="ms-estado"><h3>Não foi possível carregar</h3><p>O restante da página continua disponível.</p>
             <button type="button" onClick={() => faltam.forEach(([ds]) => dados.buscar(ds))}>Tentar de novo</button></div>
@@ -105,17 +118,16 @@ export default function HomePage() {
   const [grao, setGrao] = React.useState('soja')
   const dados = useResumos()
 
-  React.useEffect(() => { aplicarSetor('inicio'); document.title = 'Dashboard Setorial' }, [])
+  React.useEffect(() => { aplicarSetor('inicio'); document.title = 'Dashboard Setorial'; window.scrollTo(0, 0) }, [])
 
   const irPara = React.useCallback(destino => {
-    if (destino.cardId) {
-      try { sessionStorage.setItem('dashboard-search-destination', JSON.stringify(destino)) } catch {}
-    }
+    guardarDestino(destino)
     runRouteTransition(() => navigate(rotaDe(destino)))
   }, [navigate])
 
   const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
-  const ate = dados.series.boi && dataBR(ultimo(dados.series.boi)[0])
+  const ref = Object.values(dados.series).filter(s => s.freq === 'd').map(s => ultimo(s)[0]).sort().at(-1) || ''
+  const ate = ref && dataBR(ref)
   const comum = { dados, irPara }
 
   return (
@@ -131,6 +143,7 @@ export default function HomePage() {
           </div>
         </div>
 
+        <Referencia.Provider value={ref}>
         <div className="ms-mosaico">
           <Bloco {...comum} area="a" setor="proteinas" classe="is-ancora" destino={{ dataset: 'beef_br', tab: medida === 'boi' || medida === 'carne' ? 'precos' : 'abates' }}
             precisa={[['beef_br', medida]]}
@@ -168,7 +181,7 @@ export default function HomePage() {
             {S => <>
               <div className="ms-linha is-topo">
                 {[['frango', '--c'], ['porco', '--par']].map(([k, c]) => (
-                  <div key={k}><p className="ms-valor is-medio" style={{ color: `var(${c})` }}>{num(ultimo(S[k])[1])}</p><p className="ms-miudo">{S[k].nome}, {S[k].un}</p><Variacao serie={S[k]} janela={janela}/></div>
+                  <div key={k}><p className="ms-valor is-medio" style={{ color: `var(${c})` }}>{num(ultimo(S[k])[1])}</p><p className="ms-miudo">{S[k].nome}, {S[k].un}<DataPropria serie={S[k]}/></p><Variacao serie={S[k]} janela={janela}/></div>
                 ))}
               </div>
               <Desenho de={duasLinhas} series={[S.frango, S.porco]}/>
@@ -177,7 +190,7 @@ export default function HomePage() {
 
           <Bloco {...comum} area="r" setor="rental" destino={{ dataset: 'rental', tab: 'peers' }} precisa={[['rental', 'localiza'], ['rental', 'movida'], ['rental', 'vamos']]}>
             {S => <>
-              <p className="ms-miudo">Cada traço é um dia desde {dataBR(janelaLocadoras(S.localiza)[0][0])}. O traço largo é o preço atual, em R$.</p>
+              <p className="ms-miudo">Cada traço é um dia desde {dataBR((janelaLocadoras(S.localiza)[0] || ultimo(S.localiza))[0])}. O traço largo é o preço atual, em R$.</p>
               <Desenho de={desenhoLocadoras} series={[S.localiza, S.movida, S.vamos]} chave={janela}/>
             </>}
           </Bloco>
@@ -198,12 +211,14 @@ export default function HomePage() {
                 </div>
                 <div className="ms-lado">
                   <div className="ms-mini"><p className="ms-miudo">Transformadores, PPI EUA, {dataBR(ultimo(S.trafo)[0])}</p><b>{num(ultimo(S.trafo)[1], 1)}</b><Variacao serie={S.trafo} janela={janela}/></div>
-                  <div className="ms-mini"><p className="ms-miudo">Frete van EUA, US$/milha</p><b>{num(ultimo(S.van)[1])}</b><Variacao serie={S.van} janela={janela}/></div>
+                  <div className="ms-mini"><p className="ms-miudo">Frete van EUA, US$/milha, {dataBR(ultimo(S.van)[0]).slice(0, 5)}</p><b>{num(ultimo(S.van)[1])}</b><Variacao serie={S.van} janela={janela}/></div>
                 </div>
               </div>
             )}
           </Bloco>
         </div>
+
+        </Referencia.Provider>
 
         <details className="ms-planilhas">
           <summary>Dados por planilha<DataStatusSummary/><Icone nome="seta"/></summary>

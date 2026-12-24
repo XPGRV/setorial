@@ -7,7 +7,6 @@
 /* ---------- 1. Cores ---------- */
 :root {
   --f-titulo: "Funnel Display", "Funnel Sans", "Segoe UI", system-ui, sans-serif;
-  --font-display: var(--f-titulo);
   --curva: cubic-bezier(.22, 1, .36, 1);
   --menu: 252px;
   --vao: 18px;
@@ -87,6 +86,9 @@
 
 /* variáveis lidas pelos gráficos e pelos cartões que já existiam */
 :root[data-theme="flux"] {
+  --font-sans: "Funnel Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-sans);
+  --font-display: var(--f-titulo);
   --chao: var(--chao-base);
   --accent: var(--c, var(--macro));
   --bg: var(--chao); --bg-panel: var(--bloco); --bg-inset: var(--poco);
@@ -235,13 +237,13 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 .section-header h2 { font-size: 26px; font-weight: 600; letter-spacing: -.025em; }
 
 /* cartões com vários valores no cabeçalho */
-.card-price > span > .card-value { font-size: 28px; }
+.card-price > span > .card-value { font-size: 28px; color: var(--fg) !important; } /* a cor da série fica na bolinha */
 .card-price > span > .card-unit { margin-left: 2px; font-size: 13px; }
 .card-price > span > .card-unit ~ span { font-size: 13px !important; }
 
 .rental-latest { gap: 6px 18px; }
 .rental-latest-item b { font: 600 34px/1.05 var(--f-titulo); letter-spacing: -.03em; }
-.rental-latest-item small { font-size: 14px; letter-spacing: 0; text-transform: none; }
+.rental-latest-item small { color: var(--fg-dim); font-size: 14px; letter-spacing: 0; text-transform: none; }
 .rental-axis { font: 500 12px var(--font-sans); }
 
 /* notas de rodapé e selo de status dos cartões */
@@ -252,6 +254,7 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 
 /* o selo fica no canto de baixo: legenda e eixo abrem espaço para ele */
 .ciclo-legend { padding-right: 112px; }
+.ciclo-legend:has([data-ds-slot]) { padding-right: 0; }
 .card:has(> .ds-card-host:not(.is-inline)):not(:has(.ciclo-legend)) { padding-bottom: 42px; }
 
 /* primeiro cartão da página: cabeçalho na cor profunda do setor */
@@ -291,7 +294,8 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 .year-drop, .events-list-popup, .weg-dd-panel { border: 0; border-radius: 18px; padding: 8px; background: var(--bloco); box-shadow: var(--sombra-alta); backdrop-filter: none; }
 .events-list-popup { padding: 14px 16px; }
 .year-drop { right: 0; left: auto; min-width: 104px; }
-.year-drop-item { min-height: 34px; border-radius: 10px; font: 500 14px var(--font-sans); }
+:not(.year-seg) > .year-drop-wrap > .year-seg-btn { min-height: 42px; border-radius: 14px !important; background: var(--pil, var(--poco)); }
+.year-drop-item { min-height: 34px; white-space: nowrap; border-radius: 10px; font: 500 14px var(--font-sans); }
 .year-drop-item.is-on, .year-drop-check { color: var(--ct); font-weight: 700; }
 .events-list-title { font: 600 14px var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
 .events-list-item, .events-list-date { font: 500 13px var(--font-sans); }
@@ -302,7 +306,7 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 .axis-line { stroke: var(--traco); stroke-width: 1; }
 @keyframes rx-grid-fade { from { opacity: 0; } to { opacity: 1; } }
 .ciclo-legend { border-top-color: var(--grade); padding-top: 12px; gap: 6px 10px; }
-.legend-year { font: 600 13px var(--font-sans); color: var(--tinta2); letter-spacing: 0; }
+.legend-year { font: 600 13px var(--font-sans); color: var(--tinta); letter-spacing: 0; }
 .legend-line { width: 18px; height: 4px; border-radius: 2px; }
 .latest-label, .latest-label-sub, .quad-label .quad-title, .quad-sub { font-family: var(--font-sans); letter-spacing: 0; }
 .hover-card, .drag-range-card { border: 0; border-radius: 16px; padding: 12px 15px; background: var(--bloco); box-shadow: var(--sombra-alta); backdrop-filter: none; }
@@ -324,6 +328,7 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 .freight-map-title, .freight-route-chip strong, .freight-map-point text { font-family: var(--font-sans); letter-spacing: 0; text-transform: none; }
 .freight-map-title { font-size: 16px; font-weight: 600; color: var(--fg); }
 .freight-map-sub { font-size: 13px; }
+.freight-map-point text { font-size: 22px; stroke-width: 5px; }
 .freight-route-chip { min-height: 42px; border: 0; border-radius: 13px; background: var(--bloco); font-size: 14px; font-weight: 600; }
 .freight-route-chip strong { font-size: 14px; color: var(--fg); }
 .freight-route-dot { box-shadow: none; }
@@ -384,6 +389,7 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 .ms-estado { flex: 1; display: grid; place-content: center; justify-items: center; text-align: center; gap: 6px; }
 .ms-estado button { margin-top: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--pil-on, var(--c)); color: var(--pil-ont, var(--cn)); font-weight: 600; cursor: pointer; }
 .is-cheio .ms-estado button { background: var(--cn); color: var(--c); }
+.ms-falha { min-height: 340px; }
 .ms-bloco .ms-osso { flex: 1; height: auto; min-height: 120px; margin: 12px 0 0; }
 
 .ms-graf { position: relative; flex: 1; min-height: 0; min-width: 0; margin-top: 10px; touch-action: pan-y; user-select: none; outline-offset: 6px; border-radius: 12px; }
@@ -481,7 +487,13 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
   .card-ctrl-row > div { margin-left: 0 !important; }
   .card-value { font-size: 34px; }
   .year-drop { left: 0; right: auto; }
-  .events-list-popup { min-width: 0; width: min(300px, 80vw); }
+  .events-toggle-wrap { position: static; }
+  .card-controls { position: relative; }
+  .card-controls > * { align-self: flex-start !important; }
+  .events-list-popup { left: 0; right: 0; min-width: 0; width: auto; }
+  .ds-panel-layer { left: 16px !important; right: 16px !important; }
+  :root[data-theme] .ds-panel { width: auto; max-width: none; }
+  .weg-backtest-note { padding: 0 0 26px; }
 
   .ms-bloco { padding: 16px 16px 14px; }
   .ms-bloco.is-ancora { padding: 18px 16px; }
@@ -517,6 +529,10 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
   .ms-duplo { grid-template-columns: minmax(0, 1fr) 138px; gap: 14px; }
   .ms-duplo .ms-graf { flex: 1; height: auto; }
   .ms-lado { grid-template-columns: 1fr; }
+}
+/* tela média: o gráfico encolhe, a letra do eixo não */
+@media (min-width: 720px) and (max-width: 1100px) {
+  .chart-svg :is(.tick-label, .axis-label) { font-size: 15px; }
 }
 /* no celular o desenho é mais estreito (tamanho-grafico.js): letras maiores nele */
 @media (max-width: 719px) {

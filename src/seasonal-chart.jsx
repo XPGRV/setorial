@@ -472,7 +472,7 @@ const SeasonalChart = ({
           <span key={yr} className="legend-year"
             onClick={() => setPinnedYear(p => p === yr ? null : yr)}
             style={{
-              opacity: pinnedYear && pinnedYear !== yr ? 0.3 : yr === latestYear ? 1 : 0.7,
+              opacity: pinnedYear && pinnedYear !== yr ? 0.3 : 1,
               cursor: 'pointer',
               userSelect: 'none',
               outline: pinnedYear === yr ? `1px solid ${yearColor(yr)}` : 'none',

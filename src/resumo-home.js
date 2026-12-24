@@ -16,6 +16,10 @@ const semanal = (linhas, campo, n) => (linhas || [])
   .map(r => [`${r.year}-${p2(r.month)}-${p2(r.day)}`, arred(r[campo])])
   .slice(-n)
 
+// Série semanal que a planilha repete em todos os dias: fica só a sexta-feira.
+const sextas = (linhas, campo, n) => semanal((linhas || [])
+  .filter(r => new Date(Date.UTC(r.year, r.month - 1, r.day)).getUTCDay() === 5), campo, n)
+
 const mensal = (linhas, campo, desde, fator = 1) => (linhas || [])
   .filter(r => ok(r[campo]) && r.year >= desde)
   .map(r => [`${r.year}-${p2(r.month)}`, arred(r[campo] * fator)])
@@ -65,7 +69,7 @@ const RESUMOS = {
     trafo: { nome: 'Transformadores, PPI EUA', un: 'índice', dec: 1, freq: 'm', pontos: mensal(d.weg_transformadores, 'value', 0).slice(-24) },
   }),
   tupy: d => ({
-    van: { nome: 'Frete spot van EUA', un: 'US$/milha', dec: 2, freq: 'd', pontos: diaria(d.tupy_freight_weekly, 'van_spot', PREGOES) },
+    van: { nome: 'Frete bruto van EUA', un: 'US$/milha', dec: 2, freq: 's', pontos: sextas(d.tupy_freight_weekly, 'van_spot', 60) },
   }),
   macro: d => {
     const s = d.selic_snapshots

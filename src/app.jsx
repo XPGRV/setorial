@@ -1,7 +1,7 @@
 import React from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Casca, useModo } from './casca.jsx'
-import { DATASETS, aplicarSetor, folhaAtual, nomeSetor, rotaDe, setorDe } from './setores.js'
+import { DATASETS, aplicarSetor, folhaAtual, guardarDestino, nomeSetor, retirarDestino, rotaDe, setorDe } from './setores.js'
 import { CONSULTA_CELULAR } from './tamanho-grafico.js'
 import { runRouteTransition } from './route-transition.js'
 import { THEMES, ThemePicker } from './reactive.js'
@@ -59,19 +59,23 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
   const [meta, setMeta] = useState(initialMeta || null);
   const [tweaks, setTweaks] = useState(TWEAK_DEFAULTS);
   const [editMode, setEditMode] = useState(false);
-  // Dataset e aba iniciais: aceitam ?dataset=...&aba=... da URL
-  const [activeDataset, setActiveDataset] = useState(() => {
-    const d = new URLSearchParams(window.location.search).get('dataset');
-    return DATASETS.includes(d) && setorDe(d) === dashboardSection ? d : initialDataset;
-  });
-  const [tabEscolhida, setTab] = useState(() => new URLSearchParams(window.location.search).get('aba'));
-  const folha = folhaAtual(activeDataset, tabEscolhida);
+  // O endereço (?dataset=...&aba=...) diz qual aba está aberta: assim recarregar,
+  // compartilhar e voltar/avançar no navegador funcionam.
+  const [params] = useSearchParams();
+  const dsUrl = params.get('dataset');
+  const activeDataset = DATASETS.includes(dsUrl) && setorDe(dsUrl) === dashboardSection ? dsUrl : initialDataset;
+  const folha = folhaAtual(activeDataset, params.get('aba'));
   const tab = folha.tab;
+  const abrirAba = useCallback((dataset, aba) => {
+    const destino = rotaDe({ dataset, tab: folhaAtual(dataset, aba).tab });
+    if (window.location.pathname + window.location.search !== destino) routeNavigate(destino);
+  }, [routeNavigate]);
 
   const [colorMode, cycleMode] = useModo();
 
-  // Ao cruzar a largura de celular os gráficos são refeitos no outro formato.
-  const [celular, setCelular] = useState(() => window.matchMedia(CONSULTA_CELULAR).matches);
+  // Ao cruzar a largura de celular, redesenha: os gráficos leem o formato em
+  // tamanho-grafico.js e mantêm os anos e períodos escolhidos.
+  const [, setCelular] = useState(() => window.matchMedia(CONSULTA_CELULAR).matches);
   useEffect(() => {
     const mq = window.matchMedia(CONSULTA_CELULAR);
     const h = () => setCelular(mq.matches);
@@ -102,32 +106,26 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
   useEffect(() => {
     const onGoto = (e) => {
       const t = e.detail?.target || '';
-      const precosCards  = ['card-cattle','card-carne-mi','card-carne-me','card-spread-mi','card-spread-me'];
       const abatesCards  = ['card-abates','card-femeas','card-ciclo'];
       const poultryCards    = ['card-frango-mi','card-frango-me','card-feed-grain','card-spread-mi-frango','card-spread-me-frango','card-abates-frango','card-chick-placed','card-ipca-processados'];
       const poultryUSPrecos = ['us-frango-price','us-feed-grain','us-spread','us-poultry-beef','us-national-composite','us-usda-price','us-usda-feed','us-usda-spread'];
       const poultryUSProd   = ['us-broiler-production','us-broiler-annual','us-chicks-placed','us-abates-frango','us-producao','us-plantel-matrizes','us-produtividade-matrizes','us-ovos-incubados','us-hatchability','us-pintos-eclodiram','us-mortality','us-peso-medio'];
       if (poultryCards.includes(t)) {
-        setActiveDataset('poultry_br');
         const newTab = ['card-abates-frango','card-chick-placed'].includes(t) ? 'abates'
                      : t === 'card-ipca-processados' ? 'ipca'
                      : 'precos';
-        setTab(newTab);
+        abrirAba('poultry_br', newTab);
       } else if (poultryUSPrecos.includes(t)) {
-        setActiveDataset('poultry_us');
-        setTab('precos');
+        abrirAba('poultry_us', 'precos');
       } else if (poultryUSProd.includes(t)) {
-        setActiveDataset('poultry_us');
-        setTab('producao');
+        abrirAba('poultry_us', 'producao');
       } else {
-        if (activeDataset !== 'beef_br') setActiveDataset('beef_br');
-        if (precosCards.includes(t)) setTab('precos');
-        else if (abatesCards.includes(t)) setTab('abates');
+        abrirAba('beef_br', abatesCards.includes(t) ? 'abates' : 'precos');
       }
     };
     window.addEventListener('rx-goto-card', onGoto);
     return () => window.removeEventListener('rx-goto-card', onGoto);
-  }, [activeDataset]);
+  }, [abrirAba]);
 
   useEffect(() => {
     const onMsg = (e) => {
@@ -178,12 +176,11 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
     if (!dest) return;
     const targetSection = setorDe(dest.dataset);
     if (targetSection !== dashboardSection) {
-      try { sessionStorage.setItem('dashboard-search-destination', JSON.stringify(dest)); } catch {}
+      guardarDestino(dest);
       runRouteTransition(() => routeNavigate(rotaDe(dest)));
       return;
     }
-    setActiveDataset(dest.dataset);
-    if (dest.tab) setTab(dest.tab);
+    abrirAba(dest.dataset, dest.tab);
     let tries = 0;
     const go = () => {
       if (dest.cardId) {
@@ -199,17 +196,11 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     setTimeout(go, 70);
-  }, [dashboardSection, routeNavigate]);
+  }, [dashboardSection, routeNavigate, abrirAba]);
 
   useEffect(() => {
-    let pending = null;
-    try {
-      pending = JSON.parse(sessionStorage.getItem('dashboard-search-destination') || 'null');
-    } catch {}
+    const pending = retirarDestino(dashboardSection);
     if (!pending) return;
-    const pendingSection = setorDe(pending.dataset);
-    if (pendingSection !== dashboardSection) return;
-    try { sessionStorage.removeItem('dashboard-search-destination'); } catch {}
     const timer = setTimeout(() => navigateTo(pending), 100);
     return () => clearTimeout(timer);
   }, [dashboardSection, navigateTo]);
@@ -243,7 +234,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
           <h1>{folha.grupo || folha.nome}{folha.grupo && <span>{folha.nome}</span>}</h1>
         </div>
       </div>
-      <div key={celular ? 'celular' : 'computador'}>
+      <div>
         {offline && (
           <div className="rx-offline-banner" role="status">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

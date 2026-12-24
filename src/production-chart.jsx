@@ -662,7 +662,7 @@ function ProductionChart({
             <span key={yr} className="legend-year"
               style={{
                 padding:'2px 6px',
-                opacity: dimmed ? 0.25 : (yr===Math.max(...sortedHist)?1:0.75),
+                opacity: dimmed ? 0.25 : 1,
                 cursor:'pointer', userSelect:'none',
                 outline: isSel ? `1px solid ${yearColor(yr)}` : 'none',
                 borderRadius: 4,
@@ -693,7 +693,7 @@ function ProductionChart({
                 {yr} {fmtSnap(pair?.b)}
               </span>
               <span className="legend-year"
-                style={{padding:'2px 6px', opacity: dimmed ? 0.05 : 0.45, cursor:'pointer', userSelect:'none',
+                style={{padding:'2px 6px', opacity: dimmed ? 0.05 : 0.7, cursor:'pointer', userSelect:'none',
                   outline: isSel ? `1px solid ${clr}` : 'none', borderRadius: 4}}
                 onClick={() => toggleSelYear(yr)}>
                 <span style={{
@@ -1302,7 +1302,7 @@ function AnnualProductionCard({
             <div className="year-drop-wrap" ref={pairRef} style={{ marginLeft: 12 }}>
               <button
                 className={`year-seg-btn ${pairDropOpen ? 'is-active' : ''}`}
-                style={{ minWidth: 148, justifyContent: 'space-between', opacity: pairLocked ? 0.35 : 1, cursor: pairLocked ? 'not-allowed' : 'pointer' }}
+                style={{ minWidth: 148, justifyContent: 'space-between', opacity: pairLocked ? 0.6 : 1, cursor: pairLocked ? 'not-allowed' : 'pointer' }}
                 onClick={() => { if (!pairLocked) setPairDropOpen(o => !o); }}
                 title={pairLocked ? 'Controlado pelo gráfico trimestral' : undefined}>
                 {fmtPair(pair)} ▾

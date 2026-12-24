@@ -80,7 +80,7 @@ function ListaSetores({ setor, atual, irPara, irInicio, aoTocarAtivo }) {
                 if (teclaNovaAba(e)) return
                 e.preventDefault()
                 if (!ativo) irPara({ dataset: primeira.ds, tab: primeira.tab })
-                else if (temSub) aoTocarAtivo?.()
+                else aoTocarAtivo?.()
               }}>
               <span className="ms-selo"><Icone nome={s.id}/></span><span className="ms-item-nome">{s.nome}</span>
             </a>
@@ -270,4 +270,21 @@ export function useModo() {
     try { localStorage.setItem('rx-color-mode', modo) } catch {}
   }, [modo])
   return [modo, () => setModo(m => (m === 'dark' ? 'light' : 'dark'))]
+}
+
+// Um erro num bloco (ou numa página) fica contido nele, em vez de apagar o site.
+export class Protecao extends React.Component {
+  state = { erro: false }
+  static getDerivedStateFromError() { return { erro: true } }
+  render() { return this.state.erro ? this.props.reserva : this.props.children }
+}
+
+export function FalhaPagina() {
+  return (
+    <div className="card ms-estado ms-falha" role="alert">
+      <h3>Não foi possível carregar esta página</h3>
+      <p>Verifique a conexão e tente de novo.</p>
+      <button type="button" onClick={() => window.location.reload()}>Recarregar</button>
+    </div>
+  )
 }

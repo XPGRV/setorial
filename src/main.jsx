@@ -3,8 +3,8 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import './reactive.js'
 import HomePage from './home.jsx'
-import { Carregando, Casca, useModo } from './casca.jsx'
-import { SETORES, aplicarSetor, nomeSetor, rotaDe } from './setores.js'
+import { Carregando, Casca, FalhaPagina, Protecao, useModo } from './casca.jsx'
+import { SETORES, aplicarSetor, guardarDestino, nomeSetor, rotaDe } from './setores.js'
 import { runRouteTransition } from './route-transition.js'
 
 // ============================================================================
@@ -214,34 +214,44 @@ const DATASET_INICIAL = {
 
 function SetorRoute({ setor }) {
   const [ready, setReady] = React.useState(null)
+  const [falhou, setFalhou] = React.useState(false)
 
   React.useEffect(() => {
     let active = true
     aplicarSetor(setor)
+    window.scrollTo(0, 0)
     Promise.all([
       import('./proteinas-entry.jsx'),
       ensureSectionData(setor),
     ]).then(([module, payload]) => {
       if (active) setReady({ Component: module.default, ...payload })
+    }).catch(erro => {
+      console.error(erro)
+      if (active) setFalhou(true)
     })
     return () => { active = false }
   }, [setor])
 
-  if (!ready) return <SetorCarregando setor={setor} />
+  if (falhou) return <SetorEspera setor={setor}><FalhaPagina /></SetorEspera>
+  if (!ready) return <SetorEspera setor={setor}><Carregando titulo={nomeSetor(setor)} /></SetorEspera>
   const { Component } = ready
-  return <Component initialData={ready.data} initialMeta={ready.meta}
-    initialDataset={DATASET_INICIAL[setor]} dashboardSection={setor} />
+  return (
+    <Protecao reserva={<SetorEspera setor={setor}><FalhaPagina /></SetorEspera>}>
+      <Component initialData={ready.data} initialMeta={ready.meta}
+        initialDataset={DATASET_INICIAL[setor]} dashboardSection={setor} />
+    </Protecao>
+  )
 }
 
 // Mesma casca da página pronta, para o menu não piscar durante a busca
-function SetorCarregando({ setor }) {
+function SetorEspera({ setor, children }) {
   const navigate = useNavigate()
   const [modo, alternarModo] = useModo()
   const ir = destino => runRouteTransition(() => navigate(destino))
   return (
     <Casca setor={setor} modo={modo} alternarModo={alternarModo}
-      irPara={d => ir(rotaDe(d))} irInicio={() => ir('/home')}>
-      <main className="main"><Carregando titulo={nomeSetor(setor)} /></main>
+      irPara={d => { guardarDestino(d); ir(rotaDe(d)) }} irInicio={() => ir('/home')}>
+      <main className="main">{children}</main>
     </Casca>
   )
 }

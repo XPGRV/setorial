@@ -70,3 +70,21 @@ export function rotaDe({ ds, dataset = ds, tab }) {
 export function aplicarSetor(id) {
   document.documentElement.dataset.setor = id
 }
+
+// Gráfico a destacar depois que a página abrir. Sem cartão, limpa o pedido
+// anterior, para uma busca antiga não rolar a próxima página.
+const CHAVE_DESTINO = 'dashboard-search-destination'
+export function guardarDestino(destino) {
+  try {
+    if (destino?.cardId) sessionStorage.setItem(CHAVE_DESTINO, JSON.stringify(destino))
+    else sessionStorage.removeItem(CHAVE_DESTINO)
+  } catch {}
+}
+export function retirarDestino(setor) {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(CHAVE_DESTINO) || 'null')
+    if (!d || setorDe(d.dataset) !== setor) return null
+    sessionStorage.removeItem(CHAVE_DESTINO)
+    return d
+  } catch { return null }
+}

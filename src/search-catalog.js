@@ -156,13 +156,3 @@ export function searchDestinations(query) {
     return { item, score }
   }).filter(Boolean).sort((a, b) => b.score - a.score).map(result => result.item)
 }
-
-export function dashboardPathForDataset(dataset) {
-  if (dataset === 'macro') return '/macro'
-  if (dataset === 'weg' || dataset === 'tupy') return '/capitalgoods'
-  if (dataset === 'rental') return '/rental'
-  if (dataset === 'transportes') return '/transportes'
-  if (dataset === 'agro') return '/agro'
-  if (dataset === 'software') return '/software'
-  return '/proteinas'
-}

@@ -1,6 +1,6 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
-import { Cursor, eixoTempo, useCheio, useCursor } from './cursor.jsx'
+import { Cursor, useCheio, useCursor } from './cursor.jsx'
 import { WegPeersChart } from './weg-tab.jsx'
 import { fmt } from './data-utils.jsx'
 
@@ -55,7 +55,7 @@ function RentalPriceChart({ rows, mode }) {
   }
 
   return <div className="rental-chart-wrap">
-    <svg {...cursor.eixo(rows.length ? eixoTempo(rows[0].year + (rows[0].month - 1) / 12, rows.at(-1).year + (rows.at(-1).month - 1) / 12, pad.l, pad.l + innerW, W, 12) : null)} className="rental-chart" viewBox={`0 0 ${W} ${H}`} role="img"
+    <svg {...cursor.svg(rows.length > 0)} className="rental-chart" viewBox={`0 0 ${W} ${H}`} role="img"
       aria-label="Preço de automóveis novos e usados e spread usado sobre novo"
       onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
       {priceTicks.map((v, i) => {

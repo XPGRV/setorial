@@ -1,6 +1,6 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
-import { Cursor, eixoAno, eixoTempo, useAltura, useCursor, useTamanho } from './cursor.jsx'
+import { Cursor, useAltura, useCursor, useTamanho } from './cursor.jsx'
 import { buildBimonthlyStats, useFadeOut, useTrackedYears } from './data-utils.jsx'
 import { MultiContinuousChart } from './continuous-chart.jsx'
 
@@ -142,7 +142,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
 
   return (
     <div className="chart-wrap" style={{animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg {...cursor.eixo(eixoAno(6, padL, padL + chartW, W))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMouseMove} onMouseLeave={() => setHoverBm(null)}>
         <defs>
           <clipPath id={`bm-sea-clip-${chartId}`}>
@@ -557,7 +557,7 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
 
   return (
     <div className="chart-wrap" style={{animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg {...cursor.eixo(eixoTempo(firstOrd / 6, (firstOrd + totalBms) / 6, padL, padL + chartW, W, 6))} ref={svgRef} width="100%" height={H} style={{display:'block', overflow:'visible'}}
+      <svg {...cursor.svg(true)} ref={svgRef} width="100%" height={H} style={{display:'block', overflow:'visible'}}
         onMouseMove={onMouseMove} onMouseLeave={() => setHovered(null)}>
         <defs>
           <clipPath id={`bm-cont-clip-${chartId}`}>

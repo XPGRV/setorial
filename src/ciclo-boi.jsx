@@ -1,6 +1,6 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
-import { Cursor, eixoTempo, useCursor, useTamanho } from './cursor.jsx'
+import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { MONTHS_PT, useFadeOut } from './data-utils.jsx'
 
 // Ciclo do Boi — série temporal contínua: %Fêmeas no abate + MM12
@@ -79,7 +79,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.eixo(eixoTempo(tMin, tMax, padL, padL + chartW, W, 12))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
 
         {yTicks.map(t => (

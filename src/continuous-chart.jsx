@@ -1,6 +1,6 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
-import { Cursor, eixoTempo, useAltura, useCursor } from './cursor.jsx'
+import { Cursor, useAltura, useCursor } from './cursor.jsx'
 import { useFadeOut, fmt } from './data-utils.jsx'
 
 // ContinuousChart — série contínua (não sazonal) com controles simplificados
@@ -232,7 +232,7 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
 
   return (
     <div style={{position:'relative', animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg {...cursor.eixo(eixoTempo(firstOrd / 12, domainLastOrd / 12, padL, padL + chartW, W, 12))} data-zoom={onZoom ? '' : undefined} ref={svgRef} className="chart-svg" width="100%" height={H}
+      <svg {...cursor.svg(true)} ref={svgRef} className="chart-svg" width="100%" height={H}
         style={{display:'block', overflow:'visible'}}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp}
         onMouseLeave={onMouseLeave} onDoubleClick={() => onResetZoom && onResetZoom()}>
@@ -741,7 +741,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
 
   return (
     <div style={{position:'relative', animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg {...cursor.eixo(eixoTempo(firstT, lastT, padL, padL + chartW, W, valid.some(r => r.day) ? 0 : 12))} data-zoom={onZoom ? '' : undefined} ref={svgRef} className={drawIn ? 'chart-svg' : undefined}
+      <svg {...cursor.svg(true)} ref={svgRef} className={drawIn ? 'chart-svg' : undefined}
         width="100%" height={H} style={{display:'block', overflow:'visible'}}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseLeave={onMouseLeave}
         onDoubleClick={() => onResetZoom && onResetZoom()}>

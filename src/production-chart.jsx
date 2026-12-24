@@ -1,5 +1,5 @@
 import React from 'react'
-import { Cursor, eixoAno, useCursor, useTamanho } from './cursor.jsx'
+import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { EventDot, useFadeOut, useTrackedYears } from './data-utils.jsx'
 
 // Production USDA — quarterly forecast comparison chart
@@ -320,7 +320,7 @@ function ProductionChart({
   return (
     <div className="chart-wrap">
 
-      <svg {...cursor.eixo(eixoAno(4, padL, padL + chartW, W))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}
         onClick={onSvgClick} style={{cursor:'default'}}>
 
@@ -1027,7 +1027,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
 
   return (
     <div className="chart-wrap" style={{ position: 'relative' }}>
-      <svg {...cursor.eixo(null)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg()} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
 
         <defs>

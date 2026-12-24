@@ -3,11 +3,12 @@ import { definirCheio, soLeitura } from './cursor.jsx'
 import { ehCelular } from './tamanho-grafico.js'
 import { transicao, podeAnimar } from './abertura.js'
 
-// Dois botões em cada cartão com gráfico, ao lado do selo "Atualizado":
-// copiar como imagem e abrir em tela cheia.
+// Botões em cada cartão com gráfico, ao lado do selo "Atualizado": medir entre
+// dois pontos (a régua está em interacao.js), copiar como imagem e tela cheia.
 
 const traco = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
 const IC = {
+  medir: traco('<path d="M4 5v14M20 5v14M7.500 12h9M10 9l-3 3 3 3M14 9l3 3-3 3"/>'),
   copiar: traco('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.500 4H15"/>'),
   certo: traco('<path d="M5 12.500l4.500 4.500L19 7.500"/>'),
   abrir: traco('<path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/>'),
@@ -34,8 +35,11 @@ function porBotoes() {
     if (!caixa) {
       caixa = document.createElement('span')
       caixa.className = 'ms-acoes'
-      caixa.append(botao('copiar', 'Copiar gráfico como imagem'), botao('abrir', 'Ver em tela cheia'))
+      const medir = botao('medir', 'Medir entre dois pontos')
+      medir.setAttribute('aria-pressed', 'false')
+      caixa.append(medir, botao('copiar', 'Copiar gráfico como imagem'), botao('abrir', 'Ver em tela cheia'))
     }
+    caixa.querySelector('[data-acao=medir]').hidden = !card.querySelector('svg[data-mede]')
     // junto do selo de status; sem ele, no mesmo canto
     const selo = card.querySelector('.ds-card-host')
     if (selo) {
@@ -176,12 +180,21 @@ async function imagem(card) {
   const caixas = svgs.map(s => s.getBoundingClientRect())
   const x0 = Math.min(...caixas.map(r => r.left)), larg = Math.max(...caixas.map(r => r.right)) - x0
   const L = Math.max(larg, 480) + 2 * M
+  // cores do cabeçalho em destaque, mesmo que na tela ele esteja claro
+  const tinha = card.hasAttribute('data-destaque'), trocava = card.hasAttribute('data-troca')
+  card.setAttribute('data-troca', ''); card.setAttribute('data-destaque', '')
+  const noCab = n => getComputedStyle(cab || card).getPropertyValue(n).trim()
+  const faixa = noCab('--ancora'), cabFraca = noCab('--tinta2'), cabSinal = { up: noCab('--up'), down: noCab('--down') }
+  const coresAtuais = new Map([...(cab?.querySelectorAll('.rental-latest-item') || [])].map(el => [el, getComputedStyle(el).color]))
+  card.toggleAttribute('data-destaque', tinha)
+  void card.offsetWidth
+  card.toggleAttribute('data-troca', trocava)
   const partes = []
   let y = M + 6
   const escrever = (s, x, t, peso, c, extra = '') => partes.push(`<text x="${x}" y="${y}" font-family="${extra || 'Funnel Sans'}, sans-serif" font-size="${t}" font-weight="${peso}" fill="${c}">${xml(s)}</text>`)
   const sobre = texto(cab?.querySelector('.card-eyebrow')) || texto(cab?.querySelector('.card-sub'))
-  if (sobre) { escrever(sobre, M, 13, 500, fraca); y += 26 }
-  escrever(texto(cab?.querySelector('.card-title')) || 'Gráfico', M, 22, 600, tinta, 'Funnel Display')
+  if (sobre) { escrever(sobre, M, 13, 500, cabFraca); y += 27 }
+  escrever(texto(cab?.querySelector('.card-title')) || 'Gráfico', M, 23, 600, '#fff', 'Funnel Display')
 
   // número do cabeçalho com variações e data
   const lapis = document.createElement('canvas').getContext('2d')
@@ -191,14 +204,17 @@ async function imagem(card) {
     y += 40
     let x = M
     for (const [el, s] of itens) {
-      const grande = el.matches('.card-value'), t = grande ? 34 : 14, f = grande ? 'Funnel Display' : 'Funnel Sans', w = mede(s, t, 600, f)
+      const grande = el.matches('.card-value'), selo = el.matches('.card-delta'), t = grande ? 38 : 14, f = grande ? 'Funnel Display' : 'Funnel Sans', folga = selo ? 10 : 0, w = mede(s, t, 600, f) + 2 * folga
       if (x + w > L - M && x > M) { x = M; y += 24 }
-      const sinal = el.matches('.card-delta') ? cor(el.classList.contains('is-down') ? '--down' : '--up') : el.matches('.rental-latest-item') ? getComputedStyle(el).color : ''
-      escrever(s, x, t, 600, grande ? tinta : sinal || fraca, f)
-      x += w + (grande ? 10 : 16)
+      const sinal = selo ? cabSinal[el.classList.contains('is-down') ? 'down' : 'up'] : coresAtuais.get(el)
+      if (selo) partes.push(`<rect x="${x}" y="${y - 19}" width="${w}" height="27" rx="9" fill="#fff" fill-opacity=".12"/>`)
+      escrever(s, x + folga, t, 600, grande ? '#fff' : sinal || cabFraca, f)
+      x += w + (grande ? 10 : selo ? 8 : 16)
     }
   }
-  y += 22
+  y += 24
+  partes.unshift(`<path d="M0 0H${L}V${y - 22}a22 22 0 0 1-22 22H22a22 22 0 0 1-22-22Z" fill="${faixa}"/>`)
+  y += 20
   const topo = Math.min(...caixas.map(r => r.top))
   svgs.forEach((s, i) => { const r = caixas[i]; partes.push(copiarDesenho(s, M + r.left - x0, y + r.top - topo, r.width, r.height)) })
   y += Math.max(...caixas.map(r => r.bottom)) - topo + 30
@@ -276,7 +292,7 @@ export function ligarAcoes() {
     const card = b.closest('.card')
     if (b.dataset.acao === 'copiar') copiar(card, b)
     else if (b.dataset.acao === 'abrir') abrir(card)
-    else fechar()
+    else if (b.dataset.acao === 'fechar') fechar()
   }
   // clique fora do cartão aberto
   const fora = e => {

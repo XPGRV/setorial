@@ -1,6 +1,6 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
-import { Cursor, eixoAno, eixoTempo, useCursor, useTamanho } from './cursor.jsx'
+import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { EVENTS_US, EventDot, MONTHS_PT, useFadeOut, useTrackedYears } from './data-utils.jsx'
 import { AnnualProductionCard, ProductionCard } from './production-chart.jsx'
 
@@ -162,7 +162,7 @@ const EdgebeeefChart = ({
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.eixo(eixoAno(365, padL, padL + chartW, W))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {sortedAsc.map(yr => {
@@ -674,7 +674,7 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.eixo(eixoTempo(tMin, tMax, padL, padL + chartW, W, 12))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
 
         {leftTicks.map(v => (

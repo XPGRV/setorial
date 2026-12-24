@@ -1,6 +1,6 @@
 import { ehCelular } from './tamanho-grafico.js'
 import React from 'react'
-import { Cursor, eixoTempo, useCheio, useCursor, useTamanho } from './cursor.jsx'
+import { Cursor, useCheio, useCursor, useTamanho } from './cursor.jsx'
 import { MONTHS_PT, fmt, fmtCompact, useFadeOut } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
 import { ChartControls } from './price-card.jsx'
@@ -176,7 +176,7 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.eixo(null)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg()} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => { setHover(null); setHoverEvent(null); }}>
         <defs>
           <pattern id={patternId} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -601,7 +601,7 @@ function FreightPanels({ rows, showAvg }) {
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.eixo(eixoTempo(t0, t1, padL, padL + chartW, W))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
@@ -874,7 +874,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.eixo(eixoTempo(t0, t1, padL + slot / 2, padL + chartW - slot / 2, W, 12))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <g className="grid">
           {aL.ticks.map(t => (

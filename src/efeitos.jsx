@@ -547,6 +547,6 @@ export function Ambiente({ setor, menu }) {
   }, [setor, menu])
   return <>
     <div className="ms-ambiente" data-setor={setor} aria-hidden="true"><i ref={onda}/></div>
-    <div className="ms-fundo" data-setor={setor} aria-hidden="true"><i/></div>
+    <div className="ms-fundo" data-setor={setor} aria-hidden="true"/>
   </>
 }

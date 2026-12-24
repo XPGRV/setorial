@@ -6,9 +6,6 @@ import { tamanhoGrafico } from './tamanho-grafico.js'
 // O ponto sob o mouse fica fora do estado do gráfico: quando ele muda, só a
 // camada <Cursor> é refeita (linha, bolinhas e cartão de valores), e no máximo
 // uma vez por quadro. As linhas, o eixo e a legenda não são recalculados.
-//
-// Cada gráfico também informa o seu eixo de datas (`cursor.eixo`). É o que
-// permite marcar a mesma data nos outros gráficos da aba (ver interacao.js).
 
 let seq = 0
 
@@ -31,15 +28,15 @@ function criar() {
     },
     ouvir: f => { ouvintes.add(f); return () => ouvintes.delete(f) },
     versao: () => versao,
-    // propriedades do <svg>; sem eixo de datas, o gráfico só não sincroniza
-    eixo: e => ({ 'data-graf': c.id, 'data-eixo': e ? JSON.stringify(e) : undefined }),
+    // propriedades do <svg>; `mede` libera a régua, para gráficos com eixo de datas
+    svg: mede => ({ 'data-graf': c.id, 'data-mede': mede ? '' : undefined }),
   }
   return c
 }
 
 // Mudança na página causada só pela leitura do cursor (acontece a cada movimento
 // do mouse): quem vigia a página pode ignorar
-const LEITURA = '.hover-card, .ms-medida, .ms-medida-faixa'
+const LEITURA = '.hover-card, .ms-medida, .ms-medida-faixa, .ms-dica'
 export const soLeitura = m => !!m.target.closest?.(`svg, ${LEITURA}`)
   || (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.matches(LEITURA)))
 
@@ -53,13 +50,6 @@ export function Cursor({ de, children }) {
   React.useSyncExternalStore(de.ouvir, de.versao)
   return children(de.valor, de.y)
 }
-
-// Eixos. `W` é a largura do desenho; x0 e x1, onde ficam o primeiro e o último ponto.
-// ano: n posições de janeiro a dezembro (12 meses, 365 dias, 4 trimestres...)
-// tempo: datas corridas, em anos com fração; p = pontos por ano nas séries
-// regulares (12 = mensal) ou 0 quando cada ponto tem a sua data
-export const eixoAno = (n, x0, x1, W) => ({ tipo: 'ano', n, x0, x1, W })
-export const eixoTempo = (t0, t1, x0, x1, W, p = 0) => ({ tipo: 'tempo', t0, t1, x0, x1, W, p })
 
 // ── Tela cheia ───────────────────────────────────────────────────────────────
 // Com um cartão aberto em tela cheia, os gráficos dele são refeitos na altura

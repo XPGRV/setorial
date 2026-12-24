@@ -1,110 +1,24 @@
 // Interações que valem para todos os gráficos, sem mexer em cada um deles:
-//   1. a data sob o cursor é marcada também nos outros gráficos da aba
-//   2. arrastar de uma data a outra mostra a variação entre elas
-//   3. a linha se ajusta ao trocar o período, em vez de trocar de uma vez
+//   1. régua: ligada pelo botão do cartão, mostra a variação entre dois pontos
+//   2. a linha se ajusta ao trocar o período, em vez de trocar de uma vez
 // Os valores mostrados são os que o próprio gráfico pôs no cartão de leitura
 // (data-v); nada é recalculado a partir dos textos.
 
 const calmo = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const GRAFICO = '#conteudo svg[data-eixo]'
-const svgDe = alvo => alvo?.closest?.('svg[data-eixo]')
-const eixoDe = svg => JSON.parse(svg.dataset.eixo)
 const entre = (v, a, b) => Math.max(a, Math.min(b, v))
+const criar = (tag, classe, texto) => { const el = document.createElement(tag); if (classe) el.className = classe; if (texto) el.textContent = texto; return el }
 
-// ── 1. Cursor sincronizado ───────────────────────────────────────────────────
-// Posição de um x da tela no eixo do gráfico: fração do ano ou data em anos.
-function dataEm(e, r, x) {
-  const f = entre(((x - r.left) * (e.W / r.width) - e.x0) / (e.x1 - e.x0), 0, 1)
-  if (e.tipo === 'ano') return (Math.round(f * (e.n - 1)) + .5) / e.n
-  const t = e.t0 + f * (e.t1 - e.t0)
-  return e.p ? (Math.round(t * e.p) + .5) / e.p : t // meio do período escolhido
-}
-// O contrário. Devolve null quando a data não existe no outro gráfico.
-function xDe(e, r, data) {
-  let f
-  if (e.tipo === 'ano') f = e.n > 1 ? Math.floor(data * e.n) / (e.n - 1) : 0
-  else {
-    const t = e.p ? Math.floor(data * e.p + 1e-6) / e.p : data
-    const folga = e.p ? .5 / e.p : .02
-    if (t < e.t0 - folga || t > e.t1 + folga) return null
-    f = (t - e.t0) / ((e.t1 - e.t0) || 1)
-  }
-  return r.left + (e.x0 + entre(f, 0, 1) * (e.x1 - e.x0)) * (r.width / e.W)
-}
-const simular = (svg, tipo, x, y) => svg.dispatchEvent(new MouseEvent(tipo, { bubbles: true, clientX: x, clientY: y, relatedTarget: tipo === 'mouseout' ? document.body : null }))
-
-function sincronizar() {
-  let quadro = 0, ultimo = null
-  const marcados = new Set()
-  // a posição dos gráficos só muda ao rolar: guardada, evita refazer a página a cada movimento
-  let posicoes = new Map(), ondeY = -1, quando = 0
-  const caixa = svg => {
-    const agora = performance.now()
-    if (window.scrollY !== ondeY || agora - quando > 400) { posicoes = new Map(); ondeY = window.scrollY; quando = agora }
-    if (!posicoes.has(svg)) posicoes.set(svg, svg.getBoundingClientRect())
-    return posicoes.get(svg)
-  }
-  const soltar = svg => { marcados.delete(svg); if (svg.isConnected) { simular(svg, 'mouseout', 0, 0); svg.parentElement.removeAttribute('data-sinc') } }
-  const passo = () => {
-    quadro = 0
-    const { svg, x } = ultimo
-    if (!svg?.isConnected) { [...marcados].forEach(soltar); return }
-    if (marcados.delete(svg)) svg.parentElement.removeAttribute('data-sinc')
-    const e = eixoDe(svg), data = dataEm(e, caixa(svg), x)
-    const alt = window.innerHeight, cheio = document.querySelector('[data-cheio].card')
-    const alvos = [...(cheio || document).querySelectorAll(cheio ? 'svg[data-eixo]' : GRAFICO)].flatMap(outro => {
-      if (outro === svg) return []
-      const r = caixa(outro)
-      if (r.bottom < 60 || r.top > alt || !r.width) return []
-      const eo = eixoDe(outro)
-      const px = eo.tipo === e.tipo ? xDe(eo, r, data) : null
-      return px == null ? [] : [[outro, px, r.top + r.height * .3]]
-    })
-    const ficam = new Set(alvos.map(a => a[0]))
-    marcados.forEach(s => { if (!ficam.has(s)) soltar(s) })
-    alvos.forEach(([outro, px, y]) => {
-      if (!marcados.has(outro)) { marcados.add(outro); outro.parentElement.setAttribute('data-sinc', '') }
-      simular(outro, 'mousemove', px, y)
-    })
-  }
-  // o primeiro movimento do quadro vale na hora; os demais esperam o próximo
-  let livre = true
-  const pedir = () => {
-    if (!livre) { quadro ||= requestAnimationFrame(passo); return }
-    livre = false
-    requestAnimationFrame(() => { livre = true })
-    passo()
-  }
-  const mover = e => {
-    if (!e.isTrusted) return
-    const svg = svgDe(e.target)
-    // o cartão de leitura e as folgas em volta não contam como saída do gráfico
-    if (!svg && !marcados.size) return
-    ultimo = { svg, x: e.clientX }
-    pedir()
-  }
-  const sair = () => { if (marcados.size) { ultimo = { svg: null }; pedir() } }
-  document.addEventListener('mousemove', mover, true)
-  document.documentElement.addEventListener('mouseleave', sair)
-  return () => {
-    cancelAnimationFrame(quadro)
-    document.removeEventListener('mousemove', mover, true)
-    document.documentElement.removeEventListener('mouseleave', sair)
-    marcados.forEach(soltar)
-  }
-}
-
-// ── 2. Medir entre dois pontos ───────────────────────────────────────────────
+// ── 1. Régua ─────────────────────────────────────────────────────────────────
 const limpo = el => (el?.textContent || '').replace(/\s+/g, ' ').trim()
 function lerCartao(svg) {
-  const cartao = svg.parentElement.querySelector(':scope > .hover-card')
+  const cartao = svg.parentElement?.querySelector(':scope > .hover-card')
   if (!cartao) return null
-  const linhas = [...cartao.querySelectorAll('.hover-val[data-v]')].map(v => {
-    const nome = [...v.parentElement.children].find(c => c !== v)
-    return { nome: limpo(nome), cor: nome && getComputedStyle(nome).color, v: +v.dataset.v, unidade: limpo(v.querySelector('.hover-unit')) || (/%$/.test(limpo(v)) ? '%' : '') }
+  const linhas = [...cartao.querySelectorAll('.hover-val[data-v]')].map(el => {
+    const nome = [...el.parentElement.children].find(c => c !== el), texto = limpo(el), un = limpo(el.querySelector('.hover-unit'))
+    return { nome: limpo(nome), cor: nome && getComputedStyle(nome).color, v: +el.dataset.v, texto: un ? texto.replace(un, '').trim() : texto, unidade: un || (/%$/.test(texto) ? '%' : '') }
   })
   const risco = svg.querySelector('.ms-cursor line')
-  return linhas.length ? { data: limpo(cartao.querySelector('.hover-month')), linhas, x: risco?.getBoundingClientRect().left } : null
+  return linhas.length && risco ? { data: limpo(cartao.querySelector('.hover-month')), linhas, x: risco.getBoundingClientRect().left } : null
 }
 const numero = (v, casas) => Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
 // Percentuais e séries que passam pelo zero: diferença, não variação relativa
@@ -116,93 +30,146 @@ export function variacao(a, b, unidade) {
   return { d: p, texto: `${sinal(p)}${numero(p, 1)}%` }
 }
 
-function medirNoArraste() {
-  let m = null // { svg, x, de, faixa, painel, andando }
-  let quadro = 0
-  const fechar = () => {
-    cancelAnimationFrame(quadro); quadro = 0
+
+function regua() {
+  const toque = window.matchMedia('(hover: none)').matches
+  let card = null // cartão com a régua ligada
+  let dica = null
+  let m = null // { svg, de, ate, x, preso, faixa, painel }
+  let quadro = 0, espera = 0
+
+  const apagar = () => {
+    cancelAnimationFrame(quadro); cancelAnimationFrame(espera); quadro = espera = 0
     if (!m) return
     m.faixa?.remove(); m.painel?.remove()
     m.svg.parentElement?.removeAttribute('data-medindo')
     m = null
   }
+  const avisar = () => {
+    dica?.remove()
+    dica = criar('div', 'ms-dica', `${toque ? 'Toque' : 'Clique'} no ponto inicial`)
+    dica.setAttribute('role', 'status')
+    card.querySelector('svg[data-mede]')?.parentElement.append(dica)
+  }
+  const botao = c => c.querySelector('.ms-acoes [data-acao=medir]')
+  const desligar = () => {
+    apagar()
+    dica?.remove(); dica = null
+    if (!card) return
+    botao(card)?.setAttribute('aria-pressed', 'false')
+    card.removeAttribute('data-regua')
+    card = null
+  }
+  const ligar = c => {
+    desligar()
+    card = c
+    card.setAttribute('data-regua', '')
+    botao(card)?.setAttribute('aria-pressed', 'true')
+    avisar()
+  }
+
   const desenhar = () => {
-    quadro = 0
-    if (!m?.de || !m.svg.isConnected) { fechar(); return }
-    const ate = lerCartao(m.svg)
-    if (!ate) return
+    if (!m?.de || !m.ate || !m.svg.isConnected) return
     const caixa = m.svg.parentElement
     if (!m.painel) {
-      m.faixa = Object.assign(document.createElement('div'), { className: 'ms-medida-faixa' })
-      m.painel = Object.assign(document.createElement('div'), { className: 'ms-medida' })
+      m.faixa = criar('div', 'ms-medida-faixa')
+      m.painel = criar('div', 'ms-medida')
       m.painel.setAttribute('role', 'status')
       caixa.append(m.faixa, m.painel)
       caixa.setAttribute('data-medindo', '')
     }
-    const [a, b] = ate.x < m.de.x ? [ate, m.de] : [m.de, ate]
+    const [a, b] = m.ate.x < m.de.x ? [m.ate, m.de] : [m.de, m.ate]
     const c = caixa.getBoundingClientRect(), s = m.svg.getBoundingClientRect()
     Object.assign(m.faixa.style, { left: `${a.x - c.left}px`, width: `${b.x - a.x}px`, top: `${s.top - c.top}px`, height: `${s.height}px` })
-    const titulo = document.createElement('b')
-    titulo.textContent = a.data === b.data ? a.data : `${a.data} → ${b.data}`
-    const linhas = b.linhas.flatMap(l => {
+    const mesmo = a.data === b.data
+    const linhas = mesmo ? [] : b.linhas.flatMap(l => {
       const antes = a.linhas.find(o => o.nome === l.nome)
       if (!antes || !Number.isFinite(l.v) || !Number.isFinite(antes.v)) return []
       const { d, texto } = variacao(antes.v, l.v, l.unidade)
-      const linha = document.createElement('span')
-      if (l.nome) { const n = document.createElement('i'); n.textContent = l.nome; n.style.color = l.cor; linha.append(n) }
-      const val = document.createElement('em')
-      val.textContent = texto
+      const nome = criar('i', '', l.nome), val = criar('em', '', texto)
+      nome.style.color = l.cor
       val.dataset.sinal = d > 0 ? 'up' : d < 0 ? 'down' : ''
-      linha.append(val)
+      const linha = criar('span')
+      linha.append(nome, criar('small', '', `${antes.texto} → ${l.texto}`), val)
       return [linha]
     })
-    m.painel.replaceChildren(titulo, ...linhas)
-    const larg = m.painel.offsetWidth, meio = (a.x + b.x) / 2 - c.left
-    m.painel.style.left = `${entre(meio - larg / 2, 4, Math.max(4, c.width - larg - 4))}px`
+    const ato = toque ? 'Toque' : 'Clique'
+    m.painel.replaceChildren(criar('b', '', mesmo ? a.data : `${a.data} → ${b.data}`), ...linhas,
+      criar('p', '', m.preso ? `${ato} para medir de novo` : `${ato} no ponto final`))
+    m.painel.toggleAttribute('data-preso', !!m.preso)
+    // ao lado do trecho medido, para não cobrir as linhas dele
+    const larg = m.painel.offsetWidth, ini = a.x - c.left, fim = b.x - c.left
+    const x = fim + 12 + larg <= c.width ? fim + 12 : ini - 12 - larg >= 0 ? ini - 12 - larg : (ini + fim - larg) / 2
+    m.painel.style.left = `${entre(x, 0, Math.max(0, c.width - larg))}px`
     m.painel.style.top = `${s.top - c.top + 6}px`
   }
   // a leitura do gráfico muda no quadro seguinte ao do mouse
-  const pedir = () => { quadro ||= requestAnimationFrame(() => { quadro = requestAnimationFrame(desenhar) }) }
+  const ler = (svg, usar) => {
+    cancelAnimationFrame(espera)
+    espera = requestAnimationFrame(() => { espera = requestAnimationFrame(() => { const p = lerCartao(svg); if (p) usar(p) }) })
+  }
+  const seguir = () => {
+    quadro ||= requestAnimationFrame(() => {
+      quadro = requestAnimationFrame(() => {
+        quadro = 0
+        const p = m?.de && !m.preso && lerCartao(m.svg)
+        if (p) { m.ate = p; desenhar() }
+      })
+    })
+  }
+  const prender = () => {
+    const este = m
+    este.fechando = true
+    ler(este.svg, p => { if (m === este) { m.ate = p; m.preso = true; desenhar() } })
+  }
+
+  const noGrafico = e => (card && e.isTrusted ? e.target.closest?.('svg[data-mede]') : null)
   const baixar = e => {
-    fechar()
-    const svg = svgDe(e.target)
-    if (!svg || e.button !== 0 || !e.isTrusted) return
-    m = { svg, x: e.clientX, de: lerCartao(svg) }
+    if (!card) return
+    const svg = noGrafico(e)
+    if (!svg || !card.contains(svg)) {
+      // trocar período ou estilo muda o gráfico: a medida antiga não vale mais
+      if (card.contains(e.target) && m) { apagar(); avisar() }
+      return
+    }
+    if (e.button !== 0) return
+    e.stopPropagation(); e.preventDefault() // com a régua, arrastar não aproxima o período
+    if (m?.de && !m.preso && m.svg === svg) { prender(); return }
+    apagar()
+    m = { svg, x: e.clientX }
+    const este = m
+    ler(svg, p => { if (m !== este) return; dica?.remove(); dica = null; m.de = p; m.ate = p; desenhar(); if (m.soltou) prender() })
   }
   const mover = e => {
-    if (!m || m.pronto || !e.isTrusted) return
-    if (!(e.buttons & 1)) { if (!m.painel) m = null; return }
-    if (!m.andando && Math.abs(e.clientX - m.x) < 6) return
-    if (!m.andando) { m.andando = true; getSelection()?.removeAllRanges() }
-    pedir()
+    if (!m || m.preso || !e.isTrusted) return
+    // enquanto um ponto está sendo lido, o cursor do gráfico fica onde foi o clique
+    if (!m.de || m.fechando) { e.stopPropagation(); return }
+    seguir()
   }
-  const soltarBotao = () => {
-    if (!m) return
-    if (!m.andando) { m = null; return }
-    // onde o arraste já aproxima o período, a medida sai junto com ele
-    if (m.svg.hasAttribute('data-zoom')) { fechar(); return }
-    m.pronto = true
-    // o clique que vem junto com o fim do arraste não deve mudar o gráfico
-    const engolir = ev => ev.stopPropagation()
-    window.addEventListener('click', engolir, { capture: true, once: true })
-    setTimeout(() => window.removeEventListener('click', engolir, true), 0)
+  // arrastar também mede: soltar longe do ponto inicial marca o final
+  const soltar = e => {
+    if (!m || m.preso || m.fechando || Math.abs(e.clientX - m.x) < 8) return
+    if (m.de) prender()
+    else m.soltou = true
   }
-  const tecla = e => { if (e.key === 'Escape' && m?.painel) { fechar(); e.stopPropagation() } }
-  // com a medida na tela, trocar qualquer opção do gráfico a dispensa (é um clique novo)
-  window.addEventListener('mousedown', baixar, true)
-  window.addEventListener('mousemove', mover, true)
-  window.addEventListener('mouseup', soltarBotao, true)
-  window.addEventListener('keydown', tecla, true)
-  return () => {
-    fechar()
-    window.removeEventListener('mousedown', baixar, true)
-    window.removeEventListener('mousemove', mover, true)
-    window.removeEventListener('mouseup', soltarBotao, true)
-    window.removeEventListener('keydown', tecla, true)
+  const clique = e => {
+    const b = e.target.closest?.('.ms-acoes [data-acao=medir]')
+    if (b) { const c = b.closest('.card'); if (c === card) desligar(); else ligar(c) } else if (noGrafico(e)) e.stopPropagation()
   }
+  const tecla = e => { if (e.key === 'Escape' && card) { desligar(); e.preventDefault(); e.stopPropagation() } }
+  const tamanho = () => { if (m) { apagar(); avisar() } }
+  // a página mudou por baixo da régua
+  const olho = new MutationObserver(() => {
+    if (card && !card.isConnected) { desligar(); return }
+    if (m && !m.svg.isConnected) { apagar(); avisar() }
+  })
+  olho.observe(document.getElementById('conteudo'), { childList: true, subtree: true })
+  const ouvir = [['mousedown', baixar], ['mousemove', mover], ['mouseup', soltar], ['click', clique], ['dblclick', clique], ['keydown', tecla], ['resize', tamanho]]
+  ouvir.forEach(([t, f]) => window.addEventListener(t, f, true))
+  return () => { desligar(); olho.disconnect(); ouvir.forEach(([t, f]) => window.removeEventListener(t, f, true)) }
 }
 
-// ── 3. Linha que se transforma ───────────────────────────────────────────────
+// ── 2. Linha que se transforma ───────────────────────────────────────────────
 const DURA = 620, CURVA = 'cubic-bezier(.4, 0, .15, 1)', MAX_PONTOS = 3200
 const ler = d => {
   if (/[^MLZ\d\s.,eE-]/.test(d)) return null
@@ -314,6 +281,6 @@ function transformar() {
 }
 
 export function ligarInteracoes() {
-  const fins = [sincronizar(), medirNoArraste(), transformar()]
+  const fins = [regua(), transformar()]
   return () => fins.forEach(f => f())
 }

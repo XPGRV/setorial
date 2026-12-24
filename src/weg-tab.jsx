@@ -1,6 +1,6 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
-import { Cursor, eixoTempo, useCursor, useTamanho } from './cursor.jsx'
+import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { MONTHS_PT, fmt, useFadeOut } from './data-utils.jsx'
 import { ContinuousCard, ContinuousChart, computeMM12, computeMovingAverage } from './continuous-chart.jsx'
 import { WEG_BACKTEST_CHARTS } from './weg-backtest-data.js'
@@ -214,7 +214,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.eixo(eixoTempo(geom.tFirst, geom.tFirst + geom.span, padL, padL + chartW, W))} data-zoom={onZoom ? '' : undefined} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp} onMouseLeave={onLeave}
         onDoubleClick={() => onResetZoom && onResetZoom()}>
         <defs>

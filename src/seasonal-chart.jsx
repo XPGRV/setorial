@@ -1,5 +1,5 @@
 import React from 'react'
-import { Cursor, eixoAno, useCursor, useTamanho } from './cursor.jsx'
+import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { EventDot, MONTHS_PT, buildSeasonal, buildStats, fmt, fmtCompact, useFadeOut, useTrackedYears } from './data-utils.jsx'
 
 // Seasonal chart — futuristic dark style: one current year line, others faded, area fill under current
@@ -153,7 +153,7 @@ const SeasonalChart = ({
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.eixo(eixoAno(12, padL, padL + chartW, W))} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {sortedAsc.map(yr => (

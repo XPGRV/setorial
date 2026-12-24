@@ -273,7 +273,7 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-app .ds-card-label { font: 500 12px var(--font-sans); letter-spacing: 0; text-transform: none; }
 
 /* o selo fica no canto de baixo: legenda e eixo abrem espaço para ele */
-.ciclo-legend { padding-right: 190px; }
+.ciclo-legend { padding-right: 226px; }
 .ciclo-legend:has([data-ds-slot]) { padding-right: 0; }
 .card:has(> .ds-card-host:not(.is-inline), > .ms-acoes-canto):not(:has(.ciclo-legend)) { padding-bottom: 42px; }
 
@@ -787,17 +787,24 @@ svg [data-apagado] { opacity: .1 !important; }
 
 /* ── Gráficos: medir, copiar, tela cheia ─────────────────────────────────── */
 svg[data-graf] { user-select: none; -webkit-user-select: none; }
-[data-sinc] > .hover-card { padding: 8px 12px; box-shadow: 0 0 0 1px var(--grade); }
 [data-medindo] > .hover-card { visibility: hidden; }
 .ms-medida-faixa { position: absolute; pointer-events: none; background: color-mix(in oklab, var(--accent) 9%, transparent); border-inline: 1.5px solid color-mix(in oklab, var(--accent) 55%, transparent); }
-.ms-medida { position: absolute; z-index: 8; pointer-events: none; display: grid; gap: 4px; padding: 11px 15px; border-radius: 16px; background: var(--bloco); box-shadow: var(--sombra-alta); font: 600 13px/1.25 var(--font-sans); color: var(--tinta); white-space: nowrap; animation: ms-medida .16s ease-out; }
+.ms-medida { position: absolute; z-index: 8; pointer-events: none; display: grid; grid-template-columns: auto auto auto; gap: 5px 14px; padding: 13px 16px 11px; border-radius: 16px; background: var(--bloco); box-shadow: var(--sombra-alta); font: 600 13px/1.25 var(--font-sans); color: var(--tinta); white-space: nowrap; animation: ms-medida .16s ease-out; }
 [data-mode=dark] .ms-medida { background: color-mix(in oklab, var(--bloco) 88%, #fff); }
-.ms-medida > b { font-size: 14px; }
-.ms-medida > span { display: flex; justify-content: space-between; gap: 18px; }
+.ms-medida > :is(b, p) { grid-column: 1 / -1; }
+.ms-medida > b { font-size: 14px; margin-bottom: 3px; }
+.ms-medida > p { margin: 3px 0 0; font-size: 12px; font-weight: 500; color: var(--tinta2); }
+.ms-medida > span { display: contents; }
 .ms-medida i { font-style: normal; }
-.ms-medida em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; margin-left: auto; }
+.ms-medida small { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--tinta2); text-align: right; }
+.ms-medida em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .ms-medida em[data-sinal=up] { color: var(--up); }
 .ms-medida em[data-sinal=down] { color: var(--down); }
+[data-regua] svg[data-mede] { cursor: crosshair; }
+[data-medindo]:has(> .ms-medida[data-preso]) .ms-cursor { visibility: hidden; }
+.ms-dica { position: absolute; z-index: 8; top: 6px; left: 50%; translate: -50% 0; pointer-events: none; padding: 9px 14px; border-radius: 12px; background: var(--tinta); color: var(--bloco); font: 600 13px/1 var(--font-sans); white-space: nowrap; animation: ms-medida .2s ease-out; }
+.ms-acoes button[hidden] { display: none; }
+.ms-acoes button[aria-pressed=true] { background: var(--accent); color: var(--bloco); }
 @keyframes ms-medida { from { opacity: 0; transform: translateY(4px); } }
 
 .ms-acoes-canto { position: absolute; right: var(--pad-card); bottom: calc(var(--pad-card) - 1px); z-index: 2; line-height: 0; }
@@ -819,24 +826,28 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 ::view-transition-old(ms-cheio), ::view-transition-new(ms-cheio) { width: 100%; height: auto; animation-duration: .3s; }
 :root.ms-ampliando::view-transition-old(root), :root.ms-ampliando::view-transition-new(root) { animation-duration: .34s; }
 
-/* fundo com profundidade: anda a pouco mais da metade da velocidade da página */
+/* luz do setor no fundo: duas manchas suaves que derivam devagar com a rolagem */
 .ms-app { position: relative; }
-.ms-fundo { display: none; position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
-.ms-fundo i { position: absolute; inset: 0; background: radial-gradient(circle, color-mix(in oklab, var(--c, var(--tinta)) 26%, transparent) 1.1px, transparent 1.6px) 0 0 / 26px 26px; opacity: .55; }
-[data-mode=dark] .ms-fundo i { opacity: .4; }
+.ms-fundo { --luz: 26%; position: fixed; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
+[data-mode=dark] .ms-fundo { --luz: 24%; }
+.ms-fundo::before, .ms-fundo::after { content: ''; position: absolute; width: 1300px; height: 1000px; background: radial-gradient(closest-side, color-mix(in oklab, var(--c, #2fa79b) var(--luz), transparent), transparent); }
+.ms-fundo::before { right: -420px; top: -480px; }
+.ms-fundo::after { left: -560px; bottom: -540px; opacity: .8; }
+@media (max-width: 719px) { .ms-fundo::before, .ms-fundo::after { width: 700px; height: 700px; } .ms-fundo::before { right: -330px; top: -330px; } .ms-fundo::after { left: -350px; bottom: -330px; } }
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .ms-fundo { display: block; }
-    .ms-fundo i { animation: ms-fundo linear both; animation-timeline: scroll(root); }
+    .ms-fundo::before { animation: ms-luz-a linear both; animation-timeline: scroll(root); }
+    .ms-fundo::after { animation: ms-luz-b linear both; animation-timeline: scroll(root); }
   }
 }
-@keyframes ms-fundo { from { transform: none; } to { transform: translateY(calc((100% - 100vh) * .4)); } }
+@keyframes ms-luz-a { to { transform: translateY(45vh); } }
+@keyframes ms-luz-b { to { transform: translateY(-45vh); } }
 
 @media (hover: none) {
   .ms-app .hover-card { display: block !important; pointer-events: none; }
   .ms-acoes button { min-width: 40px; height: 40px; }
   .ms-acoes { margin-block: -12px; }
 }
-@media (max-width: 719px) { .hover-card { top: 0 !important; padding: 8px 11px; } .hover-row { font-size: 12px; } .main .card[data-cheio] { inset: 0; border-radius: 0; } .ciclo-legend { padding-right: 168px; } }
+@media (max-width: 719px) { .hover-card { top: 0 !important; padding: 8px 11px; } .hover-row { font-size: 12px; } .main .card[data-cheio] { inset: 0; border-radius: 0; } .ciclo-legend { padding-right: 210px; } }
 @media print { .ms-fundo, .ms-acoes { display: none; } }
-@media (prefers-reduced-motion: reduce) { .ms-medida, .ms-acoes button[data-aviso]::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ms-medida, .ms-dica, .ms-acoes button[data-aviso]::after { animation: none; } }

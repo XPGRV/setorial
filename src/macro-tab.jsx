@@ -1,5 +1,5 @@
 import React from 'react'
-import { Cursor, eixoTempo, useAltura, useCursor } from './cursor.jsx'
+import { Cursor, useAltura, useCursor } from './cursor.jsx'
 import { useFadeOut } from './data-utils.jsx'
 
 const { useState, useEffect, useMemo, useRef, useLayoutEffect } = React;
@@ -150,7 +150,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
 
   return (
     <div style={{position:'relative', animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg {...cursor.eixo(eixoTempo((firstOrd - 1) / 12, (firstOrd + span - 1) / 12, padL, padL + chartW, W, 12))} ref={svgRef} className="chart-svg" width="100%" height={H}
+      <svg {...cursor.svg(true)} ref={svgRef} className="chart-svg" width="100%" height={H}
         style={{display:'block', overflow:'visible'}}
         onMouseMove={onMouseMove} onMouseLeave={() => cursor.definir(null)}>
 

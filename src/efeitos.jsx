@@ -129,7 +129,7 @@ export function useSurgirCartoes(aba) {
 let ultimo = null // onde o fundo estava, para a próxima página continuar dali
 let ultimoSub = null // o mesmo para a aba aberta dentro do setor
 
-const DESLIZE = { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+const DESLIZE = { duration: 380, easing: 'cubic-bezier(.45, .05, .2, 1)' }
 
 export function useTrilho(setor, aba) {
   const menu = React.useRef(null), marca = React.useRef(null), sub = React.useRef(null), rastro = React.useRef(null)
@@ -171,9 +171,9 @@ export function useTrilho(setor, aba) {
       ultimoSub = { setor, topo: l.top }
     }
 
+    const cor = getComputedStyle(m).backgroundColor
     if (posicionar() && ultimo && !calmo()) {
       const salto = ultimo.topo - m.offsetTop
-      const cor = getComputedStyle(m).backgroundColor
       if (Math.abs(salto) > 1) {
         m.animate([{ transform: `translateY(${salto}px)`, backgroundColor: ultimo.cor }, { transform: 'none', backgroundColor: cor }], DESLIZE)
       }
@@ -188,7 +188,7 @@ export function useTrilho(setor, aba) {
       if (m.offsetWidth) {
         ultimo = {
           topo: m.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop,
-          cor: getComputedStyle(m).backgroundColor,
+          cor,
         }
       }
     }

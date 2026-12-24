@@ -146,9 +146,9 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-menu > .ms-dobra { margin-top: -4px; } /* fechada, não soma o vão do menu */
 .ms-dobra :focus-visible { outline-offset: -3px; }
 /* lista que se desdobra: abre a altura e os itens entram em sequência */
-.ms-dobra { display: grid; grid-template-rows: 0fr; flex: none; transition: grid-template-rows .3s var(--curva); }
+.ms-dobra { display: grid; grid-template-rows: 0fr; flex: none; transition: grid-template-rows .38s cubic-bezier(.45, .05, .2, 1); } /* mesmo ritmo da marca (DESLIZE) */
 .ms-dobra[data-aberta] { grid-template-rows: 1fr; }
-.ms-dobra-dentro { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility .3s; }
+.ms-dobra-dentro { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility .38s; }
 .ms-dobra[data-aberta] > .ms-dobra-dentro { visibility: visible; }
 .ms-sub > *, .ms-grupo .ms-folha { opacity: 0; translate: -8px 0; transition: opacity .14s, translate .14s; }
 .ms-dobra[data-aberta] > .ms-dobra-dentro > .ms-sub > *, .ms-dobra[data-aberta] > .ms-dobra-dentro > .ms-folha { opacity: 1; translate: none;
@@ -462,13 +462,16 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-bloco[data-inclina] :is(.ms-selo, .ms-valor, .ms-mini b) { translate: calc(var(--ix, 0) * 3px) calc(var(--iy, 0) * 2px); }
 @media (hover: none) { .ms-bloco:has(.ms-cab:active) { transform: scale(.985); } }
 
+/* na troca de página o menu fica fora do esmaecer: segue vivo, com o próprio movimento */
+.ms-menu { view-transition-name: ms-menu; }
+::view-transition-group(ms-menu), ::view-transition-new(ms-menu) { animation: none; }
+::view-transition-old(ms-menu) { display: none; }
+
 /* bloco vira página (abertura.js) */
-.ms-abrindo .ms-menu, .ms-fechando .ms-menu { view-transition-name: ms-menu; }
 .ms-abrindo::view-transition-old(root), .ms-abrindo::view-transition-new(root),
 .ms-fechando::view-transition-old(root), .ms-fechando::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .ms-fechando::view-transition-old(root) { z-index: 1; }
 ::view-transition-old(ms-bloco) { animation: route-fade-out .24s ease-out both; }
-::view-transition-group(ms-menu) { animation-duration: .3s; }
 
 /* números que rolam (numeros.js), no lugar do antigo clarão verde e vermelho */
 .ms-app .card-value:is(.rx-flash-up, .rx-flash-down) { animation: none; }
@@ -519,6 +522,9 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-menu .ms-dobra:not([data-flutua]) .ms-folha[aria-current] { background: none; }
 .ms-menu .ms-item:active .ms-selo { scale: .9; }
 .ms-menu .ms-selo { transition: background-color .14s, color .14s, scale .16s var(--curva); overflow: hidden; }
+/* o nome só clareia quando a marca chega embaixo dele */
+.ms-menu .ms-item[aria-current] { transition: color .12s .2s; }
+.ms-menu .ms-item[aria-current] .ms-selo { transition: background-color .12s .2s, color .12s .2s, scale .16s var(--curva); }
 
 /* aviso de carregamento: a linha corre no item até a página abrir */
 .ms-menu[data-carregando] .ms-submarca[data-on]::after, .ms-menu[data-carregando]:not(:has(.ms-submarca[data-on])) .ms-marcador::after {

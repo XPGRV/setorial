@@ -80,20 +80,16 @@ function Grupo({ item, atual, irPara, i }) {
 const ITENS_MENU = Object.fromEntries(SETORES.map(s => [s.id,
   s.itens.map(i => (i.itens?.length === 1 ? { ...i.itens[0], nome: i.nome } : i))]))
 
-// Quais setores estavam abertos: a casca é remontada a cada página, e o menu
-// continua de onde estava em vez de piscar.
-let menuAntes = null
-
 function useAbertos(setor) {
-  const [abertos, setAbertos] = React.useState(() => menuAntes?.abertos || [setor])
-  React.useEffect(() => {
-    if (menuAntes && menuAntes.setor !== setor) setAbertos([setor])
+  const [abertos, setAbertos] = React.useState([setor])
+  const antes = React.useRef(setor)
+  React.useLayoutEffect(() => {
+    if (antes.current !== setor) { antes.current = setor; setAbertos([setor]) }
   }, [setor])
-  React.useEffect(() => { menuAntes = { setor, abertos } }, [setor, abertos])
   // um setor por vez, além daquele em que a pessoa está
   const alternar = (id, lista) => {
     // em tela baixa, a lista recém-aberta rola até aparecer inteira
-    if (!abertos.includes(id)) setTimeout(() => document.getElementById(lista)?.scrollIntoView({ block: 'nearest', behavior: calmo() ? 'auto' : 'smooth' }), 320)
+    if (!abertos.includes(id)) setTimeout(() => document.getElementById(lista)?.scrollIntoView({ block: 'nearest', behavior: calmo() ? 'auto' : 'smooth' }), 400)
     setAbertos(a => (a.includes(id) ? a.filter(x => x !== id) : [...a.filter(x => x === setor), id]))
   }
   return [abertos, alternar]
@@ -241,6 +237,38 @@ function Busca({ aberta, fechar, irPara }) {
   )
 }
 
+// ── Menu lateral ─────────────────────────────────────────────────────────────
+// Fica fora das páginas e nunca é recriado: assim as listas, a marca e a rolagem
+// dele continuam em movimento enquanto a página troca. Cada página só avisa
+// onde está e o que fazer nos cliques.
+let paginaAtual = null
+const ouvintes = new Set()
+const avisarMenu = p => { paginaAtual = p; ouvintes.forEach(f => f()) }
+const ouvirMenu = f => { ouvintes.add(f); return () => ouvintes.delete(f) }
+
+export function MenuLateral() {
+  const pagina = React.useSyncExternalStore(ouvirMenu, () => paginaAtual)
+  return pagina ? <Menu {...pagina}/> : <nav className="ms-menu"/>
+}
+
+function Menu({ setor, atual, irPara, irInicio, rodape, carregando }) {
+  const compacto = useMenuCompacto()
+  const trilho = useTrilho(setor, `${atual?.ds}/${atual?.tab}/${compacto}`)
+  return (
+    <>
+      <a className="ms-pular" href="#conteudo">Ir para os gráficos</a>
+      <nav className="ms-menu" aria-label="Setores" ref={trilho.menu} data-carregando={carregando ? '' : undefined}>
+        {trilho.fundos}
+        <a className="ms-marca" href="/home" onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irInicio() } }}>
+          <img src="/xp-asset-logo.svg" alt="XP Asset Management, início" width="142" height="45"/>
+        </a>
+        <ListaSetores setor={setor} atual={atual} irPara={irPara} irInicio={irInicio} compacto={compacto}/>
+        {rodape && <div className="ms-menu-rodape">{rodape}</div>}
+      </nav>
+    </>
+  )
+}
+
 // ── Casca ────────────────────────────────────────────────────────────────────
 export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarModo, acoes, rodape, carregando, children }) {
   const atual = dataset ? folhaAtual(dataset, tab) : null
@@ -249,8 +277,6 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
   const abrirSetores = () => folhaRef.current?.showModal()
   const fecharSetores = () => folhaRef.current?.close()
   const fecharBusca = React.useCallback(() => setBuscando(false), [])
-  const compacto = useMenuCompacto()
-  const trilho = useTrilho(setor, `${dataset}/${atual?.tab}/${compacto}`)
   useLegendaViva()
   useNumeros()
 
@@ -266,21 +292,12 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
   }, [])
 
   const nav = { setor, atual, irPara, irInicio }
+  React.useLayoutEffect(() => { avisarMenu({ ...nav, rodape, carregando }) })
   const fechando = fn => (...a) => { fecharSetores(); fn(...a) }
   const rotuloModo = modo === 'dark' ? 'Usar modo claro' : 'Usar modo escuro'
 
   return (
-    <div className="ms-app">
-      <a className="ms-pular" href="#conteudo">Ir para os gráficos</a>
-      <nav className="ms-menu" aria-label="Setores" ref={trilho.menu} data-carregando={carregando ? '' : undefined}>
-        {trilho.fundos}
-        <a className="ms-marca" href="/home" onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irInicio() } }}>
-          <img src="/xp-asset-logo.svg" alt="XP Asset Management, início" width="142" height="45"/>
-        </a>
-        <ListaSetores {...nav} compacto={compacto}/>
-        {rodape && <div className="ms-menu-rodape">{rodape}</div>}
-      </nav>
-
+    <>
       <div className="ms-palco">
         <div className="ms-miolo">
           <header className={`ms-topo${atual ? ' is-fixo' : ''}`}>
@@ -322,7 +339,7 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
       </dialog>
 
       <Busca aberta={buscando} fechar={fecharBusca} irPara={irPara}/>
-    </div>
+    </>
   )
 }
 

@@ -3,8 +3,9 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import './reactive.js'
 import HomePage from './home.jsx'
+import { calmo } from './grafico.jsx'
 import { fecharNoBloco } from './abertura.js'
-import { Carregando, Casca, FalhaPagina, Protecao, useModo } from './casca.jsx'
+import { MenuLateral, Carregando, Casca, FalhaPagina, Protecao, useModo } from './casca.jsx'
 import { DATASETS, SETORES, aplicarSetor, guardarDestino, nomeSetor, rotaDe, setorDe } from './setores.js'
 import { runRouteTransition } from './route-transition.js'
 
@@ -213,6 +214,10 @@ const DATASET_INICIAL = {
   transportes: 'transportes', agro: 'agro', software: 'software',
 }
 
+// Desenhar uma aba inteira ocupa o navegador por um instante. Quando os dados já
+// estão na memória, espera o menu e a abertura do bloco terminarem o movimento.
+const respiro = () => new Promise(ok => setTimeout(ok, calmo() ? 0 : 420))
+
 function SetorRoute({ setor }) {
   const [ready, setReady] = React.useState(null)
   const [falhou, setFalhou] = React.useState(false)
@@ -224,6 +229,7 @@ function SetorRoute({ setor }) {
     Promise.all([
       import('./proteinas-entry.jsx'),
       ensureSectionData(setor),
+      respiro(),
     ]).then(([module, payload]) => {
       if (active) setReady({ Component: module.default, ...payload })
     }).catch(erro => {
@@ -264,14 +270,17 @@ function SetorEspera({ setor, carregando, children }) {
 const root = ReactDOM.createRoot(document.getElementById('root'))
 root.render(
   <BrowserRouter>
-    <Routes>
-      <Route path="/"          element={<Navigate to="/home" replace />} />
-      <Route path="/home"      element={<HomePage />} />
-      {SETORES.map(({ id }) => (
-        <Route key={id} path={`/${id}`} element={<SetorRoute key={id} setor={id} />} />
-      ))}
-      <Route path="*"          element={<Navigate to="/home" replace />} />
-    </Routes>
+    <div className="ms-app">
+      <MenuLateral/>
+      <Routes>
+        <Route path="/"          element={<Navigate to="/home" replace />} />
+        <Route path="/home"      element={<HomePage />} />
+        {SETORES.map(({ id }) => (
+          <Route key={id} path={`/${id}`} element={<SetorRoute key={id} setor={id} />} />
+        ))}
+        <Route path="*"          element={<Navigate to="/home" replace />} />
+      </Routes>
+    </div>
   </BrowserRouter>
 )
 

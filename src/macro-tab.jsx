@@ -185,7 +185,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
           const sx = xOfOrd(snapOrd);
           if (sx < padL || sx > W - padR) return null;
           return (
-            <line key={i} x1={sx} x2={sx} y1={padT} y2={padT + chartH}
+            <line key={i} data-serie={s.label} x1={sx} x2={sx} y1={padT} y2={padT + chartH}
               stroke={s.color} strokeWidth={1} strokeDasharray="3 3"
               strokeOpacity={pinnedSnap && s.label !== pinnedSnap ? 0.1 : 0.4}/>
           );
@@ -197,7 +197,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
           const op  = seriesOpacity(s);
           const sw  = seriesWidth(s);
           return (
-            <g key={i} style={{opacity: op, transition:'opacity 0.2s'}}>
+            <g key={i} data-serie={s.label} style={{opacity: op, transition:'opacity 0.2s'}}>
               {sp.solidPath && (
                 <path d={sp.solidPath} fill="none" stroke={s.color} strokeWidth={sw} strokeLinejoin="round"/>
               )}
@@ -277,7 +277,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
       {/* Legend */}
       <div style={{display:'flex', gap:16, flexWrap:'wrap', padding:'6px 0 0', fontSize:12, color:'var(--fg-dim)', alignItems:'center'}}>
         {series.map((s, i) => (
-          <span key={i}
+          <span key={i} data-legenda={s.label}
             style={{
               display:'flex', alignItems:'center', gap:5, cursor:'pointer',
               opacity: pinnedSnap && s.label !== pinnedSnap ? 0.35 : 1,

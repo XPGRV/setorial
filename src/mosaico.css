@@ -425,7 +425,56 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 .d-pop { transform-box: fill-box; transform-origin: center; animation: d-pop .36s var(--curva) both; animation-delay: var(--a, 0ms); }
 @keyframes d-pop { from { opacity: 0; transform: scale(.3); } }
 
-/* ---------- 6. Larguras ---------- */
+/* ---------- 6. Efeitos de cursor e rolagem (efeitos.jsx) ---------- */
+/* luz do cursor: atrás do conteúdo do bloco */
+.ms-bloco { isolation: isolate; }
+.ms-luz { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.ms-luz i { position: absolute; left: -260px; top: -260px; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(closest-side, var(--luz, color-mix(in oklab, var(--c) 17%, transparent)), transparent); }
+.ms-bloco.is-macio { --luz: color-mix(in oklab, var(--c) 22%, transparent); }
+.ms-bloco.is-cheio { --luz: rgb(255 255 255 / .2); }
+.ms-bloco.is-ancora { --luz: rgb(255 90 98 / .3); }
+@media (hover: hover) { .ms-bloco:hover > .ms-luz { opacity: 1; } }
+
+/* bloco que ainda não entrou na tela; o desenho do gráfico espera junto */
+.ms-bloco { transition: opacity .5s var(--curva), transform .6s var(--curva); }
+.ms-bloco[data-surgindo] { opacity: 0; transform: translateY(28px); }
+.ms-bloco[data-surgindo] .ms-graf * { animation-play-state: paused; }
+@media print { .ms-bloco[data-surgindo] { opacity: 1; transform: none; } }
+
+/* menu: fundo do setor aberto e fundo que segue o cursor */
+.ms-menu { isolation: isolate; }
+.ms-marcador, .ms-rastro { position: absolute; z-index: -1; pointer-events: none; border-radius: 15px; }
+.ms-marcador { background: var(--c, var(--tinta)); box-shadow: 0 12px 22px -12px var(--c, transparent); }
+[data-mode=dark] .ms-marcador { box-shadow: none; }
+.ms-rastro { left: 0; top: 0; z-index: -2; opacity: 0; background: color-mix(in oklab, var(--cs, color-mix(in oklab, var(--tinta) 9%, transparent)) 75%, transparent);
+  transition: transform .26s var(--curva), width .26s var(--curva), height .26s var(--curva), background-color .2s, opacity .16s; }
+.ms-rastro[data-sub] { border-radius: 11px; background: color-mix(in oklab, var(--c) 9%, transparent); }
+.ms-rastro[data-on] { opacity: 1; }
+.ms-menu .ms-item[aria-current] { background: none; box-shadow: none; }
+.ms-menu :is(.ms-item, .ms-grupo-topo, .ms-folha:not([aria-current])):hover { background: none; }
+
+/* topo das abas: fica preso, encolhe e mostra o gráfico da vez */
+.ms-contexto { display: none; }
+.ms-topo.is-fixo { position: sticky; top: 4px; z-index: 400; height: 48px; }
+.ms-topo.is-fixo::before { content: ""; position: absolute; z-index: -1; inset: -4px -14px -6px; border-radius: 0 0 20px 20px; background: color-mix(in oklab, var(--chao) 95%, transparent); backdrop-filter: blur(14px); box-shadow: 0 10px 24px -18px rgb(10 24 26 / .5); opacity: 0; pointer-events: none; transition: opacity .18s; }
+.ms-topo[data-compacto]::before { opacity: 1; }
+.ms-topo[data-compacto] .ms-contexto { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; animation: ms-surge .24s var(--curva); --de: 8px; }
+.ms-contexto-texto { display: grid; min-width: 0; line-height: 1.2; }
+.ms-contexto-texto > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-contexto small { font-size: 12px; color: var(--tinta2); }
+.ms-contexto b { font: 600 16px/1.25 var(--f-titulo); letter-spacing: -.01em; animation: ms-surge .2s var(--curva); --de: 6px; }
+.ms-topo[data-compacto] .ms-busca { flex: none; width: 40px; padding: 0; justify-content: center; }
+.ms-topo[data-compacto] .ms-busca :is(span, kbd) { display: none; }
+.ms-topo[data-compacto] .ms-topo-fim { margin-left: 0; }
+.ms-topo[data-compacto] :is(.ms-busca, .ms-botao, .ds-badge, .upload-widget) { height: 40px; min-height: 40px; min-width: 40px; border-radius: 13px; }
+.ms-topo[data-compacto] .upload-widget { padding-block: 3px; }
+.ms-topo[data-compacto] .upload-btn { min-height: 34px; }
+
+/* legenda: série apontada em destaque */
+svg[data-foco] :is(path, line, polyline, polygon, rect, circle, ellipse, text) { transition: opacity .18s !important; }
+svg [data-apagado] { opacity: .1 !important; }
+
+/* ---------- 7. Larguras ---------- */
 @media (min-width: 1700px) {
   :root { --menu: 276px; --vao: 22px; }
   .ms-palco { padding-inline: 20px 40px; }
@@ -463,6 +512,8 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
   .ms-topo { gap: 8px; margin-bottom: 16px; }
   .ms-topo .ms-busca { display: none; }
   .ms-marca-topo { display: flex; align-items: center; min-height: 48px; }
+  .ms-topo[data-compacto] :is(.ms-marca-topo, .upload-widget) { display: none; }
+  .ms-topo[data-compacto] :is(.ms-botao, .ds-badge) { width: 44px; height: 44px; min-height: 44px; }
   .ms-marca-topo img { width: 112px; height: auto; display: block; }
   .ms-topo-fim { gap: 8px; }
   .upload-btn span { display: none; }

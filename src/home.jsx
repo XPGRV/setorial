@@ -6,6 +6,7 @@ import { runRouteTransition } from './route-transition.js'
 import { aplicarSetor, guardarDestino, nomeSetor, rotaDe } from './setores.js'
 import { DATASETS_RESUMO } from './resumo-home.js'
 import { Grafico, Pilula } from './grafico.jsx'
+import { Luz, useSurgir } from './efeitos.jsx'
 import { MES, dataBR, num, ultimo, variacao } from './home-calculos.js'
 import { area, calendario, degraus, duasLinhas, faixaMensal, faixas, janelaLocadoras, limites, mosaico, semanas } from './home-desenhos.jsx'
 
@@ -54,12 +55,15 @@ const Valor = ({ serie, dec = serie.dec, children }) => (
 const Conteudo = ({ desenhar, series }) => desenhar(series)
 
 function Bloco({ area: grade, setor, classe = '', titulo, destino, irPara, dados, precisa, lado, children }) {
+  const [ref, surgindo] = useSurgir(grade)
   const faltam = precisa.filter(([, chave]) => !dados.series[chave])
   const pendente = faltam.map(([ds]) => dados.situacao[ds])
   const erro = pendente.includes('erro')
   const espera = !erro && pendente.some(s => s !== 'pronto')
   return (
-    <section className={`ms-bloco ${classe}`} style={{ '--area': grade }} data-setor={setor} data-bloco={grade} aria-busy={espera || undefined}>
+    <section className={`ms-bloco ${classe}`} style={{ '--area': grade }} data-setor={setor} data-bloco={grade} aria-busy={espera || undefined}
+      ref={ref} data-surgindo={surgindo ? '' : undefined}>
+      <Luz/>
       <div className="ms-bloco-topo">
         <a className="ms-cab" href={rotaDe(destino)} onClick={e => {
           if (e.metaKey || e.ctrlKey || e.shiftKey) return

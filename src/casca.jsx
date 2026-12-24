@@ -2,6 +2,7 @@ import React from 'react'
 import { SETORES, folhaAtual, nomeSetor, rotaDe, setorDe } from './setores.js'
 import { searchDestinations } from './search-catalog.js'
 import { DataStatusBadge } from './status-signal.jsx'
+import { Contexto, useLegendaViva, useTrilho } from './efeitos.jsx'
 
 // Casca do site: menu lateral, topo, barra do celular e busca.
 // A mesma casca envolve a página inicial, as abas e o carregamento.
@@ -180,6 +181,8 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
   const abrirSetores = () => folhaRef.current?.showModal()
   const fecharSetores = () => folhaRef.current?.close()
   const fecharBusca = React.useCallback(() => setBuscando(false), [])
+  const trilho = useTrilho(setor)
+  useLegendaViva()
 
   React.useEffect(() => {
     const h = e => {
@@ -199,7 +202,8 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
   return (
     <div className="ms-app">
       <a className="ms-pular" href="#conteudo">Ir para os gráficos</a>
-      <nav className="ms-menu" aria-label="Setores">
+      <nav className="ms-menu" aria-label="Setores" ref={trilho.menu}>
+        {trilho.fundos}
         <a className="ms-marca" href="/home" onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irInicio() } }}>
           <img src="/xp-asset-logo.svg" alt="XP Asset Management, início" width="142" height="45"/>
         </a>
@@ -209,11 +213,12 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
 
       <div className="ms-palco">
         <div className="ms-miolo">
-          <header className="ms-topo">
+          <header className={`ms-topo${atual ? ' is-fixo' : ''}`}>
             <a className="ms-marca-topo" href="/home" onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irInicio() } }}>
               <img src="/xp-asset-logo.svg" alt="XP Asset Management, início" width="112" height="35"/>
             </a>
-            <button type="button" className="ms-busca" onClick={() => setBuscando(true)}>
+            {atual && <Contexto icone={<Icone nome={setor}/>} aba={atual.grupo ? `${atual.grupo} · ${atual.nome}` : atual.nome} chave={`${dataset}/${atual.tab}`}/>}
+            <button type="button" className="ms-busca" aria-label="Buscar aba ou gráfico" onClick={() => setBuscando(true)}>
               <Icone nome="busca"/><span>Buscar aba ou gráfico</span><kbd>/</kbd>
             </button>
             <div className="ms-topo-fim">

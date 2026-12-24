@@ -528,7 +528,7 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 
 /* brilho do setor aberto: halo por fora e luz na borda; o meio quase não clareia, para o nome continuar legível */
 .ms-halo, .ms-borda { position: absolute; border-radius: inherit; opacity: 0; transition: opacity .28s; }
-.ms-halo { inset: -14px; border-radius: 28px; background: radial-gradient(95px circle at calc(var(--bx, 50%) + 14px) calc(var(--by, 50%) + 14px), color-mix(in oklab, var(--c, var(--tinta)) 60%, transparent), transparent); filter: blur(7px); }
+.ms-halo { inset: -3px; border-radius: 18px; background: radial-gradient(70px circle at calc(var(--bx, 50%) + 3px) calc(var(--by, 50%) + 3px), color-mix(in oklab, var(--c, var(--tinta)) 70%, transparent), transparent); filter: blur(2px); } /* cabe no vão de 4px entre os setores */
 .ms-borda { inset: 0; background: radial-gradient(80px circle at var(--bx, 50%) var(--by, 50%), rgb(255 255 255 / .07), transparent); }
 .ms-borda::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: radial-gradient(90px circle at var(--bx, 50%) var(--by, 50%), rgb(255 255 255 / .95), transparent);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }

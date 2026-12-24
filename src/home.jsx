@@ -4,8 +4,7 @@ import { Casca, Icone, Protecao, useModo } from './casca.jsx'
 import { DataStatusBoard, DataStatusSummary } from './status-signal.jsx'
 import { runRouteTransition } from './route-transition.js'
 import { aplicarSetor, guardarDestino, nomeSetor, rotaDe } from './setores.js'
-import { DATASETS_HOME } from './resumo-home.js'
-import { guardarResumo } from './previa.jsx'
+import { DATASETS_RESUMO } from './resumo-home.js'
 import { Grafico, Pilula } from './grafico.jsx'
 import { Luz, useSurgir } from './efeitos.jsx'
 import { abrirBloco, emAbertura } from './abertura.js'
@@ -21,13 +20,12 @@ function useResumos() {
       const r = await fetch(`/api/resumo-home?dataset=${ds}`, { cache: 'no-store', signal: AbortSignal.timeout(30000) })
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
       const { series } = await r.json()
-      guardarResumo(ds, series)
       setEstado(e => ({ series: { ...e.series, ...series }, situacao: { ...e.situacao, [ds]: 'pronto' } }))
     } catch {
       setEstado(e => ({ ...e, situacao: { ...e.situacao, [ds]: 'erro' } }))
     }
   }, [])
-  React.useEffect(() => { DATASETS_HOME.forEach(buscar) }, [buscar])
+  React.useEffect(() => { DATASETS_RESUMO.forEach(buscar) }, [buscar])
   return { ...estado, buscar }
 }
 

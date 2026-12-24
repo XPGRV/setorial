@@ -216,7 +216,7 @@ const DATASET_INICIAL = {
 
 // Desenhar uma aba inteira ocupa o navegador por um instante. Quando os dados já
 // estão na memória, espera o menu e a abertura do bloco terminarem o movimento.
-const respiro = () => new Promise(ok => setTimeout(ok, calmo() ? 0 : 420))
+const respiro = () => new Promise(ok => setTimeout(ok, calmo() ? 0 : 480))
 
 function SetorRoute({ setor }) {
   const [ready, setReady] = React.useState(null)

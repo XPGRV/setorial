@@ -131,21 +131,29 @@ let ultimo = null // onde o fundo estava, para a próxima página continuar dali
 let ultimoSub = null // o mesmo para a aba aberta dentro do setor
 
 
-// Marca líquida: o fundo se recolhe numa gota junto à borda esquerda (na coluna
-// dos ícones, para não tapar os nomes), estica até o alvo e se abre de novo.
-// `salto` é quanto o ponto de partida está longe do alvo; `gota`, a largura mínima.
-function escorrer(el, salto, gota, cores) {
-  const d = Math.abs(salto), desce = salto < 0, W = el.offsetWidth, H = el.offsetHeight
-  const largura = Math.max(gota, W - d * 2)
-  const estica = Math.min(d * .5, 90), falta = d * .1
-  const [de, para] = cores || []
-  const quadro = (y, w, h, cor, resto) => ({ transform: `translateY(${y}px)`, width: `${w}px`, height: `${h}px`, ...(cor && { backgroundColor: cor }), ...resto })
-  el.animate([
-    quadro(salto, W, H, de, { easing: 'cubic-bezier(.45, .05, .8, .7)' }),
-    quadro(desce ? -(falta + estica) : falta, largura, H + estica, para, { offset: .48, easing: 'cubic-bezier(.2, .5, .3, 1)' }),
-    quadro(desce ? 1 : 0, W + 3, H - 1, para, { offset: .84, easing: 'ease-in-out' }),
-    quadro(0, W, H, para),
-  ], { duration: 480 })
+// Marca líquida: vai do ponto de partida até o alvo e estica de leve no caminho,
+// porque a borda de trás sai um pouco depois da borda da frente. As listas abrem
+// e fecham ao mesmo tempo e movem o alvo; por isso ele é lido a cada quadro, senão
+// a marca seria arrastada no sentido contrário antes de seguir.
+const VIAGEM = 460, ESTICA = 22 // duração e px a mais no ponto mais rápido
+const suave = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (6 * t - 15) + 10))
+function viajar(el, de, alvo, fim) {
+  let quadro = 0, antes = 0, tempo = 0
+  const passo = agora => {
+    // depois de um engasgo do navegador, continua de onde estava em vez de pular
+    tempo += Math.min(34, antes ? agora - antes : 0)
+    antes = agora
+    const l = alvo(), t = tempo / VIAGEM
+    if (!l || t >= 1) { quadro = 0; fim(); return }
+    const d = l.top - de, atraso = Math.min(.16, ESTICA / (Math.abs(d) * 1.9 || 1))
+    const frente = de + d * suave(t / (1 - atraso)), tras = de + d * suave((t - atraso) / (1 - atraso))
+    el.style.top = `${Math.min(frente, tras).toFixed(2)}px`
+    el.style.height = `${(l.height + Math.abs(frente - tras)).toFixed(2)}px`
+    quadro = requestAnimationFrame(passo)
+  }
+  el.style.top = `${de}px`
+  quadro = requestAnimationFrame(passo)
+  return () => cancelAnimationFrame(quadro)
 }
 
 export function useTrilho(setor, aba) {
@@ -159,11 +167,15 @@ export function useTrilho(setor, aba) {
     }
     const por = (el, l) => { for (const k in l) el.style[k] = `${l[k]}px` }
 
+    // durante a viagem, quem cuida de topo e altura é ela
+    let parar = null, pararSub = null
+    const assentar = (el, l, viajando) => por(el, viajando ? { left: l.left, width: l.width } : l)
     const posicionar = () => {
       const alvo = nav.querySelector('.ms-item[aria-current]')
-      if (!alvo?.offsetWidth) return false
-      por(m, lugar(alvo))
-      return true
+      if (!alvo?.offsetWidth) return null
+      const l = lugar(alvo)
+      assentar(m, l, parar)
+      return l
     }
     // aba aberta; com o grupo dela recolhido, a marca descansa no nome do grupo
     let alvoSub = null
@@ -175,25 +187,31 @@ export function useTrilho(setor, aba) {
         const grupo = alvo.closest('.ms-grupo')
         alvo = grupo && !grupo.closest(fechada) ? grupo.querySelector('.ms-grupo-topo') : null
       }
-      if (!alvo) { alvoSub = null; delete ms.dataset.on; return }
+      if (!alvo) { alvoSub = null; pararSub?.(); pararSub = null; delete ms.dataset.on; return }
       const l = lugar(alvo)
-      por(ms, l)
+      assentar(ms, l, pararSub)
       ms.dataset.on = ''
       if (alvo !== alvoSub && !calmo()) {
-        const salto = ultimoSub?.setor === setor ? ultimoSub.topo - l.top : null
-        if (salto == null) ms.animate({ opacity: [0, 1] }, { duration: 260, delay: 90, fill: 'backwards' })
-        else if (Math.abs(salto) > 1) escorrer(ms, salto, l.width * .45)
+        const de = ultimoSub?.setor === setor ? ultimoSub.topo : null
+        if (de == null) ms.animate({ opacity: [0, 1] }, { duration: 260, delay: 90, fill: 'backwards' })
+        else if (Math.abs(de - l.top) > 1) {
+          pararSub?.()
+          const este = alvo
+          pararSub = viajar(ms, de, () => (este.isConnected ? lugar(este) : null), () => { pararSub = null; posicionarSub() })
+        }
       }
       alvoSub = alvo
       ultimoSub = { setor, topo: l.top }
     }
 
     const cor = getComputedStyle(m).backgroundColor
-    if (posicionar() && ultimo && !calmo()) {
-      const salto = ultimo.topo - m.offsetTop
-      if (Math.abs(salto) > 1) {
-        escorrer(m, salto, 48, [ultimo.cor, cor])
-      }
+    const chegada = posicionar()
+    if (chegada && ultimo && !calmo() && Math.abs(ultimo.topo - chegada.top) > 1) {
+      if (ultimo.cor !== cor) m.animate({ backgroundColor: [ultimo.cor, cor] }, { duration: VIAGEM, easing: 'ease-in-out' })
+      parar = viajar(m, ultimo.topo, () => {
+        const alvo = nav.querySelector('.ms-item[aria-current]')
+        return alvo?.offsetWidth ? lugar(alvo) : null
+      }, () => { parar = null; posicionar() })
     }
     posicionarSub()
     // as listas que abrem e fecham empurram os itens: os fundos vão junto
@@ -202,6 +220,7 @@ export function useTrilho(setor, aba) {
     nav.querySelectorAll('.ms-dobra').forEach(d => ro.observe(d))
     return () => {
       ro.disconnect()
+      parar?.(); pararSub?.()
       if (m.offsetWidth) {
         ultimo = {
           topo: m.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop,
@@ -460,11 +479,13 @@ export function Ambiente({ setor, menu }) {
     const el = onda.current
     el.style.left = `${x}px`; el.style.top = `${y}px`
     el.getAnimations().forEach(a => a.cancel())
+    // surge aos poucos, já com a página nova no lugar: sem isso, parecia uma piscada
     el.animate([
-      { transform: 'scale(.02)', opacity: .9 },
-      { opacity: 1, offset: .35 },
+      { transform: 'scale(.1)', opacity: 0 },
+      { opacity: 1, offset: .32 },
+      { opacity: .85, offset: .55 },
       { transform: `scale(${(raio / 400).toFixed(2)})`, opacity: 0 },
-    ], { duration: 1100, easing: 'cubic-bezier(.3, .5, .3, 1)' })
+    ], { duration: 1700, delay: 160, easing: 'cubic-bezier(.35, .3, .4, 1)' })
   }, [setor, menu])
   return <div className="ms-ambiente" data-setor={setor} aria-hidden="true"><i ref={onda}/></div>
 }

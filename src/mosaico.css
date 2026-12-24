@@ -523,8 +523,8 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-menu .ms-item:active .ms-selo { scale: .9; }
 .ms-menu .ms-selo { transition: background-color .14s, color .14s, scale .16s var(--curva); overflow: hidden; }
 /* o nome só clareia quando a marca chega embaixo dele */
-.ms-menu .ms-item[aria-current] { transition: color .12s .25s; }
-.ms-menu .ms-item[aria-current] .ms-selo { transition: background-color .12s .2s, color .12s .2s, scale .16s var(--curva); }
+.ms-menu .ms-item[aria-current] { transition: color .12s .32s; }
+.ms-menu .ms-item[aria-current] .ms-selo { transition: background-color .12s .32s, color .12s .32s, scale .16s var(--curva); }
 
 /* brilho do setor aberto: halo por fora e luz na borda; o meio quase não clareia, para o nome continuar legível */
 .ms-halo, .ms-borda { position: absolute; border-radius: inherit; opacity: 0; transition: opacity .28s; }
@@ -539,42 +539,15 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-menu .ms-item-nome { translate: calc(var(--dock, 0) * 18px) 0; }
 .ms-menu .ms-item > .ms-ponto { translate: calc(var(--dock, 0) * 16px) calc(var(--dock, 0) * -12px); }
 .ms-menu[data-dock] .ms-item .ms-selo { transition: background-color .14s, color .14s; }
-.ms-menu[data-dock] .ms-item[aria-current] .ms-selo { transition: background-color .12s .2s, color .12s .2s; }
+.ms-menu[data-dock] .ms-item[aria-current] .ms-selo { transition: background-color .12s .32s, color .12s .32s; }
 
 /* ambiente: onda de cor atrás da página */
 .ms-app { isolation: isolate; }
 .ms-ambiente { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .ms-ambiente i { position: absolute; width: 800px; height: 800px; margin: -400px 0 0 -400px; border-radius: 50%; opacity: 0;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--c, transparent) 12%, transparent), color-mix(in oklab, var(--c, transparent) 26%, transparent) 62%, transparent); }
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--c, transparent) 5%, transparent), color-mix(in oklab, var(--c, transparent) 11%, transparent) 60%, transparent); }
 
-/* prévia do menu */
-.ms-previa { position: fixed; left: 0; top: 0; z-index: 1050; pointer-events: none; transition: transform .24s var(--curva); }
-.ms-previa-caixa { width: 262px; padding: 15px 18px 14px; border-radius: 20px; background: var(--bloco); color: var(--tinta); box-shadow: var(--sombra-alta); transform-origin: 0 44px; animation: ms-previa .2s var(--curva); transition: opacity .12s; }
-.ms-previa[data-saindo] .ms-previa-caixa { opacity: 0; }
-@keyframes ms-previa { from { opacity: 0; transform: translateX(-8px) scale(.96); } }
-.ms-previa-dentro { animation: ms-previa-troca .18s ease-out; }
-@keyframes ms-previa-troca { from { opacity: 0; } }
-.ms-previa p { margin: 0; }
-.ms-previa-titulo { font-size: 13px; font-weight: 700; color: var(--ct); }
-.ms-previa-nome { font-size: 14px; font-weight: 600; margin-top: 7px !important; }
-.ms-previa-valor { font: 600 29px/1.15 var(--f-titulo); letter-spacing: -.02em; white-space: nowrap; }
-.ms-previa-valor small { font: 500 12.5px var(--font-sans); letter-spacing: 0; color: var(--tinta2); margin-left: 6px; }
-.ms-previa-vari { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 3px !important; }
-.ms-previa .ms-vari { font-size: 13px; gap: 5px; }
-.ms-previa > div > div > svg { display: block; margin: 9px 0 3px; overflow: visible; }
-.ms-previa .area { fill: color-mix(in oklab, var(--c) 13%, transparent); }
-.ms-previa .traco { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.ms-previa circle { fill: var(--c); stroke: var(--bloco); stroke-width: 2; }
-.ms-previa-pe { font-size: 12px; color: var(--tinta2); }
-.ms-previa-mais { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; margin-top: 7px !important; padding-top: 7px; border-top: 1px solid var(--traco); }
-.ms-previa-mais b { white-space: nowrap; }
-.ms-previa-mais small { font-size: 12px; font-weight: 500; color: var(--tinta2); margin-left: 4px; }
-.ms-previa-osso { display: grid; gap: 9px; margin-top: 11px; }
-.ms-previa-osso i { height: 28px; width: 55%; border-radius: 9px; background: var(--poco); animation: ms-osso-pulsa 1s ease-in-out infinite alternate; }
-.ms-previa-osso i + i { height: 50px; width: 100%; }
-@keyframes ms-osso-pulsa { to { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .ms-previa, .ms-previa * { animation: none !important; transition: none !important; } }
-@media print { .ms-previa, .ms-ambiente { display: none; } }
+@media print { .ms-ambiente { display: none; } }
 
 /* ponto de status: só no que está atrasado ou com erro */
 .ms-ponto { --p: var(--ds-red); position: relative; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: var(--p); vertical-align: 2px; animation: ms-ponto .3s var(--curva); }

@@ -258,13 +258,16 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 .card:has(> .ds-card-host:not(.is-inline)):not(:has(.ciclo-legend)) { padding-bottom: 42px; }
 
 /* Cabeçalho dos cartões: mesma medida com ou sem destaque, para nada pular.
-   --g vai de 0 a 1 conforme o cartão entra em destaque (destaque.js). */
+   destaque.js move a faixa (.ms-tinta) e o tamanho do número. */
 .main :is(.card, .ms-tinta) > .card-head { margin: -24px -26px 14px; padding: 24px 26px 18px; border-radius: var(--r-bloco) var(--r-bloco) 22px 22px; }
-.card-price { --num: calc(.72 + .28 * var(--g, 0)); }
-.card-price > .card-value { font-size: clamp(42px, 3.7vw, 53px); line-height: 1; transform: scale(var(--num)); transform-origin: 0 80%; }
-.card-price > [data-ao-lado] { transform: translateX(calc(var(--larg, 0px) * (var(--num) - 1))); }
-.ms-tinta { position: absolute; inset: 0 0 auto; z-index: 1; pointer-events: none; overflow: hidden; }
-.main .card > .ms-tinta > .card-head { margin: 0; height: 100%; box-sizing: border-box; }
+.card-price > .card-value { font-size: clamp(42px, 3.7vw, 53px); line-height: 1; transform-origin: 0 80%; }
+/* cada cartão é pintado à parte: mover a faixa não redesenha os gráficos */
+.main .card { will-change: transform; }
+.main .card:is(:hover, :focus-within, :has(.year-drop, .events-list-popup, .weg-dd-panel, .weg-info-panel)) { z-index: 6; }
+.main .card:has(.year-drop, .events-list-popup, .weg-dd-panel, .weg-info-panel) { z-index: 7; }
+.ms-tinta { position: absolute; inset: 0 0 auto; z-index: 1; pointer-events: none; overflow: hidden; visibility: hidden; }
+.ms-tinta[data-on] { visibility: visible; will-change: clip-path; }
+.main .card > .ms-tinta > .card-head { margin: 0; }
 .ms-tinta *, .card[data-troca] > .card-head, .card[data-troca] > .card-head * { animation: none !important; transition: none !important; }
 
 /* gráfico em destaque: cabeçalho na cor profunda do setor */
@@ -467,7 +470,7 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 /* topo das abas: fica preso, encolhe e mostra o gráfico da vez */
 .ms-contexto { display: none; }
 .ms-topo.is-fixo { position: sticky; top: 4px; z-index: 400; height: 48px; }
-.ms-topo.is-fixo::before { content: ""; position: absolute; z-index: -1; inset: -4px -14px -6px; border-radius: 0 0 20px 20px; background: color-mix(in oklab, var(--chao) 95%, transparent); backdrop-filter: blur(14px); box-shadow: 0 10px 24px -18px rgb(10 24 26 / .5); opacity: 0; pointer-events: none; transition: opacity .18s; }
+.ms-topo.is-fixo::before { content: ""; position: absolute; z-index: -1; inset: -4px -14px -6px; border-radius: 0 0 20px 20px; background: color-mix(in oklab, var(--chao) 97%, transparent); box-shadow: 0 10px 24px -18px rgb(10 24 26 / .5); opacity: 0; pointer-events: none; transition: opacity .18s; }
 .ms-topo[data-compacto]::before { opacity: 1; }
 .ms-topo[data-compacto] .ms-contexto { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; animation: ms-surge .24s var(--curva); --de: 8px; }
 .ms-contexto-texto { display: grid; min-width: 0; line-height: 1.2; }

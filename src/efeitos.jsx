@@ -92,7 +92,7 @@ export function useSurgirCartoes(aba) {
     const espera = new Map()
     document.querySelectorAll('#conteudo .card').forEach((el, i) => {
       const chave = `${aba}/${el.dataset.cardId || i}`
-      const abaixo = el.getBoundingClientRect().top + window.scrollY > limite
+      const abaixo = el.getBoundingClientRect().top > limite
       if (jaSurgiu.has(chave)) return
       if (!abaixo) { jaSurgiu.add(chave); return }
       espera.set(el, chave)
@@ -468,7 +468,8 @@ export function Trilho({ chave }) {
     window.addEventListener(AVISO, ler)
     return () => window.removeEventListener(AVISO, ler)
   }, [chave])
-  if (itens.length < 3) return null
+  // sempre presente, mesmo com um gráfico só: todas as abas têm a mesma moldura
+  if (!itens.length) return null
   return (
     <nav className="ms-trilho" aria-label="Gráficos desta aba" style={{ '--vez': vez }}>
       <i className="ms-trilho-vez" aria-hidden="true"/>

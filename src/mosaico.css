@@ -110,7 +110,7 @@
 }
 
 /* ---------- 2. Base ---------- */
-html { background: var(--chao); -webkit-text-size-adjust: 100%; scrollbar-gutter: auto; }
+html { background: var(--chao); -webkit-text-size-adjust: 100%; scrollbar-gutter: auto; overflow-y: scroll; /* sempre com a barra: abas curtas e longas têm a mesma largura */ }
 :root[data-theme="flux"] body {
   background: var(--chao); color: var(--tinta);
   font: 500 15px/1.45 var(--font-sans); font-feature-settings: normal; font-variant-numeric: tabular-nums;
@@ -497,14 +497,6 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-fechando::view-transition-old(root) { z-index: 1; }
 ::view-transition-old(ms-bloco) { animation: route-fade-out .18s ease-out both; }
 
-/* troca de aba com direção (abertura.js): só o título e os cartões andam */
-.ms-virando-aba .ms-cabeca { view-transition-name: ms-aba-t; }
-.ms-virando-aba #conteudo .main { view-transition-name: ms-aba; }
-.ms-virando-aba .ms-topo { view-transition-name: ms-aba-topo; }
-.ms-virando-aba .ms-barra { view-transition-name: ms-aba-barra; }
-.ms-virando-aba::view-transition { pointer-events: none; }
-.ms-virando-aba::view-transition-group(*) { animation: none; }
-.ms-virando-aba::view-transition-old(ms-aba), .ms-virando-aba::view-transition-new(ms-aba), .ms-virando-aba::view-transition-old(ms-aba-t), .ms-virando-aba::view-transition-new(ms-aba-t) { animation: none; mix-blend-mode: normal; }
 
 /* números que rolam (numeros.js), no lugar do antigo clarão verde e vermelho */
 [data-rola] { position: relative; -webkit-text-fill-color: transparent; }
@@ -1038,9 +1030,6 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 .ms-chegada { position: absolute; left: 0; top: 0; width: 100%; overflow: clip; z-index: 5; pointer-events: none; }
 .ms-chegada > .ms-peca { position: absolute; margin: 0; transform-origin: 0 0; }
 .ms-chegada > p.ms-peca, .ms-chegada > h1.ms-peca { white-space: nowrap; }
-.ms-viagem svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.ms-viagem path { fill: none; stroke: var(--c); stroke-linejoin: round; stroke-linecap: round; transition: stroke .4s; }
-.ms-osso[data-viagem] i { visibility: hidden; }
 .ms-cursor-texto { border-radius: 2px; background: var(--ct); }
 .ms-cartao-voo { border-radius: var(--r-bloco); background: var(--bloco); box-shadow: var(--sombra); }
 .ms-barra-voo { border-radius: 9px; background: currentColor; color: var(--tinta); overflow: hidden; }

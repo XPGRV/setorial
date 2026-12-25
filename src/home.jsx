@@ -99,6 +99,9 @@ function Bloco({ area: grade, setor, classe = '', titulo, destino, irPara, dados
 }
 
 const MEDIDAS = [['boi', 'Boi'], ['carne', 'Carne'], ['exportacao', 'Exportação'], ['abates', 'Abates']]
+// gráfico que cada medida abre; o volume exportado não tem gráfico próprio e abre o preço de exportação
+const CARTAO_BOI = Object.fromEntries([['boi', 'precos', 'card-cattle'], ['carne', 'precos', 'card-carne-mi'], ['exportacao', 'precos', 'card-carne-me'], ['abates', 'abates', 'card-abates']]
+  .map(([k, tab, cardId]) => [k, { dataset: 'beef_br', tab, cardId }]))
 const GRAOS = [['soja', 'Soja'], ['milho', 'Milho'], ['algodao', 'Algodão']]
 
 function Ancora({ serie, janela }) {
@@ -170,7 +173,7 @@ export default function HomePage() {
 
         <Referencia.Provider value={ref}>
         <div className="ms-mosaico">
-          <Bloco {...comum} area="a" setor="proteinas" classe="is-ancora" destino={{ dataset: 'beef_br', tab: medida === 'boi' || medida === 'carne' ? 'precos' : 'abates' }}
+          <Bloco {...comum} area="a" setor="proteinas" classe="is-ancora" destino={CARTAO_BOI[medida]}
             precisa={[['beef_br', medida]]}
             lado={<Pilula rotulo="Medida do mosaico" valor={medida} aoMudar={setMedida} opcoes={MEDIDAS}/>}>
             {S => <Ancora key={medida} serie={S[medida]} janela={janela}/>}

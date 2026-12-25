@@ -6,7 +6,6 @@ import { createPortal } from 'react-dom'
 //   pos     pontos [x, y] que o cursor pode ler
 //   dica    conteúdo da leitura do ponto i
 //   marca   destaque desenhado sobre o ponto i
-//   linha   { pontos: [data, x, y], bolas } da linha que viaja até a aba
 //   dois    procura o ponto mais próximo nas duas direções (padrão: só em x)
 
 export const calmo = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -56,8 +55,6 @@ export function Grafico({ desenhar, className = '' }) {
     return desenhar(w, h, primeira.current && !calmo())
   }, [desenhar, w, h])
   React.useEffect(() => { if (g) primeira.current = false }, [g])
-  // a linha que pode viajar até a aba (viagem.js)
-  React.useEffect(() => { ref.current.linha = g?.linha ? { ...g.linha, w, h } : null }, [g])
   React.useEffect(() => { setI(null) }, [desenhar])
   React.useEffect(() => {
     if (i == null) return

@@ -1,5 +1,4 @@
 import { calmo } from './grafico.jsx'
-import { pararVoo, pousar } from './viagem.js'
 
 // A tela de carregamento vira a página: cada peça parte de onde estava na espera.
 // O nome do setor encolhe até a trilha, o nome da aba é digitado, os cartões
@@ -23,7 +22,7 @@ export function fotografarEspera() {
     titulo: { el: h1.cloneNode(true), ...texto(h1), cor: getComputedStyle(h1).color },
     aviso: { el: p.cloneNode(true), ...texto(p) },
     selo: selo && caixa(selo),
-    cartoes: [...espera.querySelectorAll('.ms-osso')].map(c => ({ ...caixa(c), barras: c.hasAttribute('data-viagem') ? [] : [...c.children].map(b => ({ ...caixa(b), op: +getComputedStyle(b).opacity })) })),
+    cartoes: [...espera.querySelectorAll('.ms-osso')].map(c => ({ ...caixa(c), barras: [...c.children].map(b => ({ ...caixa(b), op: +getComputedStyle(b).opacity })) })),
   }
 }
 // a caixa do texto em si, e não a do bloco, que ocupa a linha toda
@@ -36,7 +35,7 @@ function texto(el) {
 
 export function chegar(foto) {
   const conteudo = document.getElementById('conteudo'), app = document.querySelector('.ms-app')
-  if (!foto || !conteudo?.querySelector('.ms-cabeca')) return pararVoo()
+  if (!foto || !conteudo?.querySelector('.ms-cabeca')) return
   const camada = document.createElement('div')
   camada.className = 'ms-chegada'
   camada.setAttribute('aria-hidden', 'true')
@@ -62,7 +61,9 @@ export function chegar(foto) {
     const letreiro = conteudo.querySelector('.rx-ticker')
     if (letreiro) anima(letreiro, [{ clipPath: 'inset(0 50% 0 50% round 16px)', opacity: 0 }, { clipPath: 'inset(0 0 0 0 round 16px)', opacity: 1 }], { duration: 520, delay: ESPERA + 160 })
     const novos = [...conteudo.querySelectorAll('.main > .card')]
-    foto.cartoes.forEach((velho, i) => novos[i] ? cartao(velho, novos[i], i, peca, anima, animas) : sumir(velho, peca, anima))
+    // a página pode abrir já rolada até um gráfico: a espera vira o que está à vista
+    const k = Math.max(0, novos.findIndex(c => caixa(c).top > 40))
+    foto.cartoes.forEach((velho, i) => novos[k + i] ? cartao(velho, novos[k + i], i, peca, anima) : sumir(velho, peca, anima))
   } catch (erro) { console.error(erro); animas.forEach(a => a.cancel()) }
 
   const fim = () => { clearTimeout(prazo); window.removeEventListener('pointerdown', apressar, true); camada.remove() }
@@ -75,6 +76,14 @@ export function chegar(foto) {
 
 function titulo(foto, cabeca, peca, anima) {
   const trilha = cabeca.querySelector('.ms-trilha'), h1 = cabeca.querySelector('h1')
+  if (caixa(h1).top < 60) { // rolada: o título ficou acima e o topo preso já diz a aba
+    for (const t of [foto.titulo, foto.aviso]) {
+      const g = peca(t.el, t)
+      Object.assign(g.style, t.estilo)
+      anima(g, { opacity: [1, 0], transform: ['none', 'translateY(-14px)'] }, { duration: 240, fill: 'both', easing: 'ease-out' })
+    }
+    return
+  }
   if (trilha) {
     const T = foto.titulo, para = texto(trilha), k = para.width / T.width
     const g = peca(T.el, T)
@@ -133,14 +142,12 @@ const barraDe = (b, peca) => {
   return g
 }
 
-function cartao(velho, novo, i, peca, anima, animas) {
+function cartao(velho, novo, i, peca, anima) {
   // a entrada comum do cartão deslocaria a medida
   if (!novo.hasAttribute('data-surgindo')) novo.style.animation = 'none'
   const n = caixa(novo)
   if (novo.hasAttribute('data-surgindo') || n.top > window.innerHeight - 60) return sumir(velho, peca, anima, n.top - velho.top)
   const svg = novo.querySelector('svg[data-graf], svg[data-area]')
-  const voo = i ? null : pousar(svg)
-  if (voo) animas.push(voo)
   const raio = getComputedStyle(novo).borderTopLeftRadius, sobra = Math.max(0, n.height - velho.height), dura = VOO + i * 60
   // o cartão sai do lugar e do tamanho da espera
   descer(velho.barras, peca, anima)

@@ -1,5 +1,4 @@
 import { calmo } from './grafico.jsx'
-import { decolar, voar } from './viagem.js'
 
 // O bloco da página inicial se abre até virar a página do setor. Na volta ao
 // início, a página se fecha no bloco de onde saiu. Usa a transição nativa do
@@ -43,7 +42,7 @@ const pode = () => !!document.startViewTransition && !calmo() && !emCurso
 export function abrirBloco(bloco, setor, navegar) {
   if (!pode() || !visivel(bloco)) return false
   bloco.style.transform = 'none'
-  const de = recorte(bloco), viagem = decolar(bloco)
+  const de = recorte(bloco)
   ultimo = { setor, bloco: bloco.dataset.bloco, topo: bloco.getBoundingClientRect().top }
   bloco.style.viewTransitionName = 'ms-bloco'
   transicao('ms-abrindo', {
@@ -51,7 +50,6 @@ export function abrirBloco(bloco, setor, navegar) {
       navegar()
       await esperar(() => !document.querySelector('.ms-mosaico'))
       window.scrollTo(0, 0)
-      voar(viagem)
     },
     mover: () => document.documentElement.animate({ clipPath: [de, 'inset(0px 0px 0px 0px round 0px)'] },
       { duration: 560, easing: CURVA, fill: 'both', pseudoElement: '::view-transition-new(root)' }),
@@ -84,56 +82,73 @@ export function fecharNoBloco(setor, navegar) {
 }
 
 // Troca de aba dentro do setor: a aba que vem depois no menu entra pela direita e a
-// anterior sai pela esquerda; ao voltar, o contrário. Menu, topo e barra ficam parados.
-const PASSO = 30
-const paginas = () => [['ms-aba-t', '.ms-cabeca'], ['ms-aba', '.main']].map(([nome, s]) => [nome, document.querySelector(`#conteudo ${s}`)])
-const ENTRA = { duration: 380, easing: 'cubic-bezier(.22, .8, .25, 1)', fill: 'backwards' }
-const entrada = s => [{ transform: `translateX(${PASSO * s}px)`, opacity: 0 }, { opacity: 1, offset: .6 }, { transform: 'none', opacity: 1 }]
-// os cartões já chegam com a página: não sobem de novo por conta própria
-const semSubir = () => document.querySelectorAll('#conteudo .main > .card:not([data-surgindo])').forEach(c => { c.style.animation = 'none' })
+// anterior sai pela esquerda; ao voltar, o contrário. A saída começa no clique e corre
+// fora do código da página, então a montagem da aba nova não a trava. Menu, topo e
+// barra ficam parados.
+const SAI = 120, TROCA = 60, ENTRA = 440 // ms; TROCA é quando a aba nova começa a ser montada
+const passo = () => (window.innerWidth < 720 ? 14 : 24) // cabe na margem: não cria rolagem lateral
+const paginas = () => [...document.querySelectorAll('#conteudo .ms-cabeca, #conteudo .rx-ticker, #conteudo .main')]
+let indo = null // { sentido, trocar, montada, fim, prazo } antes de a aba nova ser pedida
+let saidas = []
+let pedida = false // a troca veio de um clique, e não do voltar do navegador
+const largarSaidas = () => { saidas.forEach(a => a.cancel()); saidas = [] }
 
-// `montada` diz se a aba nova já está na página. Devolve uma promessa que termina
-// com ela no lugar.
-let pendente = null // troca pedida que o navegador ainda não começou
-// voltou atrás antes de a página virar: fica onde está
-export const desistirDaAba = () => { if (pendente) Object.assign(pendente, { trocar: () => {}, montada: () => true }) }
+// Devolve uma promessa que termina com a aba nova no lugar
 export function virarAba(sentido, trocar, montada) {
   // outro clique antes de a página virar: vale o último
-  if (pendente) { Object.assign(pendente, { trocar, montada }); return pendente.fim }
-  if (!pode()) { trocar(); return Promise.resolve() }
-  const minha = pendente = { trocar, montada }
-  return minha.fim = new Promise(ok => {
-    const antes = paginas().map(([, el]) => el?.getBoundingClientRect().top || 0)
-    let desvio = []
-    transicao('ms-virando-aba', {
-      trocar: async () => {
-        pendente = null
-        minha.trocar()
-        await esperar(minha.montada)
-        window.scrollTo({ top: 0, behavior: 'instant' })
-        semSubir()
-        // a página que sai continua na altura em que estava na tela
-        desvio = paginas().map(([, el], i) => antes[i] - (el?.getBoundingClientRect().top || 0))
-      },
-      mover: () => {
-        const raiz = document.documentElement
-        const animas = paginas().flatMap(([nome], i) => [
-          raiz.animate([{ transform: `translate(0, ${desvio[i]}px)`, opacity: 1 }, { transform: `translate(${-PASSO * sentido}px, ${desvio[i]}px)`, opacity: 0 }],
-            { duration: 170, easing: 'ease-in', fill: 'both', pseudoElement: `::view-transition-old(${nome})` }),
-          raiz.animate(entrada(sentido), { ...ENTRA, delay: 70, pseudoElement: `::view-transition-new(${nome})` }),
-        ])
-        return { cancel: () => animas.forEach(a => a.cancel()) }
-      },
-      fim: () => { if (pendente === minha) pendente = null; ok() },
-    })
+  if (indo) { Object.assign(indo, { trocar, montada }); return indo.fim }
+  const minha = { trocar, montada }
+  const pedir = async () => {
+    indo = null
+    pedida = true
+    minha.trocar()
+    await esperar(minha.montada)
+    pedida = false
+    largarSaidas() // a aba não mudou: volta ao que era
+  }
+  if (calmo()) return pedir()
+  largarSaidas()
+  saidas = paginas().map(el => el.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-passo() * sentido}px)`, opacity: 0 }],
+    { duration: SAI, easing: 'cubic-bezier(.4, 0, .9, .6)', fill: 'forwards' }))
+  indo = minha
+  minha.fim = new Promise(ok => {
+    minha.acabar = ok
+    minha.prazo = setTimeout(() => pedir().then(ok), TROCA)
   })
+  return minha.fim
+}
+// voltou atrás antes de a página virar: fica onde está
+export function desistirDaAba() {
+  if (!indo) return
+  const { prazo, acabar } = indo
+  indo = null
+  clearTimeout(prazo)
+  saidas.forEach(a => a.reverse())
+  acabar()
 }
 
-// Voltar e avançar do navegador trocam a aba sem passar por aqui: só a entrada
+// Chamar com a aba nova já na página, antes de ela ser pintada
+export function subirPagina() {
+  if (pedida) window.scrollTo({ top: 0, behavior: 'instant' })
+}
 export function entrarDeLado(sentido) {
-  if (calmo() || emCurso) return
-  semSubir()
-  for (const [, el] of paginas()) el?.animate(entrada(sentido), ENTRA)
+  largarSaidas()
+  if (calmo()) return
+  const cartoes = [...document.querySelectorAll('#conteudo .main > .card:not([data-surgindo])')]
+  // os cartões já chegam com a página: não sobem de novo por conta própria
+  cartoes.forEach(c => { c.style.animation = 'none' })
+  for (const el of paginas()) {
+    el.animate({ transform: [`translateX(${passo() * sentido}px)`, 'none'] }, { duration: ENTRA, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' })
+    el.animate({ opacity: [0, 1] }, { duration: 260, easing: 'ease-out', fill: 'backwards' })
+  }
+  // o gráfico se desenha quando a página já está quase parada
+  cartoes.forEach(c => c.getAnimations({ subtree: true }).forEach(a => {
+    const { iterations, fill } = a.effect.getTiming()
+    if (!(a instanceof CSSAnimation) || a.effect.target === c || iterations !== 1) return
+    // enquanto espera, fica como no começo: sem isso a área aparecia pronta e sumia
+    a.effect.updateTiming({ fill: fill === 'none' || fill === 'auto' ? 'backwards' : fill === 'forwards' ? 'both' : fill })
+    a.currentTime = (a.currentTime || 0) - 180
+  }))
 }
 
 // Claro/escuro: o modo novo se abre em círculo a partir do botão

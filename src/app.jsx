@@ -5,7 +5,7 @@ import { DATASETS, FOLHAS, aplicarSetor, folhaAtual, guardarDestino, nomeSetor, 
 import { CONSULTA_CELULAR } from './tamanho-grafico.js'
 import { runRouteTransition } from './route-transition.js'
 import { useSurgirCartoes } from './efeitos.jsx'
-import { desistirDaAba, entrarDeLado, fecharNoBloco, virarAba } from './abertura.js'
+import { desistirDaAba, entrarDeLado, fecharNoBloco, subirPagina, virarAba } from './abertura.js'
 import { topoDoCartao, useDestaque } from './destaque.js'
 import { useTrechoNovo } from './trecho-novo.js'
 import { THEMES, ThemePicker } from './reactive.js'
@@ -178,6 +178,13 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
     }
   }, [dashboardSection, activeDataset, tab]);
 
+  // Vindo da página inicial ou da busca, a página já abre no gráfico pedido.
+  React.useLayoutEffect(() => {
+    if (folhaAberta.current !== folha) { subirPagina(); return; }
+    const pedido = retirarDestino(dashboardSection);
+    const el = pedido && document.querySelector(`[data-card-id="${pedido.cardId}"]`);
+    if (el) return segurarNoGrafico(el);
+  }, [folha]);
   useSurgirCartoes(`${activeDataset}/${tab}`);
   useDestaque(`${activeDataset}/${tab}`);
   React.useLayoutEffect(() => {
@@ -204,8 +211,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
       if (dest.cardId) {
         const el = document.querySelector(`[data-card-id="${dest.cardId}"]`);
         if (el) {
-          const top = topoDoCartao(el) - 80;
-          window.scrollTo({ top, behavior: 'smooth' });
+          window.scrollTo({ top: alturaDe(el), behavior: 'smooth' });
           rxHighlightCard(el);
           return;
         }
@@ -215,13 +221,6 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
     };
     virou.then(() => setTimeout(go, 70));
   }, [dashboardSection, routeNavigate, abrirAba]);
-
-  useEffect(() => {
-    const pending = retirarDestino(dashboardSection);
-    if (!pending) return;
-    const timer = setTimeout(() => navigateTo(pending), 100);
-    return () => clearTimeout(timer);
-  }, [dashboardSection, navigateTo]);
 
   const casca = {
     setor: dashboardSection, dataset: activeDataset, tab,
@@ -315,6 +314,22 @@ function ComingSoon({ name, icon }) {
       <div style={{fontSize:13,textAlign:'center',maxWidth:340}}>Em breve — dados e gráficos desta empresa serão adicionados aqui.</div>
     </main>
   );
+}
+
+// Rolagem que deixa o gráfico no alto da tela; o primeiro fica com o título da página
+const alturaDe = el => (el === document.querySelector('#conteudo .main .card') ? 0 : topoDoCartao(el) - 80);
+
+// Abre no gráfico e continua nele enquanto os cartões acertam a altura, até a
+// pessoa mexer na página.
+function segurarNoGrafico(el) {
+  const ir = () => window.scrollTo({ top: alturaDe(el), behavior: 'instant' });
+  const olho = new ResizeObserver(ir), gestos = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  const soltar = () => { olho.disconnect(); clearTimeout(prazo); gestos.forEach(g => window.removeEventListener(g, soltar, true)); };
+  const prazo = setTimeout(soltar, 1500);
+  gestos.forEach(g => window.addEventListener(g, soltar, { capture: true, passive: true }));
+  ir();
+  if (alturaDe(el)) olho.observe(document.querySelector('#conteudo .main'));
+  return soltar;
 }
 
 // Realça um card com pulso na cor de destaque (Web Animations API)

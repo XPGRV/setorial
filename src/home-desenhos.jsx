@@ -75,7 +75,6 @@ export const degraus = s => (w, h, prim) => {
   const pico = v.indexOf(Math.max(...v))
   o += `<text class="forte" x="${X(pico)}" y="${Y(v[pico]) - 9}">${num(v[pico])}</text><circle cx="${X(corte)}" cy="${Y(p[corte - 1].v)}" r="6" fill="var(--cn)" stroke="var(--c)" stroke-width="3"/>`
   return {
-    linha: { pontos: p.flatMap((q, i) => [i, i + 1].map(k => [`${q.ano}-${String(q.mes).padStart(2, '0')}`, X(k), Y(q.v)])) },
     svg: o, pos: p.map((q, i) => [X(i + 0.5), Y(q.v)]), rotulo: `Selic, média mensal desde ${p[0].ano}, e projeção de CDI até ${p.at(-1).ano}.`,
     marca: i => `<path d="M${X(i + 0.5)} ${Y(p[i].v)}V${h - b}" stroke="var(--cn)" stroke-width="1.5"/><circle cx="${X(i + 0.5)}" cy="${Y(p[i].v)}" r="5" fill="var(--cn)"/>`,
     dica: i => <><T>{MES[p[i].mes - 1]}/{p[i].ano}{p[i].proj ? `, CDI projetado em ${s.foto}` : ', Selic realizada'}</T><br/><b>{num(p[i].v)}%</b> ao ano</>,
@@ -94,7 +93,6 @@ export const semanas = s => (w, h, prim) => {
   })
   o += `<text x="0" y="${h - 3}">${dataBR(p[0][0]).slice(3)}</text><text x="${w}" y="${h - 3}" text-anchor="end">${dataBR(p.at(-1)[0]).slice(3)}</text>`
   return {
-    linha: { pontos: p.map((q, i) => [q[0], X(i), Y(q[1])]), bolas: r },
     svg: o, pos: p.map((q, i) => [X(i), Y(q[1])]), rotulo: `${s.nome} por semana, em ${s.un}.`,
     marca: i => `<circle cx="${X(i)}" cy="${Y(p[i][1])}" r="${r + 4}" fill="none" stroke="var(--cn)" stroke-width="2.5"/>`,
     dica: i => <><T>Semana de {dataBR(p[i][0])}</T><br/><b>{num(p[i][1], s.dec)}</b> {s.un}</>,
@@ -146,7 +144,6 @@ export const duasLinhas = (s1, s2) => (w, h, prim) => {
   })
   o += `<text x="0" y="${h - 3}">${dataBR(a[0][0]).slice(3)}</text><text x="${w}" y="${h - 3}" text-anchor="end">${dataBR(a.at(-1)[0]).slice(3)}</text>`
   return {
-    linha: { pontos: pa.map((q, i) => [a[i][0], ...q]) },
     svg: o, pos: pa.map((q, i) => [q[0], Math.min(q[1], pb[i][1])]), rotulo: `Preço de ${s1.nome.toLowerCase()} e ${s2.nome.toLowerCase()} no mercado interno, em ${s1.un}.`,
     marca: i => `<path d="M${pa[i][0]} ${pa[i][1]}V${pb[i][1]}" stroke="var(--tinta)" stroke-width="1.5"/><circle cx="${pa[i][0]}" cy="${pa[i][1]}" r="5" fill="var(--c)"/><circle cx="${pb[i][0]}" cy="${pb[i][1]}" r="5" fill="var(--par)"/>`,
     dica: i => <><T>{dataBR(a[i][0])}</T><Lista itens={[[s1.nome, num(a[i][1])], [s2.nome, num(b[i][1])], ['Diferença', num(Math.abs(b[i][1] - a[i][1]))]]}/></>,
@@ -187,7 +184,6 @@ export const area = s => (w, h, prim) => {
   const X = lin(0, p.length - 1, 6, w - 12), Y = lin(Math.min(...v), Math.max(...v), h - 34, 8), c = p.map((q, i) => [X(i), Y(q[1])]), u = c.at(-1)
   return {
     svg: `<path d="${caminho(c)}V${h - 20}H6Z" fill="var(--c)" opacity=".22"/><path d="${caminho(c)}" pathLength="1" fill="none" stroke="var(--c)" stroke-width="3" stroke-linejoin="round" ${entra(prim, 'd-traco')}/><circle cx="${u[0]}" cy="${u[1]}" r="6" fill="var(--c)" stroke="var(--cs)" stroke-width="3"/><text x="6" y="${h - 3}">${dataBR(p[0][0]).slice(3)}</text><text x="${w - 6}" y="${h - 3}" text-anchor="end">${dataBR(p.at(-1)[0]).slice(3)}</text>`,
-    linha: { pontos: c.map((q, i) => [p[i][0], ...q]) },
     pos: c, rotulo: `${s.nome}, preço diário em ${s.un}.`,
     marca: i => `<path d="M${c[i][0]} ${c[i][1]}V${h - 20}" stroke="var(--c)" stroke-width="1.5"/><circle cx="${c[i][0]}" cy="${c[i][1]}" r="5" fill="var(--c)"/>`,
     dica: i => <><T>{dataBR(p[i][0])}</T><br/><b>{num(p[i][1], s.dec)}</b> {s.un}</>,

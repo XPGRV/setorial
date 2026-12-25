@@ -93,7 +93,9 @@ export function useNumeros() {
         const novos = entrou.filter(e => e.isConnected && !e.closest('.ms-tinta'))
         if (saiu.length === novos.length) novos.forEach((el, i) => { if (saiu[i]) trocas.set(el, saiu[i]) })
       }
-      trocas.forEach((antes, el) => { if (el.isConnected) rolar(el, antes) })
+      // com a barra do tempo na mão, o número troca seco: rolando, ele nunca chegaria
+      const seco = document.documentElement.hasAttribute('data-arrasta')
+      trocas.forEach((antes, el) => { if (el.isConnected) seco ? parar(el) : rolar(el, antes) })
     })
     olho.observe(area, { subtree: true, childList: true, characterData: true, characterDataOldValue: true })
     return () => { olho.disconnect(); area.querySelectorAll('[data-rola]').forEach(parar) }

@@ -1,6 +1,7 @@
 import React from 'react'
 import { Cursor, useAltura, useCursor } from './cursor.jsx'
 import { useFadeOut } from './data-utils.jsx'
+import { LinhaDoTempo } from './linha-do-tempo.jsx'
 
 const { useState, useEffect, useMemo, useRef, useLayoutEffect } = React;
 
@@ -48,7 +49,8 @@ function ordToMoYr(ord) {
 
 // ── SelicSnapshotChart ────────────────────────────────────────────────────────
 
-function SelicSnapshotChart({ series, height = 320 }) {
+// `dominio`: pontos que definem os eixos, quando não são só os das séries à mostra
+function SelicSnapshotChart({ series, dominio, height = 320 }) {
   const cursor = useCursor();
   const svgRef = useRef(null);
   const [svgW, setSvgW] = useState(760);
@@ -79,7 +81,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
   const clipId = `macro-clip-${React.useId().replace(/:/g, '')}`;
 
   const allPoints = useMemo(() =>
-    series.flatMap(s => s.rows.filter(r => r.value != null)), [series]);
+    dominio || series.flatMap(s => s.rows.filter(r => r.value != null)), [series, dominio]);
 
   if (!allPoints.length) return (
     <div style={{height, display:'flex', alignItems:'center', justifyContent:'center', color:'var(--fg-dim)', fontSize:13}}>
@@ -191,7 +193,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
           const sx = xOfOrd(snapOrd);
           if (sx < padL || sx > W - padR) return null;
           return (
-            <line key={s.label} data-serie={s.label} x1={sx} x2={sx} y1={padT} y2={padT + chartH}
+            <line key={s.chave || s.label} data-serie={s.label} x1={sx} x2={sx} y1={padT} y2={padT + chartH}
               stroke={s.color} strokeWidth={1} strokeDasharray="3 3"
               strokeOpacity={pinnedSnap ? (s.label === pinnedSnap ? 0.4 : 0.1) : s.label === recente ? 0.55 : 0.18}/>
           );
@@ -203,7 +205,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
           const op  = seriesOpacity(s);
           const sw  = seriesWidth(s);
           return (
-            <g key={s.label} data-serie={s.label} clipPath={`url(#${clipId})`}>
+            <g key={s.chave || s.label} data-serie={s.label} clipPath={`url(#${clipId})`}>
               {sp.solidPath && (
                 <path d={sp.solidPath} strokeOpacity={op} fill="none" stroke={s.color} strokeWidth={sw} strokeLinejoin="round"/>
               )}
@@ -222,7 +224,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
           const combinedPath = [sp.solidPath, sp.dotPath].filter(Boolean).join(' ');
           if (!combinedPath) return null;
           return (
-            <path key={s.label} d={combinedPath} fill="none" stroke="transparent" strokeWidth={14}
+            <path key={s.chave || s.label} d={combinedPath} fill="none" stroke="transparent" strokeWidth={14}
               style={{cursor: 'pointer'}}
               onClick={() => setPinnedSnap(p => p === s.label ? null : s.label)}/>
           );
@@ -395,6 +397,22 @@ function SelicSnapshotCard({ selicSnapshots, accent }) {
     });
   }, [selectedSnaps, bySnapshot, accent]);
 
+  // Máquina do tempo: uma edição por vez, com a primeira ao fundo para comparar.
+  // Os eixos ficam parados na medida de todas, para só a linha se mexer.
+  const [momento, setMomento] = useState(null);
+  const todas = useMemo(() => {
+    const corte = Math.min(...snapshots.map(s => { const m = parseSnapLabel(s); return m.year * 12 + m.month - 6; }));
+    return snapshots.map(s => {
+      const m = parseSnapLabel(s);
+      return { label: s, snapYear: m.year, snapMonth: m.month, rows: (bySnapshot[s] || []).filter(r => r.isForecast || r.year * 12 + r.month >= corte) };
+    });
+  }, [snapshots, bySnapshot]);
+  const dominio = useMemo(() => todas.flatMap(s => s.rows.filter(r => r.value != null)), [todas]);
+  const noTempo = useMemo(() => momento == null ? null : [
+    ...(momento > 0 ? [{ ...todas[0], color: SEASONAL_PALETTE[0] }] : []),
+    { ...todas[momento], chave: 'agora', color: accent || 'oklch(0.70 0.19 160)' },
+  ], [momento, todas, accent]);
+
   const latestSnap  = snapshots[snapshots.length - 1];
   const latestMeta  = parseSnapLabel(latestSnap);
   const latestRows  = bySnapshot[latestSnap] || [];
@@ -434,7 +452,7 @@ function SelicSnapshotCard({ selicSnapshots, accent }) {
                       return (
                         <div key={s}
                           className={`year-drop-item ${on ? 'is-on' : ''}`}
-                          onClick={() => toggleSnap(s)}>
+                          onClick={() => { setMomento(null); toggleSnap(s); }}>
                           <span className="year-drop-check">{on ? '✓' : ''}</span>
                           {parseSnapLabel(s).display}
                         </div>
@@ -447,7 +465,11 @@ function SelicSnapshotCard({ selicSnapshots, accent }) {
           </div>
         </div>
       </div>
-      <SelicSnapshotChart series={series} height={480} />
+      {snapshots.length > 1 && (
+        <LinhaDoTempo edicoes={snapshots.map(s => parseSnapLabel(s).display)} valor={momento ?? snapshots.length - 1}
+          ativo={momento != null} aoMudar={setMomento} aoSair={() => setMomento(null)} convite="Veja a projeção mudar mês a mês"/>
+      )}
+      <SelicSnapshotChart series={noTempo || series} dominio={noTempo ? dominio : undefined} height={480} />
     </section>
   );
 }

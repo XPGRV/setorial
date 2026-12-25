@@ -7,6 +7,7 @@ import { runRouteTransition } from './route-transition.js'
 import { useSurgirCartoes } from './efeitos.jsx'
 import { fecharNoBloco } from './abertura.js'
 import { topoDoCartao, useDestaque } from './destaque.js'
+import { useTrechoNovo } from './trecho-novo.js'
 import { THEMES, ThemePicker } from './reactive.js'
 import { SidebarRefresh } from './upload.jsx'
 import { DataStatusCards } from './status-signal.jsx'
@@ -174,6 +175,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
 
   useSurgirCartoes(`${activeDataset}/${tab}`);
   useDestaque(`${activeDataset}/${tab}`);
+  useTrechoNovo(`${activeDataset}/${tab}`, data);
 
   const onUpload = (d, m) => { setData(d); setMeta(m); window.__dashboardData = d; window.__dashboardMeta = m; };
 
@@ -662,5 +664,5 @@ function TickerBar({ data, activeDataset }) {
   );
 }
 
-export { App };
+export { App, PrecosTab, AbatesTab };
 export default App;

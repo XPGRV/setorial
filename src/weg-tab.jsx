@@ -1,3 +1,4 @@
+import { BarraPeriodo } from './barra-periodo.jsx'
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
@@ -466,6 +467,8 @@ function WegPeersCard({ data, metric = 'price' }) {
         pinnedKey={pinnedKey} setPinnedKey={setPinnedKey}
         chartId={m.chartId} decimals={m.decimals}
         onZoom={applyZoom} onResetZoom={() => setZoom(null)}/>
+      <BarraPeriodo linhas={allRows} vista={filtered} campo={(peers[0]?.key || 'weg') + m.suffix} t={tOf}
+        aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>
     </section>
   );
 }
@@ -734,6 +737,8 @@ function WegTransformerExportsSection({ data, accent }) {
           onZoom={applyZoom}
           onResetZoom={() => setZoom(null)}
         />
+        <BarraPeriodo linhas={validRows} vista={filteredRows} campo={field} t={ordOf} ano={12}
+          aoMudar={(a, b) => setZoom({ o0: Math.round(a), o1: Math.round(b) })} aoLimpar={() => setZoom(null)}/>
         <BacktestInfoNote chartKey="gtd" text="OBS: No back-test contra a receita da WEG de GTD Mercado Externo (exportado do Brasil) a aderência não foi tão boa."/>
       </section>
     </>
@@ -863,6 +868,8 @@ function WegEieExportsSection({ data, accent }) {
           onZoom={applyZoom}
           onResetZoom={() => setZoom(null)}
         />
+        <BarraPeriodo linhas={validRows} vista={filteredRows} campo={field} t={ordOf} ano={12}
+          aoMudar={(a, b) => setZoom({ o0: Math.round(a), o1: Math.round(b) })} aoLimpar={() => setZoom(null)}/>
         <BacktestInfoNote chartKey="eie" text="OBS: No back-test contra a receita da WEG de EIE Mercado Externo (exportado do Brasil) a aderência foi boa, ou seja, a soma do valor exportado nos três meses de um trimestre chega próximo da receita da WEG de EIE ME exportado do Brasil."/>
       </section>
     </>

@@ -1,3 +1,4 @@
+import { BarraPeriodo } from './barra-periodo.jsx'
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { Cursor, useAltura, useCursor } from './cursor.jsx'
@@ -516,6 +517,8 @@ function ContinuousCard({ cardId, title, sub, accent, data, dataset, field, unit
         onZoom={enableZoom ? applyZoom : undefined}
         onResetZoom={enableZoom ? () => setZoom(null) : undefined}
       />
+      <BarraPeriodo linhas={allRows} vista={rows} campo={field} t={ordOf} ano={12}
+        aoMudar={(a, b) => setZoom({ o0: Math.round(a), o1: Math.round(b) })} aoLimpar={() => setZoom(null)}/>
 
       {footerNote && (
         <div style={{padding:'6px 0 4px', fontSize:11, color:'var(--fg-dim)', lineHeight:1.6}}>
@@ -1046,6 +1049,8 @@ function MultiContinuousCard({ cardId, title, sub, rows, fields, unit = '', deci
         onZoom={enableZoom ? applyZoom : null}
         onResetZoom={enableZoom ? () => setZoom(null) : null}
       />
+      <BarraPeriodo linhas={rows} vista={filteredRows} campo={fields[0].key} t={tOfRow}
+        aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>
 
       {showLegend && (
         <div className="ciclo-legend" style={{marginTop: 8}}>

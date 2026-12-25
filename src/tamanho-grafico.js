@@ -3,7 +3,12 @@
 // continuem legíveis em vez de encolher junto com a tela.
 export const CONSULTA_CELULAR = '(max-width: 719px)'
 
-export const ehCelular = () => window.matchMedia(CONSULTA_CELULAR).matches
+export const telaCelular = () => window.matchMedia(CONSULTA_CELULAR).matches
+
+// Em "Meus gráficos" (página inicial) os cartões são estreitos como no celular
+let compacto = false
+export const definirCompacto = v => { compacto = v }
+export const ehCelular = () => compacto || telaCelular()
 
 export function tamanhoGrafico(altura = 260) {
   return ehCelular()

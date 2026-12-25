@@ -1,3 +1,4 @@
+import { BarraPeriodo } from './barra-periodo.jsx'
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { Cursor, useCheio, useCursor } from './cursor.jsx'
@@ -243,6 +244,8 @@ function RentalPeersCard({ data, metric }) {
       </div>
     </div>
     <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle} pinnedKey={pinnedKey} setPinnedKey={setPinnedKey} chartId={config.chartId} decimals={1} onZoom={applyZoom} onResetZoom={() => setZoom(null)}/>
+    <BarraPeriodo linhas={allRows} vista={filtered} campo={(peers[0]?.key || 'localiza') + config.suffix} t={tOf}
+      aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>
   </section>
 }
 

@@ -1,4 +1,5 @@
 import React from 'react'
+import { LinhaDoTempo } from './linha-do-tempo.jsx'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { EventDot, useFadeOut, useTrackedYears } from './data-utils.jsx'
 
@@ -924,6 +925,10 @@ function ProductionCard({
           showForecast={showForecast} setShowForecast={setShowForecast}
         />
       </div>
+      {pairs.length > 1 && (
+        <LinhaDoTempo edicoes={[...pairs].reverse().map(p => fmtSnap(p.b))} valor={pairs.length - 1 - Math.min(pairIdx, pairs.length - 1)}
+          aoMudar={i => setPairIdx(pairs.length - 1 - i)}/>
+      )}
       <ProductionChart
         histSeries={histSeries}
         indexedA={indexedA} indexedB={indexedB}

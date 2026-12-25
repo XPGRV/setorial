@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom'
 import { definirCheio, soLeitura } from './cursor.jsx'
-import { ehCelular } from './tamanho-grafico.js'
+import { telaCelular } from './tamanho-grafico.js'
+import { alternarFavorito, favorito } from './favoritos.js'
 import { transicao, podeAnimar } from './abertura.js'
 
 // Botões em cada cartão com gráfico, ao lado do selo "Atualizado": medir entre
@@ -13,6 +14,7 @@ const IC = {
   certo: traco('<path d="M5 12.500l4.500 4.500L19 7.500"/>'),
   abrir: traco('<path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/>'),
   opcoes: traco('<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/>'),
+  estrela: traco('<path d="M12 3.600l2.600 5.300 5.800.8-4.200 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.200-4.100 5.800-.8z"/>'),
   fechar: traco('<path d="M6 6l12 12M18 6L6 18"/>'),
 }
 const esperar = ms => new Promise(r => setTimeout(r, ms))
@@ -28,6 +30,19 @@ function botao(acao, rotulo) {
 }
 function rotular(b, rotulo) { b.setAttribute('aria-label', rotulo); b.title = rotulo }
 
+// Que gráfico é este: na aba, o endereço diz; em "Meus gráficos", o próprio item
+function fichaDe(card) {
+  const id = card.dataset.cardId, item = card.closest('.ms-painel-item')
+  if (!id) return null
+  if (item) return { id, ds: item.dataset.ds, tab: item.dataset.tab }
+  const q = new URLSearchParams(location.search)
+  return q.get('dataset') ? { id, ds: q.get('dataset'), tab: q.get('aba') } : null
+}
+function marcarEstrela(b, sim) {
+  b.setAttribute('aria-pressed', sim)
+  rotular(b, sim ? 'Tirar de Meus gráficos' : 'Pôr em Meus gráficos, na página inicial')
+}
+
 function porBotoes() {
   document.querySelectorAll('#conteudo .main .card').forEach(card => {
     const tem = card.querySelector('[data-graf]')
@@ -38,8 +53,11 @@ function porBotoes() {
       caixa.className = 'ms-acoes'
       const medir = botao('medir', 'Medir entre dois pontos')
       medir.setAttribute('aria-pressed', 'false')
-      caixa.append(medir, botao('copiar', 'Copiar gráfico como imagem'), botao('abrir', 'Ver em tela cheia'))
+      caixa.append(botao('estrela', ''), medir, botao('copiar', 'Copiar gráfico como imagem'), botao('abrir', 'Ver em tela cheia'))
     }
+    const estrela = caixa.querySelector('[data-acao=estrela]'), ficha = fichaDe(card)
+    estrela.hidden = !ficha
+    if (ficha) marcarEstrela(estrela, favorito(ficha))
     caixa.querySelector('[data-acao=medir]').hidden = !card.querySelector('svg[data-mede]')
     // junto do selo de status; sem ele, no mesmo canto
     const selo = card.querySelector('.ds-card-host')
@@ -86,7 +104,7 @@ function medirCheio(card) {
   const usado = [...linhas.values()].reduce((a, b) => a + b, 0)
   const px = Math.max(240, Math.min((card.clientHeight - natural + usado) / linhas.size, svgs[0].getBoundingClientRect().width * 1.5))
   const larg = svgs[0].getBoundingClientRect().width
-  const largura = ehCelular() ? 520 : Math.max(1000, Math.round(larg / 1.12))
+  const largura = telaCelular() ? 520 : Math.max(1000, Math.round(larg / 1.12))
   return { card, largura, altura: Math.floor(px * largura / larg), px: Math.floor(px) }
 }
 
@@ -325,6 +343,14 @@ async function imagem(card) {
   return new Promise((ok, erro) => tela.toBlob(b => (b ? ok(b) : erro(new Error('imagem vazia'))), 'image/png'))
 }
 
+let ultimoAviso = 0
+async function avisar(b, aviso) {
+  const este = ++ultimoAviso
+  b.dataset.aviso = aviso
+  await esperar(1600)
+  if (este === ultimoAviso) delete b.dataset.aviso
+}
+
 async function copiar(card, b) {
   if (b.dataset.estado) return
   b.dataset.estado = 'indo'
@@ -366,7 +392,16 @@ export function ligarAcoes() {
     const b = e.target.closest?.('.ms-acoes button')
     if (!b) return
     const card = b.closest('.card')
-    if (b.dataset.acao === 'copiar') copiar(card, b)
+    if (b.dataset.acao === 'estrela') {
+      const ficha = fichaDe(card)
+      if (!ficha) return
+      if (aberto) fechar() // na página inicial o cartão some ao ser tirado
+      alternarFavorito(ficha)
+      if (!b.isConnected) return
+      const sim = favorito(ficha)
+      marcarEstrela(b, sim)
+      avisar(b, sim ? 'Em Meus gráficos' : 'Tirado de Meus gráficos')
+    } else if (b.dataset.acao === 'copiar') copiar(card, b)
     else if (b.dataset.acao === 'abrir') abrir(card)
     else if (b.dataset.acao === 'fechar') fechar()
   }

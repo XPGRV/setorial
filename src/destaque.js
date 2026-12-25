@@ -225,7 +225,7 @@ export function useDestaque(aba) {
       for (const m of ms) {
         const it = itens.find(i => i.real.contains(m.target))
         const mexidos = [...m.addedNodes, ...m.removedNodes]
-        if (mexidos.length && mexidos.every(n => n.className === 'ms-rola')) continue // números rolando
+        if (mexidos.length && mexidos.every(n => /^ms-(rola|desliza)$/.test(n.className))) continue // números rolando, opção deslizando
         if (!it) continue
         if (m.attributeName === 'style' && (m.target === it.valor || it.irmaos.includes(m.target))) continue // foi daqui
         mudados.add(it)

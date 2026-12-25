@@ -5,6 +5,7 @@ import { graficosDaAba, searchDestinations } from './search-catalog.js'
 import { DataStatusBadge, useAvisosDoMenu } from './status-signal.jsx'
 import { ligarAcoes } from './acoes.js'
 import { ligarInteracoes } from './interacao.js'
+import { ligarPilulas } from './pilulas.js'
 import { Ambiente, Contexto, Trilho, useDock, useLegendaViva, useTrilho } from './efeitos.jsx'
 import { useNumeros } from './numeros.js'
 import { calmo } from './grafico.jsx'
@@ -375,7 +376,7 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
   useLegendaViva()
   useNumeros()
   React.useEffect(() => {
-    const fins = [ligarAcoes(), ligarInteracoes()]
+    const fins = [ligarAcoes(), ligarInteracoes(), ligarPilulas()]
     return () => fins.forEach(f => f())
   }, [])
 

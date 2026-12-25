@@ -50,7 +50,55 @@ export function useCursor() {
 
 export function Cursor({ de, children }) {
   React.useSyncExternalStore(de.ouvir, de.versao)
+  React.useLayoutEffect(() => amaciar(de))
   return children(de.valor, de.y)
+}
+
+// ── Leitura macia ────────────────────────────────────────────────────────────
+// Linha, bolinhas e quadro já nascem no ponto novo; aqui eles só saem do ponto
+// anterior e escorregam até lá, em cerca de um décimo de segundo. A régua lê as
+// posições na tela: com ela ligada, nada escorrega.
+const RITMO = 34 // ms
+const onde = new WeakMap() // elemento → última posição
+const soltos = new Map() // elemento → quanto falta para chegar
+const semMaciez = window.matchMedia('(prefers-reduced-motion: reduce), (hover: none), (max-width: 719px)')
+let relogio = 0, antes = 0
+const por = (el, [x, y]) => {
+  if (el.tagName === 'DIV') el.style.translate = x || y ? `${x.toFixed(1)}px ${y.toFixed(1)}px` : ''
+  else { el.style.setProperty('--ms-x', `${x.toFixed(2)}px`); el.style.setProperty('--ms-y', `${y.toFixed(2)}px`) }
+}
+function andar(agora) {
+  const k = Math.exp(-Math.min(50, agora - antes) / RITMO)
+  antes = agora
+  for (const [el, d] of soltos) {
+    d[0] *= k; d[1] *= k
+    const fim = !el.isConnected || Math.abs(d[0]) + Math.abs(d[1]) < .4
+    if (fim) { d[0] = d[1] = 0; soltos.delete(el) }
+    por(el, d)
+  }
+  relogio = soltos.size ? requestAnimationFrame(andar) : 0
+}
+const n = (el, a) => parseFloat(el.getAttribute(a)) || 0
+function lugar(el) {
+  if (el.tagName === 'line') return [n(el, 'x1'), n(el, 'y1')]
+  if (el.tagName === 'circle') return [n(el, 'cx'), n(el, 'cy')]
+  const t = el.style.transform // o quadro fica de um lado ou do outro da linha
+  return [el.offsetLeft + (t.includes('-100%') ? -el.offsetWidth - 16 : t.includes('16px') ? 16 : 0), el.offsetTop]
+}
+function amaciar(c) {
+  const svg = document.querySelector(`#conteudo svg[data-graf="${c.id}"]`)
+  if (!svg) return
+  const seco = semMaciez.matches || c.valor == null || !!svg.closest('[data-regua]')
+  for (const el of [...svg.querySelectorAll('.ms-cursor :is(line, circle)'), ...svg.parentElement.querySelectorAll(':scope > .hover-card')]) {
+    const p = lugar(el), q = onde.get(el)
+    onde.set(el, p)
+    if (seco) { if (soltos.delete(el)) por(el, [0, 0]); continue }
+    if (!q || (Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) < .5)) continue
+    const d = soltos.get(el) || [0, 0]
+    d[0] += q[0] - p[0]; d[1] += q[1] - p[1]
+    soltos.set(el, d); por(el, d)
+  }
+  if (soltos.size && !relogio) { antes = performance.now(); relogio = requestAnimationFrame(andar) }
 }
 
 // ── Tela cheia ───────────────────────────────────────────────────────────────

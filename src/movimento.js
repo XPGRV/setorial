@@ -8,6 +8,8 @@
 // escala antiga com a nova: a marca que continua desliza até o novo lugar; a que
 // chega vem de onde estaria na escala antiga; a que sai vai para onde estaria na nova.
 
+import { encadear } from './encadear.js'
+
 const calmo = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const entre = (v, a, b) => Math.max(a, Math.min(b, v))
 const DURA = 620, CURVA = 'cubic-bezier(.4, 0, .15, 1)', MAX_PONTOS = 40000
@@ -269,7 +271,8 @@ function limites(m, e) {
   if (!a) return [-1e6, 1e6]
   const t = !m.linha && naTela(e, true, m.v), l = !m.linha && naTela(e, false, m.v), off = t && l ? t - l : 0
   const [i, f] = e.vert ? [a[1], a[3]] : [a[0], a[2]]
-  return [Math.min(i + off, m.pos) - 1, Math.max(f + off, m.pos) + 1]
+  // a marca pega no meio de outra troca pode estar fora do gráfico: a janela não vai até ela
+  return [Math.min(i + off, Math.max(m.pos, i + off - 4)) - 1, Math.max(f + off, Math.min(m.pos, f + off + 4)) + 1]
 }
 // Janela fixa por onde a marca aparece. O recorte anda junto com quem se desloca,
 // então ele é escrito ao contrário do deslocamento d e fica parado na tela.
@@ -303,7 +306,8 @@ function moverEixos(svg, antes, depois, planos) {
       const f = m.linha ? fl : ft
       const era = mesma(m) ? A?.itens.get(k) : null, de = era ? era.pos : f ? f(m.pos) : m.pos, d = de - m.pos
       const surge = !era || era.op < era.cheia - .02
-      if (Math.abs(d) < .3 && !surge) return
+      // a mesma etiqueta pode ter servido a outro valor: não herda o movimento dele
+      if (Math.abs(d) < .3 && !surge) { parar(m.el); return }
       parar(m.el, true)
       planos.push(() => {
         if (Math.abs(d) >= .3) { const j = !cabe(m, D, de) && janela(m, D, d); animar(m.el, { [mexe]: [px(d), '0px'], ...(j && { clipPath: [j, janela(m, D, 0)] }) }) }
@@ -541,8 +545,10 @@ let numero = 0
 function dissolver(velho, novo, caixa) {
   const cartao = novo.closest('.card') || novo.parentElement
   if (!caixa || !cartao) return
+  const semLinhas = encadear(velho, novo, caixa, lerEixos, ler)
   const c = velho.cloneNode(true), fim = `-v${++numero}`, base = cartao.getBoundingClientRect()
   c.querySelectorAll('.ms-cursor, .ms-fantasma').forEach(e => e.remove())
+  semLinhas?.(c)
   c.removeAttribute('data-graf'); c.setAttribute('aria-hidden', 'true')
   for (const e of c.querySelectorAll('[id]')) e.id += fim
   for (const e of c.querySelectorAll('*')) {
@@ -560,6 +566,13 @@ function dissolver(velho, novo, caixa) {
   a.onfinish = a.oncancel = () => c.remove()
 }
 
+// Troca sem clique (máquina do tempo, barra do período): quem vai mudar o gráfico
+// avisa logo antes, para a animação saber de onde sair
+let guardar = null, esquecer = null
+export const avisarTroca = () => guardar?.()
+// O contrário: o gráfico segue o dedo, e uma animação por cima só atrasaria
+export const semTroca = () => esquecer?.()
+
 export function mover() {
   if (!CSS.supports('d', 'path("M0,0L1,1")')) return () => {}
   let toque = -1e9, fotos = new Map()
@@ -569,6 +582,9 @@ export function mover() {
     if (!e.isTrusted || calmo() || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return
     const agora = performance.now()
     if (e.type === 'click' && agora - toque < 60) return
+    guardarTudo(agora)
+  }
+  const guardarTudo = agora => {
     toque = agora
     fotos = new Map()
     for (const svg of alvo.querySelectorAll('svg[data-graf]')) {
@@ -576,6 +592,8 @@ export function mover() {
       if (r.bottom > -100 && r.top < innerHeight + 100) fotos.set(svg, { eixos: lerEixos(svg, true), degrades: lerDegrades(svg), visto: fotografar(svg), caixa: r, cartao: svg.closest('.card'), alto: svg.closest('.card')?.offsetHeight })
     }
   }
+  const meu = guardar = () => { if (!calmo()) guardarTudo(performance.now()) }
+  esquecer = () => { toque = -1e9 }
   const olho = new MutationObserver(ms => {
     // só quando a mudança vem de um clique; redimensionar a janela não anima
     if (performance.now() - toque > 1500 || document.documentElement.hasAttribute('data-ampliando') || calmo()) return
@@ -676,5 +694,5 @@ export function mover() {
   olho.observe(alvo, { subtree: true, childList: true, attributes: true, attributeFilter: GEO, attributeOldValue: true })
   const quando = ['mouseup', 'click', 'dblclick', 'keydown']
   for (const t of quando) window.addEventListener(t, tocou, true)
-  return () => { olho.disconnect(); for (const t of quando) window.removeEventListener(t, tocou, true) }
+  return () => { if (guardar === meu) guardar = null; olho.disconnect(); for (const t of quando) window.removeEventListener(t, tocou, true) }
 }

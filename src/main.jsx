@@ -144,6 +144,12 @@ function fetchDatasetOnce(ds) {
   return inflight.get(ds)
 }
 
+// Uma planilha só, para "Meus gráficos" da página inicial
+window.carregarDataset = async ds => {
+  if (!freshDatasets.has(ds)) await fetchDatasetOnce(ds).catch(erro => { if (!isDatasetLoaded(ds)) throw erro })
+  return window.__dashboardData
+}
+
 // Garante dados FRESCOS de uma seção antes de renderizar (network-first):
 // busca cada dataset na rede uma vez por sessão (em paralelo), bloqueando o
 // render até chegar. Se a rede falhar, o cache local segura a tela.

@@ -4,7 +4,10 @@ import { Casca, Icone, Protecao, useModo } from './casca.jsx'
 import { DataStatusBoard, DataStatusSummary } from './status-signal.jsx'
 import { runRouteTransition } from './route-transition.js'
 import { aplicarSetor, guardarDestino, nomeSetor, rotaDe } from './setores.js'
-import { DATASETS_RESUMO } from './resumo-home.js'
+import { DATASETS_HOME } from './datasets-home.js'
+import { Novidades } from './novidades.jsx'
+import { Painel } from './painel.jsx'
+import { anotarDatas } from './visita.js'
 import { Grafico, Pilula } from './grafico.jsx'
 import { Luz, useSurgir } from './efeitos.jsx'
 import { abrirBloco, emAbertura } from './abertura.js'
@@ -13,19 +16,19 @@ import { area, calendario, degraus, duasLinhas, faixaMensal, faixas, janelaLocad
 
 // ── Dados: um resumo por planilha, buscado em paralelo e sempre na rede ──────
 function useResumos() {
-  const [estado, setEstado] = React.useState({ series: {}, situacao: {} })
+  const [estado, setEstado] = React.useState({ series: {}, situacao: {}, recentes: {} })
   const buscar = React.useCallback(async ds => {
     setEstado(e => ({ ...e, situacao: { ...e.situacao, [ds]: 'carregando' } }))
     try {
       const r = await fetch(`/api/resumo-home?dataset=${ds}`, { cache: 'no-store', signal: AbortSignal.timeout(30000) })
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
-      const { series } = await r.json()
-      setEstado(e => ({ series: { ...e.series, ...series }, situacao: { ...e.situacao, [ds]: 'pronto' } }))
+      const { series, recentes = [] } = await r.json()
+      setEstado(e => ({ series: { ...e.series, ...series }, recentes: { ...e.recentes, [ds]: recentes }, situacao: { ...e.situacao, [ds]: 'pronto' } }))
     } catch {
       setEstado(e => ({ ...e, situacao: { ...e.situacao, [ds]: 'erro' } }))
     }
   }, [])
-  React.useEffect(() => { DATASETS_RESUMO.forEach(buscar) }, [buscar])
+  React.useEffect(() => { DATASETS_HOME.forEach(buscar) }, [buscar])
   return { ...estado, buscar }
 }
 
@@ -137,6 +140,11 @@ export default function HomePage() {
   const ate = ref && dataBR(ref)
   const comum = { dados, irPara }
 
+  // novidades só depois de todas as planilhas responderem, para a lista não pular
+  const respondeu = DATASETS_HOME.every(ds => /pronto|erro/.test(dados.situacao[ds]))
+  const recentes = React.useMemo(() => Object.values(dados.recentes).flat(), [dados.recentes])
+  React.useEffect(() => { if (respondeu) anotarDatas(recentes) }, [respondeu, recentes])
+
   return (
     <Casca setor="inicio" irPara={irPara} irInicio={() => window.scrollTo({ top: 0, behavior: 'smooth' })} modo={modo} alternarModo={alternarModo}>
       <main>
@@ -149,6 +157,8 @@ export default function HomePage() {
             <Pilula rotulo="Janela da variação" valor={janela} aoMudar={setJanela} opcoes={[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']]}/>
           </div>
         </div>
+
+        <Novidades itens={recentes} pronto={respondeu} irPara={irPara}/>
 
         <Referencia.Provider value={ref}>
         <div className="ms-mosaico">
@@ -226,6 +236,8 @@ export default function HomePage() {
         </div>
 
         </Referencia.Provider>
+
+        <Painel irPara={irPara}/>
 
         <details className="ms-planilhas">
           <summary>Dados por planilha<DataStatusSummary/><Icone nome="seta"/></summary>

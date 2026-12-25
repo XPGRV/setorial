@@ -1027,4 +1027,3 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 .ms-cursor-texto { border-radius: 2px; background: var(--ct); }
 .ms-cartao-voo { border-radius: var(--r-bloco); background: var(--bloco); box-shadow: var(--sombra); }
 .ms-barra-voo { border-radius: 9px; background: currentColor; color: var(--tinta); overflow: hidden; }
-.ms-chegada > .ms-molde { width: 1px; height: 1px; overflow: visible; }

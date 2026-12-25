@@ -2,13 +2,13 @@ import { calmo } from './grafico.jsx'
 
 // A tela de carregamento vira a página: cada peça parte de onde estava na espera.
 // O nome do setor encolhe até a trilha, o nome da aba é digitado, os cartões
-// crescem e o topo das barras de espera se molda até ser a linha do gráfico.
+// se ajustam depois que as barras de espera descem, e aí o gráfico se desenha.
 // Só anima cópias e propriedades passageiras; no fim, sobra a página comum.
 
 const CURVA = 'cubic-bezier(.3, .05, .12, 1)'
-const VOO = 560 // cartões, título e barras
-const TRACO = 360 // quanto as outras linhas do gráfico esperam
-const MOLDE = 760 // das barras à linha principal
+const VOO = 560 // cartões e título
+const DESCE = 300, ESPERA = 220 // as barras descem; a caixa começa a se ajustar quando elas já vão baixas
+const TRACO = 560 // quanto o gráfico espera para entrar
 const LETRA = 42
 
 const caixa = el => { const { left, top, width, height } = el.getBoundingClientRect(); return { left, top, width, height } }
@@ -59,7 +59,7 @@ export function chegar(foto) {
     titulo(foto, conteudo.querySelector('.ms-cabeca'), peca, anima)
     selo(foto, document.querySelector('.ms-topo .ds-badge'), anima)
     const letreiro = conteudo.querySelector('.rx-ticker')
-    if (letreiro) anima(letreiro, [{ clipPath: 'inset(0 50% 0 50% round 16px)', opacity: 0 }, { clipPath: 'inset(0 0 0 0 round 16px)', opacity: 1 }], { duration: 520, delay: 160 })
+    if (letreiro) anima(letreiro, [{ clipPath: 'inset(0 50% 0 50% round 16px)', opacity: 0 }, { clipPath: 'inset(0 0 0 0 round 16px)', opacity: 1 }], { duration: 520, delay: ESPERA + 160 })
     const novos = [...conteudo.querySelectorAll('.main > .card')]
     foto.cartoes.forEach((velho, i) => novos[i] ? cartao(velho, novos[i], i, peca, anima) : sumir(velho, peca, anima))
   } catch (erro) { console.error(erro); animas.forEach(a => a.cancel()) }
@@ -137,103 +137,37 @@ function cartao(velho, novo, i, peca, anima) {
   if (!novo.hasAttribute('data-surgindo')) novo.style.animation = 'none'
   const n = caixa(novo)
   if (novo.hasAttribute('data-surgindo') || n.top > window.innerHeight - 60) return sumir(velho, peca, anima, n.top - velho.top)
-  // medidas com o cartão já no lugar dele, antes de qualquer movimento
   const svg = novo.querySelector('svg[data-graf], svg[data-area]')
-  const area = svg && areaNaTela(svg), linha = area && linhaPrincipal(svg)
   const raio = getComputedStyle(novo).borderTopLeftRadius, sobra = Math.max(0, n.height - velho.height), dura = VOO + i * 60
   // o cartão sai do lugar e do tamanho da espera
-  const corpo = anima(novo, [
+  descer(velho.barras, peca, anima)
+  anima(novo, [
     { transform: `translate(${velho.left - n.left}px, ${velho.top - n.top}px)`, clipPath: `inset(0 0 ${sobra}px 0 round ${raio})` },
     { transform: 'none', clipPath: `inset(0 0 0 0 round ${raio})` },
-  ], { duration: dura })
-  corpo.finished.then(() => anima(novo, { boxShadow: ['0 0 0 transparent', getComputedStyle(novo).boxShadow] }, { duration: 260, easing: 'ease-out' }), () => {})
+  ], { duration: dura, delay: ESPERA }).finished.then(() => anima(novo, { boxShadow: ['0 0 0 transparent', getComputedStyle(novo).boxShadow] }, { duration: 260, easing: 'ease-out' }), () => {})
 
   // a faixa colorida desce sobre o cartão e o conteúdo dela vem em seguida
   const faixa = novo.querySelector(':scope > .card-head')
-  let desce = null
   if (faixa) {
-    if (novo.hasAttribute('data-destaque')) desce = anima(faixa, { clipPath: ['inset(0 0 100% 0 round 0 0 22px 22px)', 'inset(0 0 0 0 round 0 0 22px 22px)'] }, { duration: 460, delay: 80 })
+    if (novo.hasAttribute('data-destaque')) anima(faixa, { clipPath: ['inset(0 0 100% 0 round 0 0 22px 22px)', 'inset(0 0 0 0 round 0 0 22px 22px)'] }, { duration: 460, delay: ESPERA + 80 })
     const partes = [...(faixa.firstElementChild?.children || []), ...[...faixa.children].slice(1)]
-    partes.forEach((e, k) => anima(e, { opacity: [0, 1], translate: ['0 8px', '0 0'] }, { duration: 380, delay: 260 + k * 60 }))
+    partes.forEach((e, k) => anima(e, { opacity: [0, 1], translate: ['0 8px', '0 0'] }, { duration: 380, delay: ESPERA + 240 + k * 60 }))
   }
   for (const e of novo.children) if (e !== faixa && !e.contains(svg) && !e.matches('.ms-tinta')) anima(e, { opacity: [0, 1] }, { duration: 320, delay: TRACO + 120, easing: 'ease-out' })
-  if (!area) return sumir(velho, peca, anima, n.top - velho.top)
+  if (!svg) return
   for (const e of svg.parentElement.children) if (e !== svg && e.matches('.ciclo-legend, .ms-jan')) anima(e, { opacity: [0, 1] }, { duration: 320, delay: TRACO + 120, easing: 'ease-out' })
   // eixos e grade só aparecem quando o cartão já chegou
   anima(svg, { opacity: [0, 1] }, { duration: 160, delay: TRACO - 60, easing: 'linear' })
-  svg.getAnimations({ subtree: true }).forEach(a => { if (a instanceof CSSAnimation && a.effect.target !== linha?.no && a.effect.getTiming().iterations === 1) a.currentTime = (a.currentTime || 0) - TRACO })
-
-  // o cabeçalho que desce empurra o topo das barras
-  const alturaFaixa = faixa?.offsetHeight || 0
-  const teto = () => {
-    const c = andou(corpo), f = desce ? andou(desce) : c
-    return f ? n.top + (velho.top - n.top) * (1 - c) + alturaFaixa * f : -1e4
-  }
-  moldar(velho.barras, area, linha, teto, peca, anima)
+  svg.getAnimations({ subtree: true }).forEach(a => { if (a instanceof CSSAnimation && a.effect.getTiming().iterations === 1) a.currentTime = (a.currentTime || 0) - TRACO })
 }
 
-const andou = a => a.effect.getComputedTiming().progress ?? (a.playState === 'finished' ? 1 : 0)
-const entre = (a, b, t) => a + (b - a) * t
-const trecho = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)))
-const suave = t => t * t * t * (t * (6 * t - 15) + 10)
-
-// As barras se encostam, o topo delas toma a forma da linha principal e o corpo se
-// desfaz no caminho. No fim, o traço está ponto a ponto sobre o do gráfico, que
-// assume o lugar. Sem linha (gráfico de barras), elas descem até o eixo.
-function moldar(barras, area, linha, teto, peca, anima) {
-  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg')
-  svg.setAttribute('class', 'ms-molde')
-  peca(svg, { left: 0, top: 0 })
-  svg.style.left = svg.style.top = '0'
-  const zero = caixa(svg.parentElement), X = x => (x - zero.left).toFixed(1), Y = y => (y - zero.top).toFixed(2)
-  const novo = () => svg.appendChild(document.createElementNS(NS, 'path'))
-  const larg = (area.right - area.left) / barras.length
-  // de cada barra: cantos bem amostrados, meio espaçado
-  const formas = barras.map((b, k) => {
-    const r = Math.min(9, b.width / 2), borda = [0, .06, .22, .5, 1].map(f => f * r)
-    const xs = [...borda, ...Array.from({ length: 11 }, (_, i) => r + (b.width - 2 * r) * (i + 1) / 12), ...borda.map(v => b.width - v).reverse()]
-    return { b, no: novo(), pontos: xs.map(x => {
-      const d = Math.min(x, b.width - x), canto = d < r ? r - Math.sqrt(r * r - (r - d) ** 2) : 0, fim = area.left + larg * (k + x / b.width)
-      return { x: b.left + x, fim, canto, y: linha?.y(fim, larg * .7) ?? area.bottom }
-    }) }
+// as barras descem até o chão do cartão, uma logo depois da outra
+function descer(barras, peca, anima) {
+  barras.forEach((b, k) => {
+    const g = barraDe(b, peca)
+    g.style.opacity = b.op
+    anima(g, { clipPath: ['inset(0 0 0 0 round 9px)', 'inset(100% 0 0 0 round 9px)'] }, { duration: DESCE, delay: k * 14, fill: 'both', easing: 'cubic-bezier(.5, 0, .75, .5)' })
   })
-  const risco = linha && novo()
-  if (risco) risco.style.cssText = `fill:none;stroke:${linha.cor};stroke-width:${linha.peso};stroke-linejoin:round;stroke-linecap:${linha.ponta}`
-  // cada pedaço sai um pouco depois do vizinho à esquerda
-  const passo = (t, x) => suave(trecho(t, .2 * trecho(x, area.left, area.right), .8 + .2 * trecho(x, area.left, area.right)))
-  const topoDe = x => barras[Math.max(0, Math.min(barras.length - 1, Math.floor((x - area.left) / larg)))].top
-
-  const a = anima(svg, { opacity: [1, 1] }, { duration: MOLDE, fill: 'both', easing: 'linear' })
-  if (linha) anima(linha.no, { strokeOpacity: [0, 0] }, { duration: MOLDE, easing: 'linear' })
-  // milhares de pontos não fazem diferença em movimento; no fim entram todos
-  const salto = linha ? Math.ceil(linha.pontos.length / 420) : 1
-  const leve = salto > 1 ? linha.pontos.filter(([m], i, l) => m === 'M' || i % salto === 0 || i === l.length - 1) : linha?.pontos
-  const pintar = () => {
-    const t = andou(a), alto = teto(), cor = linha?.cor || 'var(--accent)'
-    for (const { b, no, pontos } of formas) {
-      const cima = [], baixo = []
-      for (const p of pontos) {
-        const e = passo(t, p.fim), x = X(entre(p.x, p.fim, e)), c = p.canto * (1 - e), chao = entre(b.top + b.height, area.bottom, e)
-        cima.push(`${x},${Y(Math.min(chao, Math.max(alto, entre(b.top, p.y, e)) + c))}`)
-        baixo.unshift(`${x},${Y(chao - c)}`)
-      }
-      no.setAttribute('d', `M${cima.join('L')}L${baixo.join('L')}Z`)
-      no.style.fill = `color-mix(in oklab, ${cor} ${Math.round(trecho(t, 0, .6) * 100)}%, var(--tinta))`
-      no.style.fillOpacity = entre(b.op, .2, trecho(t, 0, .4)) * (1 - trecho(t, .5, .95))
-    }
-    if (risco) {
-      risco.setAttribute('d', (t > .9 ? linha.pontos : leve).map(([m, x, y]) => `${m}${X(x)},${Y(Math.max(alto, entre(topoDe(x), y, passo(t, x))))}`).join(''))
-      risco.style.strokeOpacity = trecho(t, .3, .7) * linha.forca
-    }
-  }
-  pintar()
-  const quadro = () => {
-    if (!svg.isConnected) return
-    pintar()
-    if (a.playState === 'finished' || a.playState === 'idle') svg.remove()
-    else requestAnimationFrame(quadro)
-  }
-  requestAnimationFrame(quadro)
 }
 
 // cartão de espera que não tem par à vista: segue para o lugar dele e some
@@ -241,43 +175,6 @@ function sumir(velho, peca, anima, desce = 40) {
   const c = document.createElement('div')
   c.className = 'ms-cartao-voo'
   peca(c, velho)
-  anima(c, { transform: ['none', `translateY(${desce}px)`], opacity: [1, 0] }, { duration: VOO, fill: 'both' })
-  for (const b of velho.barras) anima(barraDe(b, peca), { transform: ['none', `translateY(${desce}px)`], opacity: [b.op, 0] }, { duration: VOO, fill: 'both' })
-}
-
-function areaNaTela(svg) {
-  const a = svg.dataset.area?.split(' ').map(Number), m = svg.getScreenCTM()
-  if (!a || !m) return null
-  const p = (x, y) => new DOMPoint(x, y).matrixTransform(m), i = p(a[0], a[1]), f = p(a[2], a[3])
-  return { left: i.x, top: i.y, right: f.x, bottom: f.y }
-}
-
-// a linha principal do gráfico (a mais grossa), em pontos da tela
-function linhaPrincipal(svg) {
-  const linhas = [...svg.querySelectorAll('path[fill=none][stroke]')].filter(p => p.getAttribute('stroke') !== 'transparent' && !p.closest('.ms-cursor, .ms-fantasma, defs') && p.getAttribute('d'))
-  const peso = p => parseFloat(getComputedStyle(p).strokeWidth) || 0
-  const no = linhas.reduce((m, l) => (!m || peso(l) > peso(m) ? l : m), null)
-  if (!no) return null
-  const m = no.getScreenCTM(), d = no.getAttribute('d'), tela = (x, y) => { const q = new DOMPoint(x, y).matrixTransform(m); return [q.x, q.y] }
-  let pontos
-  if (/^[ML\d\s.,-]+$/.test(d)) pontos = [...d.matchAll(/([ML]?)\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/g)].map(([, c, x, y], i) => [i ? c || 'L' : 'M', ...tela(+x, +y)])
-  else {
-    const total = no.getTotalLength(), N = 240
-    pontos = Array.from({ length: N + 1 }, (_, i) => { const q = no.getPointAtLength(total * i / N); return [i ? 'L' : 'M', ...tela(q.x, q.y)] })
-  }
-  if (pontos.length < 2) return null
-  const s = getComputedStyle(no), n = pontos.length - 1
-  // o traço de verdade, escondido até lá, termina de entrar junto com a troca
-  for (const a of no.getAnimations()) if (a instanceof CSSAnimation) { const { duration, delay } = a.effect.getTiming(); a.currentTime = Math.max(0, delay + duration - MOLDE) }
-  return {
-    no, pontos, cor: s.stroke, ponta: s.strokeLinecap, peso: peso(no) * (no.getAttribute('vector-effect') || s.vectorEffect !== 'none' ? 1 : m.a), forca: +s.strokeOpacity * +s.opacity,
-    // `folga`: até quanto além das pontas ainda vale o último valor
-    y: (x, folga) => {
-      if (x < pontos[0][1] - folga || x > pontos[n][1] + folga) return null
-      const i = pontos.findIndex(q => q[1] >= x)
-      if (i < 1) return pontos[i < 0 ? n : 0][2]
-      const [, ax, ay] = pontos[i - 1], [, bx, by] = pontos[i]
-      return bx > ax ? ay + (by - ay) * (x - ax) / (bx - ax) : by
-    },
-  }
+  anima(c, { transform: ['none', `translateY(${desce}px)`], opacity: [1, 0] }, { duration: VOO, delay: ESPERA, fill: 'both' })
+  descer(velho.barras, peca, anima)
 }

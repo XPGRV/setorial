@@ -178,9 +178,10 @@ function SoftwarePeersCard({ data, metric }) {
       <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle}
         pinnedKey={pinnedKey} setPinnedKey={setPinnedKey}
         chartId={m.chartId} decimals={m.decimals}
-        onZoom={applyZoom} onResetZoom={() => setZoom(null)}/>
+        onZoom={applyZoom} onResetZoom={() => setZoom(null)}>
       <BarraPeriodo linhas={allRows} vista={filtered} campo={(peers[0]?.key || 'totvs') + m.suffix} t={tOf}
         aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>
+      </WegPeersChart>
     </section>
   )
 }

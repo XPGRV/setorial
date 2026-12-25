@@ -2,7 +2,7 @@ import { BarraPeriodo } from './barra-periodo.jsx'
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
-import { MONTHS_PT, fmt, useFadeOut } from './data-utils.jsx'
+import { MONTHS_PT, fmt, useFadeOut, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { ContinuousCard, ContinuousChart, computeMM12, computeMovingAverage } from './continuous-chart.jsx'
 import { WEG_BACKTEST_CHARTS } from './weg-backtest-data.js'
 
@@ -80,10 +80,10 @@ export function Dropdown({ label, children, width = 200 }) {
 }
 
 // ── Gráfico multi-linha diário contínuo ──────────────────────────────────────
-export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey, chartId = 'weg', decimals = 1, onZoom, onResetZoom }) {
+export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey, chartId = 'weg', decimals = 1, onZoom, onResetZoom, children }) {
   const cursor = useCursor();
   const { W, H } = useTamanho(340, cursor);
-  const padL = 56, padR = 24, padT = 18, padB = 32;
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 18, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -236,14 +236,13 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
         {yTicks.map(v => (
           <g key={v}>
             <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v} className="grid-line"/>
-            <text x={padL - 6} y={yOf(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
-              {fmt(v || 0, { decimals: yTicks.every(Number.isInteger) ? 0 : decimals })}
+            <text x={W - padR + 8} y={yOf(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
+              {rotuloEixo(yTicks)(v)}
             </text>
           </g>
         ))}
         {(ehCelular() ? rarear(xTicks, chartW, 62) : xTicks).map((t, i) => (
           <g key={i}>
-            <line x1={t.x} x2={t.x} data-x={t.v} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
             <text x={t.x} data-x={t.v} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
           </g>
         ))}
@@ -309,6 +308,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
         );
       })()}</Cursor>
 
+      {children}
       <div className="ciclo-legend" style={{ marginTop: 8 }}>
         {peers.map(p => (
           <span key={p.key} className="legend-year"
@@ -466,9 +466,10 @@ function WegPeersCard({ data, metric = 'price' }) {
       <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle}
         pinnedKey={pinnedKey} setPinnedKey={setPinnedKey}
         chartId={m.chartId} decimals={m.decimals}
-        onZoom={applyZoom} onResetZoom={() => setZoom(null)}/>
+        onZoom={applyZoom} onResetZoom={() => setZoom(null)}>
       <BarraPeriodo linhas={allRows} vista={filtered} campo={(peers[0]?.key || 'weg') + m.suffix} t={tOf}
         aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>
+      </WegPeersChart>
     </section>
   );
 }
@@ -686,11 +687,11 @@ function WegTransformerExportsSection({ data, accent }) {
       <section className="card card-full" data-card-id="card-weg-transformadores-exportacoes">
         <div className="card-head">
           <div>
-            <div className="card-eyebrow">SECEX · Exportações · {mainScopeLabel} · 1.000 US$</div>
+            <div className="card-eyebrow">SECEX · Exportações · {mainScopeLabel} · US$ mil</div>
             <h3 className="card-title">Exportações de Transformadores</h3>
             <div className="card-price">
               <span className="card-value">{fmt(lastRow?.value, { decimals: 0 })}</span>
-              <span className="card-unit">1.000 US$</span>
+              <span className="card-unit">US$ mil</span>
               <span className={`card-delta ${mom == null ? '' : mom >= 0 ? 'is-up' : 'is-down'}`}>
                 {fmtPct(mom)}<span className="card-delta-label"> MoM</span>
               </span>
@@ -728,7 +729,7 @@ function WegTransformerExportsSection({ data, accent }) {
 
         <ContinuousChart
           rows={filteredRows} field={field} accent={accent}
-          unit="1.000 US$" decimals={0} height={390}
+          unit="US$ mil" decimals={0} height={390}
           chartStyle={chartStyle}
           mmField="mm12" showMM={showMM} seriesLabel="Exportações"
           endPaddingMonths={0}
@@ -736,9 +737,10 @@ function WegTransformerExportsSection({ data, accent }) {
           connectGaps
           onZoom={applyZoom}
           onResetZoom={() => setZoom(null)}
-        />
+        >
         <BarraPeriodo linhas={validRows} vista={filteredRows} campo={field} t={ordOf} ano={12}
           aoMudar={(a, b) => setZoom({ o0: Math.round(a), o1: Math.round(b) })} aoLimpar={() => setZoom(null)}/>
+        </ContinuousChart>
         <BacktestInfoNote chartKey="gtd" text="OBS: No back-test contra a receita da WEG de GTD Mercado Externo (exportado do Brasil) a aderência não foi tão boa."/>
       </section>
     </>
@@ -816,11 +818,11 @@ function WegEieExportsSection({ data, accent }) {
       <section className="card card-full" data-card-id="card-weg-eie-exportacoes">
         <div className="card-head">
           <div>
-            <div className="card-eyebrow">SECEX · Exportações · {mainScopeLabel} · 1.000 US$</div>
+            <div className="card-eyebrow">SECEX · Exportações · {mainScopeLabel} · US$ mil</div>
             <h3 className="card-title">Exportações EIE</h3>
             <div className="card-price">
               <span className="card-value">{fmt(lastRow?.value, { decimals: 0 })}</span>
-              <span className="card-unit">1.000 US$</span>
+              <span className="card-unit">US$ mil</span>
               <span className={`card-delta ${mom == null ? '' : mom >= 0 ? 'is-up' : 'is-down'}`}>
                 {fmtPct(mom)}<span className="card-delta-label"> MoM</span>
               </span>
@@ -858,7 +860,7 @@ function WegEieExportsSection({ data, accent }) {
 
         <ContinuousChart
           rows={filteredRows} field={field} accent={accent}
-          unit="1.000 US$" decimals={0} height={390}
+          unit="US$ mil" decimals={0} height={390}
           chartStyle={chartStyle}
           mmField="mm3" showMM={showMM} mmLabel="MM3M" seriesLabel="Exportações"
           quarterMarkers quarterMarkerField="mm3" quarterMarkerColor="oklch(0.65 0.24 25)"
@@ -867,9 +869,10 @@ function WegEieExportsSection({ data, accent }) {
           connectGaps
           onZoom={applyZoom}
           onResetZoom={() => setZoom(null)}
-        />
+        >
         <BarraPeriodo linhas={validRows} vista={filteredRows} campo={field} t={ordOf} ano={12}
           aoMudar={(a, b) => setZoom({ o0: Math.round(a), o1: Math.round(b) })} aoLimpar={() => setZoom(null)}/>
+        </ContinuousChart>
         <BacktestInfoNote chartKey="eie" text="OBS: No back-test contra a receita da WEG de EIE Mercado Externo (exportado do Brasil) a aderência foi boa, ou seja, a soma do valor exportado nos três meses de um trimestre chega próximo da receita da WEG de EIE ME exportado do Brasil."/>
       </section>
     </>
@@ -923,13 +926,13 @@ const WegTab = ({ data, accent, tab }) => {
               accent={accent} data={data} dataset="weg_transformadores"
               field="value" unit="Base 100" decimals={2}
               rebaseBase100
-              enableZoom
+              enableZoom seriesLabel="Preço"
             />
           )}
           {hasSecexPrice && (
             <ContinuousCard
               cardId="card-weg-transformadores-preco-secex"
-              title="Preço Transformadores - SECEX"
+              title="Preço Transformadores · SECEX"
               sub="SECEX · Transformadores Dielétricos Líquido > 10.000 kVA · US$/unid"
               accent={accent} data={cleanData} dataset="weg_transformadores_secex_price"
               field="value" unit="US$/unid" decimals={0}
@@ -940,7 +943,7 @@ const WegTab = ({ data, accent, tab }) => {
           {hasSecexUnits && (
             <ContinuousCard
               cardId="card-weg-transformadores-volume-unitario"
-              title="Volume Unitário Transformadores - SECEX"
+              title="Volume Unitário Transformadores · SECEX"
               sub="SECEX · Transformadores Dielétricos Líquido > 10.000 kVA · Volume unitário"
               accent={accent} data={cleanData} dataset="weg_transformadores_secex_units"
               field="value" unit="unid" decimals={0}

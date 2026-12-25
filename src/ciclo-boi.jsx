@@ -1,14 +1,14 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
-import { MONTHS_PT, useFadeOut } from './data-utils.jsx'
+import { MONTHS_PT, useFadeOut, MARGEM, rotuloEixo } from './data-utils.jsx'
 
 // Ciclo do Boi — série temporal contínua: %Fêmeas no abate + MM12
 
 const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
-  const padL = 52, padR = 24, padT = 20, padB = 40;
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -85,13 +85,12 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
         {yTicks.map(t => (
           <g key={t}>
             <line x1={padL} x2={W - padR} y1={ys(t)} y2={ys(t)} data-y={t} className="grid-line"/>
-            <text x={padL - 6} y={ys(t)} data-y={t} className="tick-label" textAnchor="end" dominantBaseline="middle">{String(t).replace('.', ',')}%</text>
+            <text x={W - padR + 8} y={ys(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">{rotuloEixo(yTicks, '%')(t)}</text>
           </g>
         ))}
 
         {(ehCelular() ? rarear(xTicks, chartW, 56) : xTicks).map(yr => (
           <g key={yr}>
-            <line x1={xs(yr)} x2={xs(yr)} data-x={yr} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
             <text x={xs(yr)} data-x={yr} y={H - padB + 14} className="tick-label" textAnchor="middle">{yr}</text>
           </g>
         ))}

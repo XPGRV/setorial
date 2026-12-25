@@ -1,7 +1,7 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { Cursor, useAltura, useCursor, useTamanho } from './cursor.jsx'
-import { buildBimonthlyStats, useFadeOut, useTrackedYears } from './data-utils.jsx'
+import { buildBimonthlyStats, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { MultiContinuousChart } from './continuous-chart.jsx'
 
 // BimonthlyCard — Sazonal (empresa + anos) e Contínuo (3 linhas simultâneas)
@@ -46,7 +46,7 @@ function makeYearColor(accent) {
 function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chartStyle = 'line', showStats, stats, height = 260, chartId = 'sea' }) {
   const cursor = useCursor();
   const { W, H } = useTamanho(height, cursor);
-  const padL = 58, padR = 48, padT = 16, padB = 40;
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 16, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -165,13 +165,8 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
         {yTicks.map((v, i) => (
           <g key={i}>
             <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} data-y={v} className="grid-line"/>
-            <text x={W - padR + 8} y={y(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">{fmt(v)}</text>
+            <text x={W - padR + 8} y={y(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">{rotuloEixo(yTicks, '%')(v)}</text>
           </g>
-        ))}
-
-        {/* Vertical Gridlines */}
-        {[1,2,3,4,5,6].map(bm => (
-          <line key={`vgrid-${bm}`} x1={x(bm)} x2={x(bm)} y1={padT} y2={padT + chartH} className="grid-line" style={{opacity:0.25}}/>
         ))}
 
         {/* Evident zero line */}
@@ -465,7 +460,7 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
   const sc   = ehCelular() ? 1 : W / 1000;
   const altura = Math.round(height * sc);
   const H    = useAltura(altura, cursor);
-  const padL = ehCelular() ? 8 : Math.round(58 * sc), padR = Math.round(48 * sc);
+  const padL = ehCelular() ? 8 : MARGEM.esq, padR = MARGEM.dir;
   const padT = Math.round(16 * sc), padB = Math.round(40 * sc);
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
@@ -583,10 +578,8 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
         {yTicks.map((v, i) => (
           <g key={i}>
             <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v} className="grid-line"/>
-            <text x={W - padR + 8} y={yOf(v)} data-y={v} textAnchor="start" dominantBaseline="middle"
-              fontSize={ehCelular() ? 12 : 10 * W / 1000} fill="var(--fg-dim)"
-              fontFamily="var(--font-mono)" letterSpacing="0.02em"
-              style={{userSelect:'none'}}>{fmt(v)}</text>
+            <text x={W - padR + 8} y={yOf(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle"
+              style={{userSelect:'none'}}>{rotuloEixo(yTicks, '%')(v)}</text>
           </g>
         ))}
 
@@ -601,16 +594,9 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
         {(ehCelular() ? rarear(xTicks, chartW, 44) : xTicks).map((t, i) => (
           <g key={`xtick-${i}`}>
             <line x1={t.x} x2={t.x} data-x={t.v} y1={padT + chartH} y2={padT + chartH + 5} stroke="var(--border-strong)" strokeWidth={1.5}/>
-            <text x={t.x} data-x={t.v} y={padT + chartH + 20} textAnchor="middle"
-              fontSize={ehCelular() ? 12 : 10 * W / 1000} fill="var(--fg-dim)"
-              fontFamily="var(--font-mono)" letterSpacing="0.02em"
+            <text x={t.x} data-x={t.v} y={padT + chartH + 20} className="tick-label" textAnchor="middle"
               style={{userSelect:'none'}}>{t.label}</text>
           </g>
-        ))}
-
-        {/* Vertical Gridlines */}
-        {(ehCelular() ? rarear(xTicks, chartW, 44) : xTicks).map((t, i) => (
-          <line key={`vgrid-${i}`} x1={t.x} x2={t.x} data-x={t.v} y1={padT} y2={padT + chartH} className="grid-line" style={{opacity:0.15}}/>
         ))}
 
         {/* Linhas + hitbox clicável */}

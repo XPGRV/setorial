@@ -3,7 +3,7 @@ import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { Cursor, useCheio, useCursor } from './cursor.jsx'
 import { WegPeersChart } from './weg-tab.jsx'
-import { fmt } from './data-utils.jsx'
+import { fmt, MARGEM, rotuloEixo } from './data-utils.jsx'
 
 const MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 const BLUE = '#4387d9'
@@ -27,7 +27,7 @@ function RentalPriceChart({ rows, mode }) {
   const isMom = mode === 'mom'
   const cheia = useCheio(cursor)
   const [W, H] = cheia ? [cheia.largura, cheia.altura] : ehCelular() ? [520, 440] : [1100, 390]
-  const pad = { l: 58, r: 62, t: 24, b: 48 }
+  const pad = { l: isMom ? MARGEM.esq : MARGEM.dupla, r: MARGEM.dir, t: 24, b: 48 }
   const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b
   const newField = isMom ? 'new_price_mom' : 'new_price_index'
   const usedField = isMom ? 'used_price_mom' : 'used_price_index'
@@ -37,7 +37,7 @@ function RentalPriceChart({ rows, mode }) {
   const momLo = Math.min(...priceValues, 0), momHi = Math.max(...priceValues, 0)
   const passo = [.005, .01, .02, .05, .1, .2].find(p => (momHi - momLo) / p <= 7) || .5
   const priceMin = isMom ? Math.floor(momLo / passo - 1e-9) * passo : Math.floor(Math.min(...priceValues, 0) / 20) * 20
-  const priceMax = isMom ? Math.ceil(momHi / passo + 1e-9) * passo : Math.ceil(Math.max(...priceValues) / 20) * 20
+  const priceMax = isMom ? Math.ceil(momHi / passo + 1e-9) * passo : 5 * ([10, 20, 30, 40, 50, 60, 80].find(p => 5 * p >= Math.max(...priceValues)) || Math.ceil(Math.max(...priceValues) / 500) * 100)
   const spreadMin = Math.floor(Math.min(...spreadValues) * 20) / 20
   const spreadMax = 0
   const x = i => pad.l + (rows.length <= 1 ? 0 : i / (rows.length - 1)) * innerW
@@ -64,11 +64,10 @@ function RentalPriceChart({ rows, mode }) {
       onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
       {priceTicks.map((v, i) => {
         const yy = yPrice(v)
-        return <g key={v}><line x1={pad.l} x2={W-pad.r} y1={yy} y2={yy} data-y={v} className="rental-grid"/><text data-y={v} x={pad.l-10} y={yy+4} textAnchor="end" className="rental-axis">{isMom ? `${fmt(v*100, {decimals: passo < .01 ? 1 : 0})}%` : v.toFixed(0)}</text>{!isMom && <text data-y={spreadTicks[i]} data-eixo="d" x={W-pad.r+10} y={yy+4} className="rental-axis">{(spreadTicks[i]*100).toFixed(0)}%</text>}</g>
+        return <g key={v}><line x1={pad.l} x2={W-pad.r} y1={yy} y2={yy} data-y={v} className="rental-grid"/><text data-y={v} x={isMom ? W-pad.r+8 : pad.l-8} y={yy+4} textAnchor={isMom ? 'start' : 'end'} className="rental-axis">{isMom ? rotuloEixo(priceTicks.map(t => t*100), '%')(v*100) : rotuloEixo(priceTicks)(v)}</text>{!isMom && <text data-y={spreadTicks[i]} data-eixo="d" x={W-pad.r+8} y={yy+4} className="rental-axis">{rotuloEixo(spreadTicks.map(t => Math.round(t*100)), '%')(Math.round(spreadTicks[i]*100))}</text>}</g>
       })}
       <line x1={pad.l} x2={W-pad.r} y1={H-pad.b} y2={H-pad.b} className="rental-axis-line"/>
       {(ehCelular() ? rarear(yearTicks, innerW, 44) : yearTicks).map(r => <g key={`${r.year}-${r.i}`}>
-        <line x1={x(r.i)} x2={x(r.i)} y1={pad.t} y2={H-pad.b} data-x={r.year} className="rental-grid rental-grid-x"/>
         <line x1={x(r.i)} x2={x(r.i)} y1={H-pad.b} y2={H-pad.b+5} data-x={r.year} className="rental-axis-line"/>
         <text x={x(r.i)} data-x={r.year} y={H-18} textAnchor="middle" className="rental-axis">{String(r.year).slice(-2)}</text>
       </g>)}
@@ -243,9 +242,10 @@ function RentalPeersCard({ data, metric }) {
         </div>
       </div>
     </div>
-    <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle} pinnedKey={pinnedKey} setPinnedKey={setPinnedKey} chartId={config.chartId} decimals={1} onZoom={applyZoom} onResetZoom={() => setZoom(null)}/>
+    <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle} pinnedKey={pinnedKey} setPinnedKey={setPinnedKey} chartId={config.chartId} decimals={1} onZoom={applyZoom} onResetZoom={() => setZoom(null)}>
     <BarraPeriodo linhas={allRows} vista={filtered} campo={(peers[0]?.key || 'localiza') + config.suffix} t={tOf}
       aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>
+    </WegPeersChart>
   </section>
 }
 

@@ -1,7 +1,7 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
-import { EventDot, MONTHS_PT, fmt, useFadeOut, useTrackedYears } from './data-utils.jsx'
+import { EventDot, MONTHS_PT, fmt, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
 import { PriceCard } from './price-card.jsx'
 import { AnnualProductionCard, ProductionCard } from './production-chart.jsx'
@@ -12,11 +12,11 @@ import { MultiContinuousCard } from './continuous-chart.jsx'
 const MONTH_DOY_US = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 
 const FRANGO_US_SERIES = [
-  { key: 'proxy',   label: 'Proxy XPG',       unit: 'USD/Kg', note: '41% BB · 48% Legs · 11% Wings' },
-  { key: 'chic_bb', label: 'Boneless Breast',  unit: 'USD/Kg', ticker: 'CHICNEBB' },
-  { key: 'chic_tn', label: 'Tender',           unit: 'USD/Kg', ticker: 'CHICNETN' },
-  { key: 'chic_lq', label: 'Legs',             unit: 'USD/Kg', ticker: 'CHICNELQ' },
-  { key: 'chic_wi', label: 'Wings',            unit: 'USD/Kg', ticker: 'CHICNEWI' },
+  { key: 'proxy',   label: 'Proxy XPG',       unit: 'US$/kg', note: '41% BB · 48% Legs · 11% Wings' },
+  { key: 'chic_bb', label: 'Boneless Breast',  unit: 'US$/kg', ticker: 'CHICNEBB' },
+  { key: 'chic_tn', label: 'Tender',           unit: 'US$/kg', ticker: 'CHICNETN' },
+  { key: 'chic_lq', label: 'Legs',             unit: 'US$/kg', ticker: 'CHICNELQ' },
+  { key: 'chic_wi', label: 'Wings',            unit: 'US$/kg', ticker: 'CHICNEWI' },
 ];
 
 const EVENTS_FRANGO_US = [
@@ -82,7 +82,7 @@ const FrangoUSChart = ({
 }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
-  const padL = 68, padR = 24, padT = 20, padB = 32;
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -216,15 +216,14 @@ const FrangoUSChart = ({
         {yTicks.map(v => (
           <g key={v}>
             <line x1={padL} x2={W-padR} y1={yFn(v)} y2={yFn(v)} data-y={v} className="grid-line"/>
-            <text x={padL-6} y={yFn(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
-              {fmt(v, {decimals})}
+            <text x={W-padR+8} y={yFn(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
+              {rotuloEixo(yTicks)(v)}
             </text>
           </g>
         ))}
 
         {MONTH_DOY_US.map((doy, mi) => (
           <g key={mi}>
-            <line x1={xFn(doy+1)} x2={xFn(doy+1)} y1={padT} y2={H-padB} className="grid-line" opacity="0.3"/>
             <text x={xFn(doy+16)} y={H-padB+16} className="tick-label" textAnchor="middle">{MONTHS_PT[mi]}</text>
           </g>
         ))}
@@ -861,7 +860,7 @@ function filterRatioByRange(rows, rangeYears) {
 const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
-  const padL = 64, padR = 24, padT = 20, padB = 32;
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -960,14 +959,13 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle }) => {
         {yTicks.map(v => (
           <g key={v}>
             <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v} className="grid-line"/>
-            <text x={padL - 6} y={yOf(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
-              {fmt(v, {decimals: 2})}
+            <text x={W - padR + 8} y={yOf(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
+              {rotuloEixo(yTicks)(v)}
             </text>
           </g>
         ))}
         {(ehCelular() ? rarear(xTicks, chartW, 62) : xTicks).map((t, i) => (
           <g key={i}>
-            <line x1={t.x} x2={t.x} data-x={t.v} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
             <text x={t.x} data-x={t.v} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
           </g>
         ))}
@@ -1120,7 +1118,7 @@ const NC_WEEKLY_COLORS = [
 function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries }) {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
-  const padL = 64, padR = 24, padT = 20, padB = 32;
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
   const setHover = cursor.definir;
@@ -1218,14 +1216,13 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
         {yTicks.map((v, i) => (
           <g key={i}>
             <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v} className="grid-line"/>
-            <text x={padL - 6} y={yOf(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
-              {fmt(v, {decimals: 2})}
+            <text x={W - padR + 8} y={yOf(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
+              {rotuloEixo(yTicks)(v)}
             </text>
           </g>
         ))}
         {(ehCelular() ? rarear(xTicks, chartW, 62) : xTicks).map((t, i) => (
           <g key={i}>
-            <line x1={t.x} x2={t.x} data-x={t.v} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
             <text x={t.x} data-x={t.v} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
           </g>
         ))}
@@ -1291,7 +1288,7 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
                 return (
                   <div key={f.key} className="hover-row">
                     <span className="hover-year" style={{color: f.color}}>{f.label}</span>
-                    <span className="hover-val" data-v={v}>{fmt(v, {decimals: 2})}<span className="hover-unit"> USDc/lb</span></span>
+                    <span className="hover-val" data-v={v}>{fmt(v, {decimals: 2})}<span className="hover-unit"> US¢/lb</span></span>
                   </div>
                 );
               })}
@@ -1359,7 +1356,7 @@ function NcWeeklyCard({ data, modeToggle }) {
                 <span className="card-value" style={{color: f.color}}>
                   {lastRow?.[f.key] != null ? fmt(lastRow[f.key], {decimals:2}) : '—'}
                 </span>
-                <span className="card-unit">USDc/lb</span>
+                <span className="card-unit">US¢/lb</span>
                 <span style={{fontSize:11, color:'var(--fg-dim)', marginLeft:2}}>{f.label}</span>
               </span>
             ))}
@@ -1417,7 +1414,7 @@ function NationalCompositeSection({ data, accent }) {
       data={data}
       dataset="frango_us_monthly"
       field="national_composite"
-      unit="USDc/lb"
+      unit="US¢/lb"
       decimals={2}
       fullWidth
       events={EVENTS_FRANGO_US}
@@ -1474,7 +1471,7 @@ function BroilerProductionSection({ data }) {
         data={data}
         dataset="frango_us_monthly"
         field="plantel_matrizes"
-        unit="000 heads"
+        unit="mil cab."
         decimals={0}
         fullWidth
         events={EVENTS_FRANGO_US}
@@ -1488,7 +1485,7 @@ function BroilerProductionSection({ data }) {
         data={data}
         dataset="frango_us_monthly"
         field="produtividade_matrizes"
-        unit="eggs/100 matrizes"
+        unit="ovos/100 matrizes"
         decimals={1}
         fullWidth
         events={EVENTS_FRANGO_US}
@@ -1515,7 +1512,7 @@ function BroilerProductionSection({ data }) {
         cardId="us-ovos-incubados"
         title="Ovos Incubados"
         eyebrow="BLOOMBERG · EGGSESUS Index · Broiler Eggs Set In Incubators"
-        unit="000 Eggs"
+        unit="mil ovos"
         decimals={0}
         events={EVENTS_FRANGO_US}
         accent={chartAccent}
@@ -1544,7 +1541,7 @@ function BroilerProductionSection({ data }) {
         cardId="us-chicks-placed"
         title="Chicks Placed"
         eyebrow="BLOOMBERG · EGGSCPUS Index · Broiler Chicks Placed"
-        unit="000 heads"
+        unit="mil cab."
         decimals={0}
         events={EVENTS_FRANGO_US}
         accent={chartAccent}
@@ -1572,7 +1569,7 @@ function BroilerProductionSection({ data }) {
         cardId="us-abates-frango"
         title="Abates de Frango"
         eyebrow="BLOOMBERG · POSLHDYC Index · Poultry Slaughter Head Count"
-        unit="000 Heads"
+        unit="mil cab."
         decimals={0}
         events={EVENTS_FRANGO_US}
         accent={chartAccent}
@@ -1598,7 +1595,7 @@ function BroilerProductionSection({ data }) {
         cardId="us-producao"
         title="Produção de Frango"
         eyebrow="Cálculo Próprio · Broiler Production"
-        unit="000 Ton"
+        unit="mil t"
         decimals={0}
         events={EVENTS_FRANGO_US}
         accent={chartAccent}
@@ -1664,7 +1661,7 @@ const PoultryUSTab = ({ data, accent, tab }) => {
           cardId="us-feed-grain"
           title="Feed Grain"
           eyebrow="Bloomberg · Milho + Soja · Custo de Ração EUA"
-          unit="USD/Kg"
+          unit="US$/kg"
           events={EVENTS_FEED_GRAIN}
           accent={accent}
           defaultYears={5}
@@ -1673,9 +1670,9 @@ const PoultryUSTab = ({ data, accent, tab }) => {
           data={data}
           seriesKey="spread"
           cardId="us-spread"
-          title="Spread · Frango - Ração"
+          title="Spread · Frango − Ração"
           eyebrow="Bloomberg · Proxy XPG − Feed Grain · Margem EUA"
-          unit="USD/Kg"
+          unit="US$/kg"
           events={EVENTS_SPREAD}
           accent={accent}
           defaultYears={5}
@@ -1690,7 +1687,7 @@ const PoultryUSTab = ({ data, accent, tab }) => {
             data={data}
             dataset="frango_us_monthly"
             field="usda_wholesale_price"
-            unit="INDEX"
+            unit="índice"
             decimals={2}
             fullWidth
             events={EVENTS_FRANGO_US}
@@ -1703,20 +1700,20 @@ const PoultryUSTab = ({ data, accent, tab }) => {
             data={data}
             dataset="frango_us_monthly"
             field="usda_feed_cost"
-            unit="INDEX"
+            unit="índice"
             decimals={2}
             fullWidth
             events={EVENTS_FEED_GRAIN}
           />
           <PriceCard
             cardId="us-usda-spread"
-            title="Broilers · Spread · Frango - Ração"
+            title="Broilers · Spread · Frango − Ração"
             sub="USDA · Composite Wholesale Price − Feed Costs"
             accent="var(--accent)"
             data={data}
             dataset="frango_us_monthly"
             field="usda_spread"
-            unit="INDEX"
+            unit="índice"
             decimals={2}
             fullWidth
             events={EVENTS_SPREAD}
@@ -1726,14 +1723,14 @@ const PoultryUSTab = ({ data, accent, tab }) => {
             <MultiContinuousCard
               cardId="us-price-comparison"
               title="Preços · Comparativo"
-              sub="Bloomberg · USDA · Proxy XPG · Wholesale · National Composite · USD/Kg"
+              sub="Bloomberg · USDA · Proxy XPG · Wholesale · National Composite · US$/kg"
               rows={combinedPriceRows}
               fields={[
                 { key: 'proxy_xpg', label: 'Proxy XPG',          color: 'oklch(0.76 0.20 45)'  },
                 { key: 'wholesale', label: 'Wholesale Composite', color: 'oklch(0.72 0.18 155)' },
                 { key: 'national',  label: 'National Composite',  color: 'oklch(0.65 0.18 280)' },
               ]}
-              unit="USD/Kg"
+              unit="US$/kg"
               decimals={3}
             />
           )}

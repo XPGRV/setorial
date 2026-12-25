@@ -39,8 +39,33 @@ function base(s, janela) {
   return null
 }
 
+// Em feriado a planilha repete o fechamento anterior, e a variação do dia daria zero
+// em tudo. Dia em que nenhuma ação da B3 mudou não teve pregão.
+const ACOES = ['localiza', 'movida', 'vamos', 'totvs', 'weg']
+export function ultimoPregao(series) {
+  const S = ACOES.map(k => series[k]).filter(Boolean)
+  if (S.length < 3) return null
+  const fim = ultimo(S[0])[0]
+  if (S.some(s => ultimo(s)[0] !== fim)) return null
+  let k = 1
+  while (k <= 6 && S.every(s => s.pontos.length > k + 1 && s.pontos.at(-k)[1] === s.pontos.at(-k - 1)[1])) k++
+  return k > 1 && k <= 6 ? S[0].pontos.at(-k)[0] : null
+}
+let pregao = null
+export const definirPregao = d => { pregao = d }
+// tira os dias repetidos depois do último pregão; quem negociou nesses dias fica como está
+function semFeriado(s) {
+  let n = s.pontos.length
+  while (n > 2 && s.pontos[n - 1][0] > pregao && s.pontos[n - 1][1] === s.pontos[n - 2][1]) n--
+  return n < s.pontos.length ? { ...s, pontos: s.pontos.slice(0, n) } : s
+}
+
 // Variação na janela pedida ou na menor que a frequência da série permite.
 export function variacao(s, janela) {
+  if (pregao && janela === 'dia' && s.freq === 'd') {
+    const r = semFeriado(s), P = r.pontos, v = P.length > 1 && P.at(-2)[1] ? (P.at(-1)[1] / P.at(-2)[1] - 1) * 100 : null
+    if (v != null) return { v, texto: pct(v), direcao: Math.sign(+v.toFixed(2)), rotulo: P.at(-1)[0] > pregao || r !== s ? `em ${dataBR(P.at(-1)[0]).slice(0, 5)}` : ROTULO.dia, base: P.at(-2)[0] }
+  }
   for (let i = JANELAS.indexOf(janela); i < JANELAS.length; i++) {
     const b = base(s, JANELAS[i])
     if (!b?.[1]) continue

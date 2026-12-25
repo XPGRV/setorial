@@ -2,7 +2,7 @@ import { BarraPeriodo } from './barra-periodo.jsx'
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { Cursor, useAltura, useCursor } from './cursor.jsx'
-import { useFadeOut, fmt } from './data-utils.jsx'
+import { useFadeOut, fmt, MARGEM, rotuloEixo } from './data-utils.jsx'
 
 // ContinuousChart — série contínua (não sazonal) com controles simplificados
 
@@ -51,7 +51,7 @@ function filterByRangeYears(rows, field, rangeYears) {
   return valid.filter(r => r.year * 12 + r.month - 1 > cutOrd);
 }
 
-function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height = 260, events = [], showEvents = true, chartStyle = 'line', zeroBaseline = false, highlightZero = false, endPaddingMonths = 0, bottomPadding = 32, connectGaps = false, onZoom, onResetZoom, mmField = null, showMM = false, mmLabel = 'MM12M', mmColor = 'oklch(0.78 0.16 70)', seriesLabel = 'Valor', quarterMarkers = false, quarterMarkerField = null, quarterMarkerColor = 'oklch(0.68 0.22 25)', yMaxOverride = null }) {
+function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height = 260, events = [], showEvents = true, chartStyle = 'line', zeroBaseline = false, highlightZero = false, endPaddingMonths = 0, bottomPadding = 32, connectGaps = false, onZoom, onResetZoom, mmField = null, showMM = false, mmLabel = 'MM12M', mmColor = 'oklch(0.78 0.16 70)', seriesLabel = 'Valor', quarterMarkers = false, quarterMarkerField = null, quarterMarkerColor = 'oklch(0.68 0.22 25)', yMaxOverride = null, children }) {
   const cursor = useCursor();
   const reactId = React.useId().replace(/[^a-z0-9-]/gi, '');
   const svgRef = React.useRef(null);
@@ -77,7 +77,7 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
   const { shouldRender: showMMRender, isLeaving: mmLeaving } = useFadeOut(showMMLine, 500);
 
   const W = svgW, H = useAltura(height, cursor);
-  const padL = ehCelular() ? 8 : 58, padR = 72, padT = 14, padB = bottomPadding;
+  const padL = ehCelular() ? 8 : MARGEM.esq, padR = MARGEM.dir, padT = 14, padB = bottomPadding;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -253,8 +253,8 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
             <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v}
               className="grid-line" style={{opacity: i === 0 ? 0 : 0.6}}
             />
-            <text x={W - padR + 8} y={yOf(v)} data-y={v} textAnchor="start" fontSize={12} fill="var(--fg-dim)">
-              {fmt(v)}
+            <text x={W - padR + 8} y={yOf(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
+              {rotuloEixo(yTicks)(v)}
             </text>
           </g>
         ))}
@@ -385,17 +385,18 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
         );
       })() }}</Cursor>
 
-      <Cursor de={cursor}>{hovered => { const hoverIsQuarter = ehTrimestre(hovered); return showMMRender && (
+      {children}
+      <Cursor de={cursor}>{hovered => { const hoverIsQuarter = ehTrimestre(hovered); return (
         <div className="ciclo-legend">
-          <span className="legend-year">
+          <span className="legend-year" style={{padding:'2px 6px'}}>
             <span className="legend-line" style={{background: accent}}/>
             {seriesLabel}
           </span>
-          <span className="legend-year" style={hoverIsQuarter ? { color: quarterMarkerColor, fontWeight: 600 } : undefined}>
+          {showMMRender && <span className="legend-year" style={{ padding: '2px 6px', ...(hoverIsQuarter && { color: quarterMarkerColor, fontWeight: 600 }) }}>
             <span className="legend-line" style={{background: hoverIsQuarter ? quarterMarkerColor : mmColor}}/>
             {mmLabel}
             {hoverIsQuarter && <span style={{ color: quarterMarkerColor }}> · ≈ proxy da média trimestral WEG</span>}
-          </span>
+          </span>}
         </div>
       ) }}</Cursor>
     </div>
@@ -516,9 +517,10 @@ function ContinuousCard({ cardId, title, sub, accent, data, dataset, field, unit
         yMaxOverride={!zoom && range === 'all' ? yMaxWhenAll : null}
         onZoom={enableZoom ? applyZoom : undefined}
         onResetZoom={enableZoom ? () => setZoom(null) : undefined}
-      />
+      >
       <BarraPeriodo linhas={allRows} vista={rows} campo={field} t={ordOf} ano={12}
         aoMudar={(a, b) => setZoom({ o0: Math.round(a), o1: Math.round(b) })} aoLimpar={() => setZoom(null)}/>
+      </ContinuousChart>
 
       {footerNote && (
         <div style={{padding:'6px 0 4px', fontSize:11, color:'var(--fg-dim)', lineHeight:1.6}}>
@@ -564,7 +566,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
   }, []);
 
   const W = svgW, H = useAltura(height, cursor);
-  const padL = ehCelular() ? 8 : 58, padR = 48, padT = 14, padB = 32;
+  const padL = ehCelular() ? 8 : MARGEM.esq, padR = MARGEM.dir, padT = 14, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -780,8 +782,8 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
           <g key={i}>
             <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v}
               className="grid-line" style={{opacity: i === 0 ? 0 : 0.6}}/>
-            <text x={W - padR + 8} y={yOf(v)} data-y={v} textAnchor="start" fontSize={12} fill="var(--fg-dim)">
-              {fmt(v)}
+            <text x={W - padR + 8} y={yOf(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
+              {rotuloEixo(yTicks)(v)}
             </text>
           </g>
         ))}

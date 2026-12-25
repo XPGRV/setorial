@@ -1,7 +1,7 @@
 import React from 'react'
 import { LinhaDoTempo } from './linha-do-tempo.jsx'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
-import { EventDot, useFadeOut, useTrackedYears } from './data-utils.jsx'
+import { EventDot, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 
 // Production USDA — quarterly forecast comparison chart
 
@@ -162,7 +162,7 @@ function ProductionChart({
 }) {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
-  const padL = 72, padR = 24, padT = 20, padB = 32;
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
   const { shouldRender: showEventsRender, isLeaving: eventsLeaving } = useFadeOut(showEvents, 400);
@@ -251,11 +251,7 @@ function ProductionChart({
   for (let v = Math.ceil(yMin / step) * step; v <= yMax + step * 0.01; v += step)
     yTicks.push(parseFloat(v.toPrecision(10)));
 
-  const tickFmt = v => {
-    if (step >= 1000) return (v / 1000).toFixed(0) + 'k';
-    if (step >= 100)  return (v / 1000).toFixed(1).replace('.', ',') + 'k';
-    return Math.round(v).toLocaleString('pt-BR');
-  };
+  const tickFmt = rotuloEixo(yTicks);
 
   // ── Path builders ─────────────────────────────────────────────────────────────
   const buildPath = vals => {
@@ -349,7 +345,7 @@ function ProductionChart({
         {yTicks.map(v => (
           <g key={v}>
             <line x1={padL} x2={W-padR} y1={y(v)} y2={y(v)} data-y={v} className="grid-line"/>
-            <text x={padL-6} y={y(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
+            <text x={W-padR+8} y={y(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
               {tickFmt(v)}
             </text>
           </g>
@@ -358,7 +354,6 @@ function ProductionChart({
         {/* X axis — quarters (centered in each slot) */}
         {QUARTERS.map((q, i) => (
           <g key={q}>
-            <line x1={x(i)} x2={x(i)} y1={padT} y2={H-padB} className="grid-line" opacity="0.35"/>
             <text x={x(i)} y={H-padB+16} className="tick-label" textAnchor="middle">{q}</text>
           </g>
         ))}
@@ -977,7 +972,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
   const { useState } = React;
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
-  const padL = 72, padR = 24, padT = 20, padB = 40;
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -1034,12 +1029,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
   const yTicks = [];
   for (let v = Math.ceil(yMin / step) * step; v <= yMax + step * 0.01; v += step) yTicks.push(parseFloat(v.toPrecision(10)));
 
-  const tickFmt = v => {
-    if (step >= 1000000) return (v / 1000000).toFixed(0) + 'M';
-    if (step >= 1000)    return (v / 1000).toFixed(0) + 'k';
-    if (step >= 100)     return (v / 1000).toFixed(1).replace('.', ',') + 'k';
-    return Math.round(v).toLocaleString('pt-BR');
-  };
+  const tickFmt = rotuloEixo(yTicks);
   const fmtVal = v => v == null ? '—' : Math.round(v).toLocaleString('pt-BR');
 
   const gradId    = 'annual-prod';
@@ -1075,7 +1065,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
         {yTicks.map(v => (
           <g key={v}>
             <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} data-y={v} className="grid-line"/>
-            <text x={padL - 6} y={y(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
+            <text x={W - padR + 8} y={y(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
               {tickFmt(v)}
             </text>
           </g>

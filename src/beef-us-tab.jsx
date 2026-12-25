@@ -1,7 +1,7 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
-import { EVENTS_US, EventDot, MONTHS_PT, useFadeOut, useTrackedYears } from './data-utils.jsx'
+import { EVENTS_US, EventDot, MONTHS_PT, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { AnnualProductionCard, ProductionCard } from './production-chart.jsx'
 
 // Beef US Tab — Edgebeef sazonal diário + Ciclo do Boi US
@@ -36,11 +36,11 @@ function buildDailyStats(byYear, histYears) {
 const EdgebeeefChart = ({
   byYear, allYears, selectedYears, pinnedYear, setPinnedYear,
   chartStyle, showStats, showEvents, events, accent, chartId = 'edgebeef',
-  unit = 'USD/cwt', decimals = 1,
+  unit = 'US$/cwt', decimals = 1,
 }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
-  const padL = 64, padR = 24, padT = 20, padB = 32;
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -189,7 +189,7 @@ const EdgebeeefChart = ({
         {yTicks.map(v => (
           <g key={v}>
             <line x1={padL} x2={W-padR} y1={y(v)} y2={y(v)} data-y={v} className="grid-line"/>
-            <text x={padL-6} y={y(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">{String(v).replace('.', ',')}</text>
+            <text x={W-padR+8} y={y(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">{rotuloEixo(yTicks)(v)}</text>
           </g>
         ))}
         {vMin < 0 && vMax > 0 && (
@@ -199,7 +199,6 @@ const EdgebeeefChart = ({
         {/* X ticks — months */}
         {MONTH_DOY.map((doy, mi) => (
           <g key={mi}>
-            <line x1={x(doy+1)} x2={x(doy+1)} y1={padT} y2={H-padB} className="grid-line" opacity="0.3"/>
             <text x={x(doy+16)} y={H-padB+16} className="tick-label" textAnchor="middle">{MONTHS_PT[mi]}</text>
           </g>
         ))}
@@ -546,7 +545,7 @@ const EdgebeeefCard = ({ data, accent, events }) => {
           <div className="card-price">
             {latestRaw && (<>
               <span className="card-value">{latestRaw.value.toFixed(1).replace('.', ',')}</span>
-              <span className="card-unit">USD/cwt</span>
+              <span className="card-unit">US$/cwt</span>
               <span className={`card-delta ${yoy == null ? '' : yoy >= 0 ? 'is-up' : 'is-down'}`}>
                 {fmtPct(yoy)}<span className="card-delta-label"> YoY</span>
               </span>
@@ -582,7 +581,7 @@ const EdgebeeefCard = ({ data, accent, events }) => {
 const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
-  const padL = 56, padR = 64, padT = 20, padB = 40;
+  const padL = MARGEM.dupla, padR = MARGEM.dir, padT = 20, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -680,15 +679,14 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
         {leftTicks.map(v => (
           <g key={`l${v}`}>
             <line x1={padL} x2={W-padR} y1={ysLeft(v)} y2={ysLeft(v)} data-y={v} className="grid-line"/>
-            <text x={padL-6} y={ysLeft(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">{String(v).replace('.', ',')}%</text>
+            <text x={padL-8} y={ysLeft(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">{rotuloEixo(leftTicks, '%')(v)}</text>
           </g>
         ))}
         {rarear(rightTicks, chartH, ehCelular() ? 24 : 14).map(v => (
-          <text key={`r${v}`} x={W-padR+6} y={ysRight(v)} data-y={v} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle">{v.toFixed(2).replace('.', ',')}</text>
+          <text key={`r${v}`} x={W-padR+8} y={ysRight(v)} data-y={v} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle">{rotuloEixo(rightTicks)(v)}</text>
         ))}
         {(ehCelular() ? rarear(xTicks, chartW, 56) : xTicks).map(yr => (
           <g key={yr}>
-            <line x1={xs(yr)} x2={xs(yr)} data-x={yr} y1={padT} y2={H-padB} className="grid-line" opacity="0.3"/>
             <text x={xs(yr)} data-x={yr} y={H-padB+14} className="tick-label" textAnchor="middle">{yr}</text>
           </g>
         ))}

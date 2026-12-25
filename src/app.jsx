@@ -346,7 +346,7 @@ function PrecosTab({ data, accent }) {
         data={data} accent={accent}
         dailyKey="boi_gordo_daily" cardId="card-cattle"
         title="Preço Boi Gordo" sub="Bloomberg · BACAINDX Index"
-        unit="BRL/@" decimals={2}
+        unit="R$/@" decimals={2}
       />
 
       <div className="section-header"><h2>Spreads</h2></div>
@@ -491,32 +491,32 @@ function TickerBar({ data, activeDataset }) {
     // [sym, field, unit, cardTarget, dsOverride?]
     const fields = activeDataset === 'weg'
       ? [
-          ['WEG',           'weg',          'USD',    'card-weg-peers'],
+          ['WEG',           'weg',          'US$',    'card-weg-peers'],
           ['WEG·P/E',       'weg_pe',       'x',      'card-weg-peers-pe'],
-          ['TRANSFORM.',    'value',        'Índice', 'card-weg-transformadores', 'weg_transformadores'],
-          ['ABB',           'abb',          'USD',    'card-weg-peers'],
-          ['EATON',         'eaton',        'USD',    'card-weg-peers'],
-          ['SIEMENS',       'siemens',      'USD',    'card-weg-peers'],
-          ['SCHNEIDER',     'schneider',    'USD',    'card-weg-peers'],
+          ['TRANSFORM.',    'value',        'índice', 'card-weg-transformadores', 'weg_transformadores'],
+          ['ABB',           'abb',          'US$',    'card-weg-peers'],
+          ['EATON',         'eaton',        'US$',    'card-weg-peers'],
+          ['SIEMENS',       'siemens',      'US$',    'card-weg-peers'],
+          ['SCHNEIDER',     'schneider',    'US$',    'card-weg-peers'],
         ]
       : activeDataset === 'beef_us'
       ? [
-          ['EDGEBEEF',    'edgebeef_value',       '$/cwt',   'us-edgebeef'],
+          ['EDGEBEEF',    'edgebeef_value',       'US$/cwt',   'us-edgebeef'],
           ['%FÊMEAS',     'pct_femeas',           '%',       'us-ciclo'],
           ['USD/BRL',     'usdbrl',               'R$',      null],
           ['ABATES',      'abates_total',         'cab',     'us-production'],
-          ['BOI',         'preco_boi',            '¢/lb',    'us-ciclo'],
-          ['BEZERRO',     'preco_bezerro',        '¢/lb',    'us-ciclo'],
+          ['BOI',         'preco_boi',            'US¢/lb',    'us-ciclo'],
+          ['BEZERRO',     'preco_bezerro',        'US¢/lb',    'us-ciclo'],
         ]
       : activeDataset === 'poultry_us'
       ? [
-          ['BBG·PROXY',    'proxy',                 'USD/kg',  'us-frango-price'],
-          ['BBG·FEED',     'feed_grain',            'USD/kg',  'us-feed-grain'],
-          ['BBG·SPREAD',   'spread',                'USD/kg',  'us-spread'],
+          ['BBG·PROXY',    'proxy',                 'US$/kg',  'us-frango-price'],
+          ['BBG·FEED',     'feed_grain',            'US$/kg',  'us-feed-grain'],
+          ['BBG·SPREAD',   'spread',                'US$/kg',  'us-spread'],
           ['BBG·PTY/BEEF', 'poultry_beef_ratio',    'x',       'us-poultry-beef'],
-          ['CHICKS·PL',    'chicks_placed',         '000',     'us-chicks-placed'],
-          ['SLAUGHTER',    'abates_frango',         '000',     'us-abates-frango'],
-          ['PRODUÇÃO',     'producao',              'Ton',     'us-producao'],
+          ['CHICKS·PL',    'chicks_placed',         'mil cab.',     'us-chicks-placed'],
+          ['SLAUGHTER',    'abates_frango',         'mil cab.',     'us-abates-frango'],
+          ['PRODUÇÃO',     'producao',              'mil t',   'us-producao'],
         ]
       : activeDataset === 'poultry_br'
       ? [
@@ -639,7 +639,7 @@ function TickerBar({ data, activeDataset }) {
     <div className="rx-ticker" onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
       <div className="rx-ticker-track" ref={trackRef} style={{animation: 'none'}}>
         {tape.map((it, i) => {
-          const fmt = (it.unit === 'cab' || it.unit === '000' || it.unit === 'Ton')
+          const fmt = (it.unit === 'cab' || it.unit === 'mil cab.' || it.unit === 'mil t')
                       ? Math.round(it.value).toLocaleString('pt-BR') :
                       it.unit === '%' ? it.value.toFixed(1).replace('.', ',') :
                       it.value.toFixed(2).replace('.', ',');

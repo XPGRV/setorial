@@ -11,7 +11,7 @@ import { anotarDatas } from './visita.js'
 import { Grafico, Pilula } from './grafico.jsx'
 import { Luz, useSurgir } from './efeitos.jsx'
 import { abrirBloco, emAbertura } from './abertura.js'
-import { MES, dataBR, num, ultimo, variacao } from './home-calculos.js'
+import { MES, dataBR, definirPregao, num, ultimo, ultimoPregao, variacao } from './home-calculos.js'
 import { area, calendario, degraus, duasLinhas, faixaMensal, faixas, janelaLocadoras, limites, mosaico, semanas } from './home-desenhos.jsx'
 
 // ── Dados: um resumo por planilha, buscado em paralelo e sempre na rede ──────
@@ -138,6 +138,8 @@ export default function HomePage() {
   const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
   const ref = Object.values(dados.series).filter(s => s.freq === 'd').map(s => ultimo(s)[0]).sort().at(-1) || ''
   const ate = ref && dataBR(ref)
+  const pregao = React.useMemo(() => ultimoPregao(dados.series), [dados.series])
+  definirPregao(pregao)
   const comum = { dados, irPara }
 
   // novidades só depois de todas as planilhas responderem, para a lista não pular
@@ -151,7 +153,7 @@ export default function HomePage() {
         <div className="ms-cabeca">
           <div>
             <h1>{hoje[0].toUpperCase() + hoje.slice(1)}</h1>
-            <p>{ate ? `Preços até ${ate}. Séries mensais e semanais mostram a própria data.` : 'Buscando os dados mais recentes'}</p>
+            <p>{ate ? `${pregao ? `Último pregão em ${dataBR(pregao)}` : `Preços até ${ate}`}. Séries mensais e semanais mostram a própria data.` : 'Buscando os dados mais recentes'}</p>
           </div>
           <div className="ms-cabeca-lado"><span>Variação</span>
             <Pilula rotulo="Janela da variação" valor={janela} aoMudar={setJanela} opcoes={[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']]}/>

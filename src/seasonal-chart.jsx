@@ -1,6 +1,6 @@
 import React from 'react'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
-import { EventDot, MONTHS_PT, buildSeasonal, buildStats, fmt, fmtCompact, useFadeOut, useTrackedYears } from './data-utils.jsx'
+import { EventDot, MONTHS_PT, buildSeasonal, buildStats, fmt, fmtCompact, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 
 // Seasonal chart — futuristic dark style: one current year line, others faded, area fill under current
 
@@ -13,7 +13,7 @@ const SeasonalChart = ({
 }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(height, cursor);
-  const padL = 56, padR = 64, padT = 14, padB = 32;
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 14, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -172,8 +172,8 @@ const SeasonalChart = ({
           {ticks.map((t, i) => (
             <g key={i}>
               <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} data-y={t} className="grid-line"/>
-              <text x={W - padR + 6} y={y(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">
-                {fmtCompact(t, fmtOpts)}
+              <text x={W - padR + 8} y={y(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">
+                {rotuloEixo(ticks)(t)}
               </text>
             </g>
           ))}

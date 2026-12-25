@@ -107,7 +107,7 @@ function DailySeasonalCard({ data, accent, dailyKey, usdDailyKey, cardId, title,
             </>)}
           </div>
         </div>
-        <div style={{display:'flex', flexDirection:'column', alignItems:'flex-end', gap:8}}>
+        <div className="card-head-right">
           <EdgebeeefControls
             years={allYears}
             selectedYears={selectedYears} setSelectedYears={setSelectedYears}
@@ -288,6 +288,12 @@ function ChartControls({
     <div className="card-controls">
       {/* Row 1: year presets as unified segmented control */}
       <div className="card-ctrl-row">
+        {hasUSD && (
+          <div className="currency-toggle">
+            <button className={`cur-btn ${currency==='brl'?'is-on':''}`} onClick={() => setCurrency('brl')}>R$</button>
+            <button className={`cur-btn ${currency==='usd'?'is-on':''}`} onClick={() => setCurrency('usd')}>US$</button>
+          </div>
+        )}
         <div className="year-seg">
           {presets.map(p => (
             <button key={p.label} className={`year-seg-btn ${activePreset?.label === p.label ? 'is-on' : ''}`} onClick={() => applyPreset(p.yrs)}>{p.label}</button>
@@ -345,12 +351,6 @@ function ChartControls({
             ))}
           </div>
         </div>
-        {hasUSD && (
-          <div className="currency-toggle" style={{marginLeft: 16}}>
-            <button className={`cur-btn ${currency==='brl'?'is-on':''}`} onClick={() => setCurrency('brl')}>R$</button>
-            <button className={`cur-btn ${currency==='usd'?'is-on':''}`} onClick={() => setCurrency('usd')}>US$</button>
-          </div>
-        )}
       </div>
     </div>
   );

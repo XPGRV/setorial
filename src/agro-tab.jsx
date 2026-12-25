@@ -103,7 +103,6 @@ function DiscountCard({ series, cardId, title, sub, nominalUnit, nominalLabel, c
         zeroBaseline
         domainStart={domainStart}
         headerExtra={<>{viewToggle}{metricToggle}</>}
-        showLegend={false}
         guarda={guarda.continuo}
       />
     )
@@ -171,7 +170,7 @@ function DiscountSeasonal({ rows, unit, decimals, cardId, title, sub, accent, ch
             </>)}
           </div>
         </div>
-        <div style={{display:'flex', flexDirection:'column', alignItems:'flex-end', gap:8}}>
+        <div className="card-head-right">
           <EdgebeeefControls
             years={allYears}
             selectedYears={selectedYears} setSelectedYears={setSelectedYears}
@@ -358,14 +357,14 @@ function CottonCharts({ data }) {
         sub="Bloomberg · CT1 Comdty × BACRBARR Index"
         rows={rows}
         fields={COTTON_PRICE_FIELDS}
-        unit={currency === 'usd' ? 'USd/lp' : 'BRL/lp'}
+        unit={currency === 'usd' ? 'US¢/lp' : 'R$/lp'}
         decimals={2}
         height={330}
         defaultRange="5"
         enableZoom
         headerExtra={
           <div className="currency-toggle">
-            <button className={`cur-btn ${currency==='usd'?'is-on':''}`} onClick={() => setCurrency('usd')}>USd</button>
+            <button className={`cur-btn ${currency==='usd'?'is-on':''}`} onClick={() => setCurrency('usd')}>US¢</button>
             <button className={`cur-btn ${currency==='brl'?'is-on':''}`} onClick={() => setCurrency('brl')}>R$</button>
           </div>
         }
@@ -376,7 +375,7 @@ function CottonCharts({ data }) {
         cardId="card-agro-cotton-discount"
         title="Desconto do Algodão"
         sub="Bloomberg · Desconto Algodão Barreiras vs. CBOT"
-        nominalUnit="USd/lp" nominalLabel="USd"
+        nominalUnit="US¢/lp" nominalLabel="US¢"
         color={COTTON_LINE_GREEN}
       />
 
@@ -385,7 +384,7 @@ function CottonCharts({ data }) {
         cardId="card-agro-cotton-futures"
         title="Futuros do Algodão"
         sub="Bloomberg · CT Comdty · Contratos Futuros"
-        unit="USd/lp"
+        unit="US¢/lp"
       />
 
       <FuturesCurveCard
@@ -404,7 +403,7 @@ function SojaCharts({ data }) {
   const [currency, setCurrency] = React.useState('usd')
 
   // Mesmas chaves nas duas moedas — trocar US$↔R$ preserva range, estilo e
-  // série pinada. Atenção: a unidade muda junto (USD/bu ↔ BRL/sc).
+  // série pinada. Atenção: a unidade muda junto (US$/bu ↔ R$/sc).
   const rows = React.useMemo(() => {
     const usd = currency === 'usd'
     return (data.agro_soy_daily || [])
@@ -433,7 +432,7 @@ function SojaCharts({ data }) {
         sub="Bloomberg · S 1 Comdty × BASMSBPA Index × BASMSBSO Index"
         rows={rows}
         fields={SOY_PRICE_FIELDS}
-        unit={currency === 'usd' ? 'USD/bu' : 'BRL/sc'}
+        unit={currency === 'usd' ? 'US$/bu' : 'R$/sc'}
         decimals={2}
         height={330}
         defaultRange="5"
@@ -451,7 +450,7 @@ function SojaCharts({ data }) {
         cardId="card-agro-soy-discount"
         title="Desconto da Soja"
         sub="Bloomberg · Desconto Soja Paranaguá vs. CBOT"
-        nominalUnit="USD/bu" nominalLabel="US$"
+        nominalUnit="US$/bu" nominalLabel="US$"
         color={COTTON_LINE_GREEN}
       />
 
@@ -460,7 +459,7 @@ function SojaCharts({ data }) {
         cardId="card-agro-soy-futures"
         title="Futuros da Soja"
         sub="Bloomberg · S Comdty · Contratos Futuros"
-        unit="USD/bu"
+        unit="US$/bu"
         scale={0.01}
       />
 
@@ -479,7 +478,7 @@ function SojaCharts({ data }) {
 function MilhoCharts({ data }) {
   const [currency, setCurrency] = React.useState('usd')
 
-  // Milho: USd/bu (cents) ou BRL/sc — a unidade muda com a moeda.
+  // Milho: US¢/bu (cents) ou R$/sc — a unidade muda com a moeda.
   const rows = React.useMemo(() => {
     const usd = currency === 'usd'
     return (data.agro_corn_daily || [])
@@ -508,14 +507,14 @@ function MilhoCharts({ data }) {
         sub="Bloomberg · C 1 Comdty × BAINCORN Index × BACNSORR Index"
         rows={rows}
         fields={CORN_PRICE_FIELDS}
-        unit={currency === 'usd' ? 'USd/bu' : 'BRL/sc'}
+        unit={currency === 'usd' ? 'US¢/bu' : 'R$/sc'}
         decimals={2}
         height={330}
         defaultRange="5"
         enableZoom
         headerExtra={
           <div className="currency-toggle">
-            <button className={`cur-btn ${currency==='usd'?'is-on':''}`} onClick={() => setCurrency('usd')}>USd</button>
+            <button className={`cur-btn ${currency==='usd'?'is-on':''}`} onClick={() => setCurrency('usd')}>US¢</button>
             <button className={`cur-btn ${currency==='brl'?'is-on':''}`} onClick={() => setCurrency('brl')}>R$</button>
           </div>
         }
@@ -526,7 +525,7 @@ function MilhoCharts({ data }) {
         cardId="card-agro-corn-discount"
         title="Desconto do Milho"
         sub="Bloomberg · Desconto Milho Campinas vs. CBOT"
-        nominalUnit="USd/bu" nominalLabel="USd"
+        nominalUnit="US¢/bu" nominalLabel="US¢"
         color={COTTON_LINE_GREEN}
       />
 
@@ -535,7 +534,7 @@ function MilhoCharts({ data }) {
         cardId="card-agro-corn-futures"
         title="Futuros do Milho"
         sub="Bloomberg · CRD Comdty · Contratos Futuros B3"
-        unit="BRL/sc"
+        unit="R$/sc"
       />
 
       <FuturesCurveCard

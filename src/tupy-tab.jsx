@@ -1,7 +1,7 @@
 import { ehCelular } from './tamanho-grafico.js'
 import React from 'react'
 import { Cursor, useCheio, useCursor, useTamanho } from './cursor.jsx'
-import { MONTHS_PT, fmt, fmtCompact, useFadeOut } from './data-utils.jsx'
+import { MONTHS_PT, fmt, fmtCompact, useFadeOut, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
 import { ChartControls } from './price-card.jsx'
 import { EdgebeeefChart, EdgebeeefControls } from './beef-us-tab.jsx'
@@ -91,7 +91,7 @@ function niceStep(range, target = 5) {
 function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRecent, completeTo, unit, seriesLabel = 'Net Orders', patternId = 'tupy-ytd-hatch' }) {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
-  const padL = 14, padR = 64, padT = 26, padB = 30;
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 26, padB = 30;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -189,8 +189,8 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
           {ticks.map(t => (
             <g key={t}>
               <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} data-y={t} className="grid-line"/>
-              <text x={W - padR + 6} y={y(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">
-                {fmtCompact(t, { decimals: 0, big: true })}
+              <text x={W - padR + 8} y={y(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">
+                {rotuloEixo(ticks)(t)}
               </text>
             </g>
           ))}
@@ -557,7 +557,7 @@ function axisRange(vals, padFrac = 0.08, target = 4) {
 function FreightPanels({ rows, showAvg }) {
   const cursor = useCursor();
   const { W } = useTamanho(260, cursor), cheia = useCheio(cursor)?.altura;
-  const padL = 50, padR = 64;
+  const padL = MARGEM.dupla, padR = MARGEM.dir;
   // em tela cheia, os dois painéis crescem na mesma proporção
   const escala = cheia ? Math.max(1, (cheia - 56) / 230) : 1;
   const topT = 10, topH = 80 * escala, gap = 20, botH = 150 * escala, axisH = 26;
@@ -616,11 +616,11 @@ function FreightPanels({ rows, showAvg }) {
           {rB.ticks.map(t => (
             <g key={'b' + t}>
               <line x1={padL} x2={W - padR} y1={yB(t)} y2={yB(t)} data-y={t} data-eixo="b" className="grid-line"/>
-              <text x={padL - 6} y={yB(t)} data-y={t} data-eixo="b" className="tick-label" textAnchor="end" dominantBaseline="middle" style={{ fill: B.color, opacity: 0.75 }}>{fmt2(t)}</text>
+              <text x={padL - 8} y={yB(t)} data-y={t} data-eixo="b" className="tick-label" textAnchor="end" dominantBaseline="middle" style={{ fill: B.color, opacity: 0.75 }}>{rotuloEixo(rB.ticks)(t)}</text>
             </g>
           ))}
           {rD.ticks.map(t => (
-            <text key={'d' + t} x={W - padR + 6} y={yD(t)} data-y={t} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle" style={{ fill: D.color, opacity: 0.85 }}>{fmt2(t)}</text>
+            <text key={'d' + t} x={W - padR + 8} y={yD(t)} data-y={t} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle" style={{ fill: D.color, opacity: 0.85 }}>{rotuloEixo(rD.ticks)(t)}</text>
           ))}
         </g>
         <path data-area={cima} data-eixo="d" d={path(r => r.diesel_mile, yD)} fill="none" stroke={D.color} strokeWidth="1.3" strokeLinejoin="round"/>
@@ -631,7 +631,7 @@ function FreightPanels({ rows, showAvg }) {
           {rL.ticks.map(t => (
             <g key={'l' + t}>
               <line x1={padL} x2={W - padR} y1={yL(t)} y2={yL(t)} data-y={t} className="grid-line"/>
-              <text x={W - padR + 6} y={yL(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">{fmt2(t)}</text>
+              <text x={W - padR + 8} y={yL(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">{rotuloEixo(rL.ticks)(t)}</text>
             </g>
           ))}
         </g>
@@ -827,7 +827,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
   const { W, H } = useTamanho(height, cursor);
   const shown = series.filter(s => visible[s.key]);
   const hasRight = shown.some(s => s.axis === 'right');
-  const padL = hasRight ? 58 : 14, padR = 64, padT = 12, padB = 30;
+  const padL = hasRight ? MARGEM.dupla : MARGEM.esq, padR = MARGEM.dir, padT = 12, padB = 30;
   const chartW = W - padL - padR, chartH = H - padT - padB;
   const setHover = cursor.definir;
 
@@ -873,6 +873,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
     const t = t0 + i / 12;
     setHover(pts.find(r => Math.abs(tMonth(r) - t) < 1 / 24) || null);
   };
+  const eixo = (a, f) => f === fmtPctAxis ? v => rotuloEixo(a.ticks.map(t => t * 100), '%')(v * 100) : rotuloEixo(a.ticks);
   const fmtFor = s => s.axis === 'right' ? rightFmt : leftFmt;
 
   return (
@@ -883,12 +884,12 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
           {aL.ticks.map(t => (
             <g key={'l' + t}>
               <line x1={padL} x2={W - padR} y1={yL(t)} y2={yL(t)} data-y={t} className="grid-line"/>
-              <text x={hasRight ? padL - 6 : W - padR + 6} y={yL(t)} data-y={t} className="tick-label"
-                textAnchor={hasRight ? 'end' : 'start'} dominantBaseline="middle">{leftFmt(t, true)}</text>
+              <text x={hasRight ? padL - 8 : W - padR + 8} y={yL(t)} data-y={t} className="tick-label"
+                textAnchor={hasRight ? 'end' : 'start'} dominantBaseline="middle">{eixo(aL, leftFmt)(t)}</text>
             </g>
           ))}
           {hasRight && aR.ticks.map(t => (
-            <text key={'r' + t} x={W - padR + 6} y={yR(t)} data-y={t} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle">{rightFmt(t, true)}</text>
+            <text key={'r' + t} x={W - padR + 8} y={yR(t)} data-y={t} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle">{eixo(aR, rightFmt)(t)}</text>
           ))}
         </g>
         {bars.map((s, bi) => (

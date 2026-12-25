@@ -21,7 +21,7 @@ function fmt(n, opts = {}) {
   if (opts.big) {
     if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(2).replace('.', ',') + ' bi';
     if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(2).replace('.', ',') + ' mi';
-    if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(1).replace('.', ',') + ' k';
+    if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(1).replace('.', ',') + ' mil';
     return Math.round(n).toLocaleString('pt-BR');
   }
   const d = opts.decimals ?? 2;
@@ -36,6 +36,18 @@ function fmtCompact(n, opts = {}) {
   }
   return fmt(n, opts);
 }
+
+// Números do eixo Y, iguais em todos os gráficos: só as casas decimais necessárias
+// para o valor ser exato, ponto de milhar e "mi" quando a escala é de milhões.
+// `todos` é a lista de marcas do eixo; `suf`, o que vem colado (%).
+const casasDe = (vs, por) => [0, 1, 2, 3].find(c => vs.every(v => Math.abs(v / por * 10 ** c - Math.round(v / por * 10 ** c)) < 1e-4))
+function rotuloEixo(todos, suf = '') {
+  const max = Math.max(0, ...todos.map(Math.abs)), mi = max >= 1e6 && casasDe(todos, 1e6) <= 1, por = mi ? 1e6 : 1, casas = casasDe(todos, por) ?? 2
+  return v => (v ? (v / por).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }).replace(/^-/, '−') + (mi ? ' mi' : '') : '0') + suf
+}
+// Margens do desenho: eixo Y sempre à direita, ao lado do dado mais recente. Só
+// gráfico com duas escalas usa também a esquerda.
+const MARGEM = { esq: 20, dir: 64, dupla: 58 }
 
 function availableYears(data, dataset, field) {
   const ys = new Set();
@@ -199,4 +211,4 @@ function buildBimonthlyStats(bmRows, fieldKey, fromYear, toYear) {
   });
 }
 
-export { MONTHS_PT, EVENTS, EVENTS_US, fmt, fmtCompact, availableYears, buildSeasonal, buildStats, buildBimonthlyStats, latestNonNull, getValue, useTrackedYears, useFadeOut, EventDot };
+export { MARGEM, rotuloEixo, MONTHS_PT, EVENTS, EVENTS_US, fmt, fmtCompact, availableYears, buildSeasonal, buildStats, buildBimonthlyStats, latestNonNull, getValue, useTrackedYears, useFadeOut, EventDot };

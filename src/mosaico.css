@@ -828,8 +828,8 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 
 /* luz do setor no fundo: duas manchas suaves que derivam devagar com a rolagem */
 .ms-app { position: relative; }
-.ms-fundo { --luz: 26%; position: fixed; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
-[data-mode=dark] .ms-fundo { --luz: 24%; }
+.ms-fundo { --luz: 19%; position: fixed; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
+[data-mode=dark] .ms-fundo { --luz: 18%; }
 .ms-fundo::before, .ms-fundo::after { content: ''; position: absolute; width: 1300px; height: 1000px; background: radial-gradient(closest-side, color-mix(in oklab, var(--c, #2fa79b) var(--luz), transparent), transparent); }
 .ms-fundo::before { right: -420px; top: -480px; }
 .ms-fundo::after { left: -560px; bottom: -540px; opacity: .8; }

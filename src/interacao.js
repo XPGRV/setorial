@@ -1,7 +1,9 @@
+import { mover } from './movimento.js'
+
 // Interações que valem para todos os gráficos, sem mexer em cada um deles:
 //   1. régua: ligada pelo botão do cartão, mostra a variação entre dois pontos;
 //      onde cada linha é um ano, mede só o ano mais perto do cursor
-//   2. a linha se ajusta ao trocar o período, em vez de trocar de uma vez
+//   2. o gráfico se ajusta ao trocar período, anos ou moeda (movimento.js)
 // Os valores mostrados são os que o próprio gráfico pôs no cartão de leitura
 // (data-v); nada é recalculado a partir dos textos.
 
@@ -261,118 +263,7 @@ ${so}.legend-year { opacity: 1 !important; box-shadow: 0 0 0 1.5px var(--accent)
   return () => { desligar(); estilo.remove(); olho.disconnect(); ouvir.forEach(([t, f]) => window.removeEventListener(t, f, true)) }
 }
 
-// ── 2. Linha que se transforma ───────────────────────────────────────────────
-const DURA = 620, CURVA = 'cubic-bezier(.4, 0, .15, 1)', MAX_PONTOS = 3200
-const ler = d => {
-  if (/[^MLZ\d\s.,eE-]/.test(d)) return null
-  const c = [], x = [], y = [], re = /([MLZ])|(-?[\d.]+)[\s,]+(-?[\d.]+)/g
-  let cmd = 'M', z = 0
-  for (let m; (m = re.exec(d));) {
-    if (m[1] === 'Z') z++
-    else if (m[1]) cmd = m[1]
-    else { c.push(cmd); x.push(+m[2]); y.push(+m[3]); cmd = 'L' }
-  }
-  return { c, x, y, z }
-}
-const escrever = (p, x, y) => p.c.map((c, i) => `${c}${x[i].toFixed(1)},${y[i].toFixed(1)}`).join('') + (p.z ? 'Z' : '')
-
-// Onde a série curta se encaixa na longa: as duas têm os mesmos pontos em comum,
-// só que em outra escala. Devolve a troca de escala ou null.
-function encaixe(longa, curta, nL, nC) {
-  if (nC < 3) return null
-  const amostra = [...new Set(Array.from({ length: 14 }, (_, i) => Math.round(i * (nC - 1) / 13)))]
-  const testar = k => {
-    const dx = longa.x[k + nC - 1] - longa.x[k]
-    if (Math.abs(dx) < .5) return null
-    const ax = (curta.x[nC - 1] - curta.x[0]) / dx, bx = curta.x[0] - ax * longa.x[k]
-    let sx = 0, sy = 0, sxx = 0, sxy = 0
-    for (const i of amostra) {
-      if (Math.abs(ax * longa.x[k + i] + bx - curta.x[i]) > 1 + ax * .4) return null
-      const a = longa.y[k + i], b = curta.y[i]
-      sx += a; sy += b; sxx += a * a; sxy += a * b
-    }
-    const n = amostra.length, den = n * sxx - sx * sx
-    const ay = den > .5 ? (n * sxy - sx * sy) / den : 1, by = (sy - ay * sx) / n
-    if (!(ay > 0) || amostra.some(i => Math.abs(ay * longa.y[k + i] + by - curta.y[i]) > 1 + ay * .4)) return null
-    return { k, ax, bx, ay, by }
-  }
-  for (let k = nL - nC; k >= 0; k--) { const r = testar(k); if (r) return r }
-  return null
-}
-// Sem pontos em comum: os dois desenhos com o mesmo número de pontos
-function reamostrar(p, n, N) {
-  const x = [], y = []
-  for (let i = 0, j = 0; i < N; i++) {
-    const alvo = p.x[0] + (p.x[n - 1] - p.x[0]) * i / (N - 1)
-    while (j < n - 2 && p.x[j + 1] < alvo) j++
-    const d = p.x[j + 1] - p.x[j], f = d > 0 ? entre((alvo - p.x[j]) / d, 0, 1) : 0
-    x.push(alvo); y.push(p.y[j] + (p.y[j + 1] - p.y[j]) * f)
-  }
-  for (let i = n; i < p.x.length; i++) { x.push(p.x[i]); y.push(p.y[i]) }
-  return { c: x.map((_, i) => (i ? 'L' : 'M')), x, y, z: p.z }
-}
-
-export function transicaoDe(velho, novo) {
-  const a = ler(velho), b = ler(novo)
-  if (!a || !b || a.z !== b.z || a.z > 1 || !a.c.length || !b.c.length) return null
-  if (a.c.length === b.c.length && a.c.join() === b.c.join()) return [escrever(a, a.x, a.y), escrever(b, b.x, b.y)]
-  if (Math.max(a.c.length, b.c.length) > MAX_PONTOS) return null
-  const base = a.z ? 2 : 0 // os dois últimos pontos de uma área são a base
-  const nA = a.c.length - base, nB = b.c.length - base
-  if (nA < 2 || nB < 2) return null
-  const cresce = nB >= nA, longa = cresce ? b : a, curta = cresce ? a : b, nL = Math.max(nA, nB), nC = Math.min(nA, nB)
-  const r = encaixe(longa, curta, nL, nC)
-  if (r) {
-    const x = longa.x.map((v, i) => (i >= r.k && i < r.k + nC ? curta.x[i - r.k] : v * r.ax + r.bx))
-    const y = longa.y.map((v, i) => (i >= r.k && i < r.k + nC ? curta.y[i - r.k] : v * r.ay + r.by))
-    if (base) { y[nL] = y[nL + 1] = curta.y[nC]; x[nL] = x[nL - 1]; x[nL + 1] = x[0] }
-    const outra = escrever(longa, x, y), propria = escrever(longa, longa.x, longa.y)
-    return cresce ? [outra, propria] : [propria, outra]
-  }
-  if (a.c.filter(c => c === 'M').length > 1 || b.c.filter(c => c === 'M').length > 1) return null
-  const pa = reamostrar(a, nA, 160), pb = reamostrar(b, nB, 160)
-  return [escrever(pa, pa.x, pa.y), escrever(pb, pb.x, pb.y)]
-}
-
-function transformar() {
-  if (!CSS.supports('d', 'path("M0,0L1,1")')) return () => {}
-  let toque = -1e9
-  const tocou = e => { if (e.isTrusted) toque = performance.now() }
-  const olho = new MutationObserver(ms => {
-    // só quando a mudança vem de um clique; redimensionar a janela não anima
-    if (performance.now() - toque > 1500 || document.documentElement.hasAttribute('data-ampliando') || calmo()) return
-    const trocas = new Map()
-    for (const { target: p, oldValue } of ms) {
-      if (trocas.has(p) || !oldValue || p.closest('.ms-cursor') || p.getAttribute('stroke') === 'transparent' || p.classList.contains('rx-leaving')) continue
-      trocas.set(p, oldValue)
-    }
-    if (!trocas.size) return
-    const feitos = new Set()
-    // primeiro lê tudo, depois anima: assim o navegador faz a conta uma vez só
-    const planos = [...trocas].flatMap(([p, velho]) => {
-      const novo = p.getAttribute('d'), svg = p.closest('svg[data-graf]')
-      if (!svg || !novo || novo === velho) return []
-      const andando = p.getAnimations().find(x => x.id === 'ms-linha')
-      const de = andando ? getComputedStyle(p).d.replace(/^path\("|"\)$/g, '') : velho
-      const q = transicaoDe(de, novo)
-      return q ? [[p, svg, q, andando]] : []
-    })
-    for (const [p, svg, q, andando] of planos) {
-      andando?.cancel()
-      p.animate({ d: q.map(d => `path("${d}")`) }, { id: 'ms-linha', duration: DURA, easing: CURVA })
-      feitos.add(svg)
-    }
-    // eixos e marcas novos entram em esmaecimento, junto com a linha
-    feitos.forEach(svg => svg.querySelectorAll('text, circle, polygon').forEach(el => {
-      if (!el.closest('.ms-cursor')) el.animate({ opacity: [0, 0, getComputedStyle(el).opacity] }, { duration: DURA, easing: 'ease-out' })
-    }))
-  })
-  olho.observe(document.getElementById('conteudo'), { subtree: true, attributes: true, attributeFilter: ['d'], attributeOldValue: true })
-  for (const t of ['mouseup', 'click', 'dblclick']) window.addEventListener(t, tocou, true)
-  return () => { olho.disconnect(); for (const t of ['mouseup', 'click', 'dblclick']) window.removeEventListener(t, tocou, true) }
-}
-
 export function ligarInteracoes() {
-  const fins = [regua(), transformar()]
+  const fins = [regua(), mover()]
   return () => fins.forEach(f => f())
 }

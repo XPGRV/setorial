@@ -84,15 +84,15 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
 
         {yTicks.map(t => (
           <g key={t}>
-            <line x1={padL} x2={W - padR} y1={ys(t)} y2={ys(t)} className="grid-line"/>
-            <text x={padL - 6} y={ys(t)} className="tick-label" textAnchor="end" dominantBaseline="middle">{t}%</text>
+            <line x1={padL} x2={W - padR} y1={ys(t)} y2={ys(t)} data-y={t} className="grid-line"/>
+            <text x={padL - 6} y={ys(t)} data-y={t} className="tick-label" textAnchor="end" dominantBaseline="middle">{t}%</text>
           </g>
         ))}
 
         {(ehCelular() ? rarear(xTicks, chartW, 56) : xTicks).map(yr => (
           <g key={yr}>
-            <line x1={xs(yr)} x2={xs(yr)} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
-            <text x={xs(yr)} y={H - padB + 14} className="tick-label" textAnchor="middle">{yr}</text>
+            <line x1={xs(yr)} x2={xs(yr)} data-x={yr} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
+            <text x={xs(yr)} data-x={yr} y={H - padB + 14} className="tick-label" textAnchor="middle">{yr}</text>
           </g>
         ))}
 

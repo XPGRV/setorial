@@ -60,7 +60,7 @@ const SeasonalChart = ({
   const yearColor = (yr) => {
     const latest = Math.max(...selectedYears);
     const age = latest - yr;
-    if (age === 0) return accent;
+    if (age <= 0) return accent;
     // Hues spread across the wheel for maximum distinction
     const palette = [
       `var(--ano-1)`,  // age 1 — teal
@@ -156,7 +156,7 @@ const SeasonalChart = ({
       <svg {...cursor.svg(true, pinnedYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
-          {sortedAsc.map(yr => (
+          {displayYears.map(yr => (
             <linearGradient key={yr} id={`${gradId}-${yr}`} x1="0" x2="0" y1="0" y2="1">
               <stop offset="0%" stopColor={yearColor(yr)} stopOpacity="0.28"/>
               <stop offset="100%" stopColor={yearColor(yr)} stopOpacity="0"/>
@@ -171,8 +171,8 @@ const SeasonalChart = ({
         <g className="grid">
           {ticks.map((t, i) => (
             <g key={i}>
-              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} className="grid-line"/>
-              <text x={W - padR + 6} y={y(t)} className="tick-label" textAnchor="start" dominantBaseline="middle">
+              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} data-y={t} className="grid-line"/>
+              <text x={W - padR + 6} y={y(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">
                 {fmtCompact(t, fmtOpts)}
               </text>
             </g>
@@ -319,7 +319,7 @@ const SeasonalChart = ({
             }
           }
 
-          return yearEvents.map((ev, i) => {
+          return <React.Fragment key={yr}>{yearEvents.map((ev, i) => {
             const mi = ev.month - 1;
             const v = seasonal[yr]?.[mi];
             if (v == null) return null;
@@ -353,7 +353,7 @@ const SeasonalChart = ({
                 )}
               </g>
             );
-          });
+          })}</React.Fragment>;
         })}
 
         {/* Data labels for pinned year */}

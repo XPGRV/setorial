@@ -179,7 +179,7 @@ function ProductionChart({
       'var(--ano-7)',
     ];
     const age = latestYear - yr;
-    if (age === 0) return accent;
+    if (age <= 0) return accent;
     return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
 
@@ -339,8 +339,8 @@ function ProductionChart({
         {/* Y grid + ticks */}
         {yTicks.map(v => (
           <g key={v}>
-            <line x1={padL} x2={W-padR} y1={y(v)} y2={y(v)} className="grid-line"/>
-            <text x={padL-6} y={y(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">
+            <line x1={padL} x2={W-padR} y1={y(v)} y2={y(v)} data-y={v} className="grid-line"/>
+            <text x={padL-6} y={y(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
               {tickFmt(v)}
             </text>
           </g>
@@ -975,7 +975,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
       'var(--ano-7)',
     ];
     const age = latestYear - yr;
-    if (age === 0) return accent;
+    if (age <= 0) return accent;
     return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
 
@@ -1044,8 +1044,8 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
         {/* Y grid + ticks */}
         {yTicks.map(v => (
           <g key={v}>
-            <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} className="grid-line"/>
-            <text x={padL - 6} y={y(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">
+            <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} data-y={v} className="grid-line"/>
+            <text x={padL - 6} y={y(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
               {tickFmt(v)}
             </text>
           </g>
@@ -1113,7 +1113,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
 
         {/* Year labels */}
         {allYears.map((yr, di) => (
-          <text key={yr} x={xCenter(di)} y={yBase + 16} textAnchor="middle"
+          <text key={yr} x={xCenter(di)} data-x={yr} y={yBase + 16} textAnchor="middle"
             className="tick-label" style={{ fontSize: numYears > 13 ? 9 : 11 }}>
             {yr}
           </text>

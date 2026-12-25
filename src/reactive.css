@@ -20,7 +20,7 @@
   to   { stroke-dasharray: 1; stroke-dashoffset: 1; }
 }
 @keyframes rx-undraw-fill {
-  from { opacity: var(--rx-fill-op, 1); }
+  from { opacity: var(--rx-area-op, 1); }
   to   { opacity: 0; }
 }
 @keyframes rx-flash-up {
@@ -232,19 +232,16 @@
 }
 .chart-svg text { animation: rx-fade-in 0.6s ease-out backwards; animation-delay: 0.35s; }
 
-/* Bars: rise from x-axis (clip-path reveals upward) */
-@keyframes rx-bar-rise {
-  from { clip-path: inset(100% 0 0 0); }
-  to   { clip-path: inset(0 0 0 0); }
-}
+/* Bars: rise from x-axis */
+@keyframes rx-bar-rise { from { transform: scaleY(0); } }
 .chart-svg .rx-bar {
-  animation: rx-bar-rise 0.7s cubic-bezier(0.34, 1.2, 0.64, 1) backwards;
+  transform-box: fill-box; transform-origin: 50% 100%;
+  animation: rx-bar-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   /* per-bar delay set inline via style.animationDelay */
 }
 /* Bars: drop into x-axis on leave */
 @keyframes rx-bar-drop {
-  from { clip-path: inset(0 0 0 0); opacity: 1; }
-  to   { clip-path: inset(100% 0 0 0); opacity: 0; }
+  to { transform: scaleY(0); opacity: 0; }
 }
 .chart-svg .rx-bar.rx-bar-leaving {
   animation: rx-bar-drop 0.25s cubic-bezier(0.4, 0, 1, 1) forwards !important;
@@ -299,8 +296,13 @@
 .chart-svg path,
 .chart-svg rect,
 .chart-svg circle {
-  transition: opacity 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* a cor de cada ano muda quando entra ou sai o ano mais recente */
+  transition: opacity 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), stroke 0.4s ease, fill 0.4s ease;
 }
+/* gráfico em movimento (movimento.js): camada própria e pintura mais leve */
+svg[data-movendo] { will-change: transform; }
+svg[data-movendo] path { stroke-linejoin: bevel; }
+svg[data-movendo] path[stroke=transparent] { visibility: hidden; }
 /* Dashed forecast lines: reveal left→right via clip-path (preserves dash pattern).
    animationDelay and animationDuration are set inline per-element to sync with solid line. */
 .chart-svg .rx-dashed-line {

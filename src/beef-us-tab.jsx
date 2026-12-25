@@ -89,7 +89,7 @@ const EdgebeeefChart = ({
   const yearColor = yr => {
     const palette = ['var(--ano-1)','var(--ano-2)','var(--ano-3)','var(--ano-4)','var(--ano-5)','var(--ano-6)','var(--ano-7)'];
     const age = latestYear - yr;
-    if (age === 0) return accent;                        // ano mais recente = accent
+    if (age <= 0) return accent;                        // ano mais recente = accent
     return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
 
@@ -165,7 +165,7 @@ const EdgebeeefChart = ({
       <svg {...cursor.svg(true, pinnedYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
-          {sortedAsc.map(yr => {
+          {displayYears.map(yr => {
             const pts = byYear[yr] || [];
             const zeroY = y(0);
             const extremeY = pts.length ? pts.reduce((best, p) => {
@@ -188,12 +188,12 @@ const EdgebeeefChart = ({
         {/* Y grid */}
         {yTicks.map(v => (
           <g key={v}>
-            <line x1={padL} x2={W-padR} y1={y(v)} y2={y(v)} className="grid-line"/>
-            <text x={padL-6} y={y(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">{v}</text>
+            <line x1={padL} x2={W-padR} y1={y(v)} y2={y(v)} data-y={v} className="grid-line"/>
+            <text x={padL-6} y={y(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">{v}</text>
           </g>
         ))}
         {vMin < 0 && vMax > 0 && (
-          <line x1={padL} x2={W-padR} y1={y(0)} y2={y(0)} stroke="var(--fg)" strokeWidth={1.5} strokeOpacity={0.6}/>
+          <line x1={padL} x2={W-padR} y1={y(0)} y2={y(0)} data-y={0} stroke="var(--fg)" strokeWidth={1.5} strokeOpacity={0.6}/>
         )}
 
         {/* X ticks — months */}
@@ -679,17 +679,17 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
 
         {leftTicks.map(v => (
           <g key={`l${v}`}>
-            <line x1={padL} x2={W-padR} y1={ysLeft(v)} y2={ysLeft(v)} className="grid-line"/>
-            <text x={padL-6} y={ysLeft(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">{v}%</text>
+            <line x1={padL} x2={W-padR} y1={ysLeft(v)} y2={ysLeft(v)} data-y={v} className="grid-line"/>
+            <text x={padL-6} y={ysLeft(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">{v}%</text>
           </g>
         ))}
         {rarear(rightTicks, chartH, ehCelular() ? 24 : 14).map(v => (
-          <text key={`r${v}`} x={W-padR+6} y={ysRight(v)} className="tick-label" textAnchor="start" dominantBaseline="middle">{v.toFixed(2)}</text>
+          <text key={`r${v}`} x={W-padR+6} y={ysRight(v)} data-y={v} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle">{v.toFixed(2)}</text>
         ))}
         {(ehCelular() ? rarear(xTicks, chartW, 56) : xTicks).map(yr => (
           <g key={yr}>
-            <line x1={xs(yr)} x2={xs(yr)} y1={padT} y2={H-padB} className="grid-line" opacity="0.3"/>
-            <text x={xs(yr)} y={H-padB+14} className="tick-label" textAnchor="middle">{yr}</text>
+            <line x1={xs(yr)} x2={xs(yr)} data-x={yr} y1={padT} y2={H-padB} className="grid-line" opacity="0.3"/>
+            <text x={xs(yr)} data-x={yr} y={H-padB+14} className="tick-label" textAnchor="middle">{yr}</text>
           </g>
         ))}
 

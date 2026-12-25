@@ -188,8 +188,8 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
         <g className="grid">
           {ticks.map(t => (
             <g key={t}>
-              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} className="grid-line"/>
-              <text x={W - padR + 6} y={y(t)} className="tick-label" textAnchor="start" dominantBaseline="middle">
+              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} data-y={t} className="grid-line"/>
+              <text x={W - padR + 6} y={y(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">
                 {fmtCompact(t, { decimals: 0, big: true })}
               </text>
             </g>
@@ -277,7 +277,7 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
         {/* Eixo X: ano a ano, rótulo a cada 2 anos (o último sempre aparece) */}
         <g className="x-ticks">
           {annual.map(a => (lastYear - a.year) % 2 === 0 && (
-            <text key={a.year} x={xMid(a.year)} y={H - padB + 16} className="tick-label" textAnchor="middle"
+            <text key={a.year} x={xMid(a.year)} data-x={a.year} y={H - padB + 16} className="tick-label" textAnchor="middle"
               style={a.year === hover ? { fill: 'var(--fg)' } : undefined}>
               {a.year}{a.months < 12 ? '*' : ''}
             </text>
@@ -614,12 +614,12 @@ function FreightPanels({ rows, showAvg }) {
         <g className="grid">
           {rB.ticks.map(t => (
             <g key={'b' + t}>
-              <line x1={padL} x2={W - padR} y1={yB(t)} y2={yB(t)} className="grid-line"/>
-              <text x={padL - 6} y={yB(t)} className="tick-label" textAnchor="end" dominantBaseline="middle" style={{ fill: B.color, opacity: 0.75 }}>{fmt2(t)}</text>
+              <line x1={padL} x2={W - padR} y1={yB(t)} y2={yB(t)} data-y={t} data-eixo="b" className="grid-line"/>
+              <text x={padL - 6} y={yB(t)} data-y={t} data-eixo="b" className="tick-label" textAnchor="end" dominantBaseline="middle" style={{ fill: B.color, opacity: 0.75 }}>{fmt2(t)}</text>
             </g>
           ))}
           {rD.ticks.map(t => (
-            <text key={'d' + t} x={W - padR + 6} y={yD(t)} className="tick-label" textAnchor="start" dominantBaseline="middle" style={{ fill: D.color, opacity: 0.85 }}>{fmt2(t)}</text>
+            <text key={'d' + t} x={W - padR + 6} y={yD(t)} data-y={t} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle" style={{ fill: D.color, opacity: 0.85 }}>{fmt2(t)}</text>
           ))}
         </g>
         <path d={path(r => r.diesel_mile, yD)} fill="none" stroke={D.color} strokeWidth="1.3" strokeLinejoin="round"/>
@@ -629,8 +629,8 @@ function FreightPanels({ rows, showAvg }) {
         <g className="grid">
           {rL.ticks.map(t => (
             <g key={'l' + t}>
-              <line x1={padL} x2={W - padR} y1={yL(t)} y2={yL(t)} className="grid-line"/>
-              <text x={W - padR + 6} y={yL(t)} className="tick-label" textAnchor="start" dominantBaseline="middle">{fmt2(t)}</text>
+              <line x1={padL} x2={W - padR} y1={yL(t)} y2={yL(t)} data-y={t} className="grid-line"/>
+              <text x={W - padR + 6} y={yL(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">{fmt2(t)}</text>
             </g>
           ))}
         </g>
@@ -644,7 +644,7 @@ function FreightPanels({ rows, showAvg }) {
 
         <g className="x-ticks">
           {xTicks.map(tk => (
-            <text key={tk.t} x={x(tk.t)} y={H - 8} className="tick-label" textAnchor="middle">{tk.label}</text>
+            <text key={tk.t} x={x(tk.t)} data-x={tk.t} y={H - 8} className="tick-label" textAnchor="middle">{tk.label}</text>
           ))}
         </g>
         <line x1={padL} x2={W - padR} y1={botT + botH} y2={botT + botH} className="axis-line"/>
@@ -879,13 +879,13 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
         <g className="grid">
           {aL.ticks.map(t => (
             <g key={'l' + t}>
-              <line x1={padL} x2={W - padR} y1={yL(t)} y2={yL(t)} className="grid-line"/>
-              <text x={hasRight ? padL - 6 : W - padR + 6} y={yL(t)} className="tick-label"
+              <line x1={padL} x2={W - padR} y1={yL(t)} y2={yL(t)} data-y={t} className="grid-line"/>
+              <text x={hasRight ? padL - 6 : W - padR + 6} y={yL(t)} data-y={t} className="tick-label"
                 textAnchor={hasRight ? 'end' : 'start'} dominantBaseline="middle">{leftFmt(t, true)}</text>
             </g>
           ))}
           {hasRight && aR.ticks.map(t => (
-            <text key={'r' + t} x={W - padR + 6} y={yR(t)} className="tick-label" textAnchor="start" dominantBaseline="middle">{rightFmt(t, true)}</text>
+            <text key={'r' + t} x={W - padR + 6} y={yR(t)} data-y={t} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle">{rightFmt(t, true)}</text>
           ))}
         </g>
         {bars.map((s, bi) => (
@@ -919,7 +919,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
         ))}
         <g className="x-ticks">
           {xTicks.map(yr => (
-            <text key={yr} x={x(yr)} y={H - padB + 16} className="tick-label" textAnchor="middle">{yr}</text>
+            <text key={yr} x={x(yr)} data-x={yr} y={H - padB + 16} className="tick-label" textAnchor="middle">{yr}</text>
           ))}
         </g>
         <line x1={padL} x2={W - padR} y1={padT + chartH} y2={padT + chartH} className="axis-line"/>

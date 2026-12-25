@@ -127,7 +127,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
       const t = yr + (mo - 1) / 12;
       const x = padL + ((t - tFirst) / span) * chartW;
       const label = stepMons === 6 ? `${MONTHS_PT[mo - 1]}/${String(yr).slice(-2)}` : String(yr);
-      xTicks.push({ x, label });
+      xTicks.push({ v: ord, x, label });
     }
 
     // Paths por série (quebra em nulos)
@@ -145,10 +145,12 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
     const baseY = padT + chartH;
     const areaPaths = {};
     for (const p of peers) {
-      const pts = rows.filter(r => r[p.key] != null);
-      if (!pts.length) { areaPaths[p.key] = ''; continue; }
-      const line = pts.map(r => `${xOf(r).toFixed(1)},${yOf(r[p.key]).toFixed(1)}`).join('L');
-      areaPaths[p.key] = `M${line}L${xOf(pts[pts.length - 1]).toFixed(1)},${baseY.toFixed(1)}L${xOf(pts[0]).toFixed(1)},${baseY.toFixed(1)}Z`;
+      // a mesma linha, sem as quebras, fechada na base
+      const linha = paths[p.key];
+      if (!linha) { areaPaths[p.key] = ''; continue; }
+      const x0 = linha.slice(1, linha.indexOf(','));
+      const ult = linha.slice(Math.max(linha.lastIndexOf('L'), linha.lastIndexOf('M')) + 1);
+      areaPaths[p.key] = `M${linha.slice(1).replace(/M/g, 'L')}L${ult.slice(0, ult.indexOf(','))},${baseY.toFixed(1)}L${x0},${baseY.toFixed(1)}Z`;
     }
     return { vMin, vMax, tFirst, span, xOf, yOf, yTicks, xTicks, paths, areaPaths, baseY };
   }, [rows, peers, tOf, W, H]);
@@ -229,16 +231,16 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
 
         {yTicks.map(v => (
           <g key={v}>
-            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} className="grid-line"/>
-            <text x={padL - 6} y={yOf(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">
+            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v} className="grid-line"/>
+            <text x={padL - 6} y={yOf(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
               {fmt(v, { decimals: Math.abs(v) >= 100 ? 0 : decimals })}
             </text>
           </g>
         ))}
         {(ehCelular() ? rarear(xTicks, chartW, 62) : xTicks).map((t, i) => (
           <g key={i}>
-            <line x1={t.x} x2={t.x} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
-            <text x={t.x} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
+            <line x1={t.x} x2={t.x} data-x={t.v} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
+            <text x={t.x} data-x={t.v} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
           </g>
         ))}
 

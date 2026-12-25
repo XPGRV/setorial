@@ -132,7 +132,7 @@ const FrangoUSChart = ({
   const yearColor = yr => {
     const palette = ['var(--ano-1)','var(--ano-2)','var(--ano-3)','var(--ano-4)','var(--ano-5)','var(--ano-6)','var(--ano-7)'];
     const age = latestYear - yr;
-    if (age === 0) return LATEST_COLOR;
+    if (age <= 0) return LATEST_COLOR;
     return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
   const seriesOpacity = yr => (!pinnedYear ? (yr === latestYear ? 1 : 0.7) : (yr === pinnedYear ? 1 : 0.1));
@@ -193,7 +193,7 @@ const FrangoUSChart = ({
       <svg {...cursor.svg(true, pinnedYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
-          {sortedAsc.map(yr => {
+          {displayYears.map(yr => {
             const pts = byYear[yr] || [];
             const zeroY = yFn(0);
             const extremeY = pts.length ? pts.reduce((best, p) => {
@@ -215,8 +215,8 @@ const FrangoUSChart = ({
 
         {yTicks.map(v => (
           <g key={v}>
-            <line x1={padL} x2={W-padR} y1={yFn(v)} y2={yFn(v)} className="grid-line"/>
-            <text x={padL-6} y={yFn(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">
+            <line x1={padL} x2={W-padR} y1={yFn(v)} y2={yFn(v)} data-y={v} className="grid-line"/>
+            <text x={padL-6} y={yFn(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
               {fmt(v, {decimals})}
             </text>
           </g>
@@ -297,7 +297,7 @@ const FrangoUSChart = ({
           })();
 
           return (
-            <g key={i} data-ano={ev.year} className={eventsLeaving ? 'rx-events-leaving' : ''}>
+            <g key={`${ev.year}-${ev.month}-${ev.label}`} data-ano={ev.year} className={eventsLeaving ? 'rx-events-leaving' : ''}>
               <EventDot cx={cx} cy={cy} r={isPinned ? 5 : 3}
                 fill={isPinned ? 'var(--bg)' : EVENT_COLOR} stroke={EVENT_COLOR} strokeWidth={1.5}
                 delaySec={0}/>
@@ -858,7 +858,7 @@ function filterRatioByRange(rows, rangeYears) {
   return rows.filter(r => r.year * 12 + r.month > cutOrd);
 }
 
-const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT = null }) => {
+const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
   const padL = 64, padR = 24, padT = 20, padB = 32;
@@ -887,15 +887,6 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
   const yOf    = v => padT + (1 - (v - vMin) / (vMax - vMin)) * chartH;
   const meanY  = yOf(mean);
 
-  // Draw animation: when expanding range, only animate the newly revealed (left) portion
-  const hasPartial   = prevFirstT != null && prevFirstT > tFirst;
-  const clipStartPct = hasPartial
-    ? ((padL + ((prevFirstT - tFirst) / span) * chartW) / W * 100).toFixed(1) + '%'
-    : null;
-  const lineAnim = hasPartial
-    ? 'bm-line-draw-partial 1.2s cubic-bezier(0.4, 0, 0.2, 1) backwards'
-    : 'bm-line-draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) backwards';
-
   // Y ticks
   const vRange   = vMax - vMin;
   const rawStep  = vRange / 5;
@@ -920,7 +911,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
     const label = stepMons === 6
       ? `${MONTHS_PT[mo - 1]}/${String(yr).slice(-2)}`
       : String(yr);
-    xTicks.push({ x: xx, label });
+    xTicks.push({ v: ord, x: xx, label });
   }
 
   const linePath = rows.map((r, i) =>
@@ -968,16 +959,16 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
 
         {yTicks.map(v => (
           <g key={v}>
-            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} className="grid-line"/>
-            <text x={padL - 6} y={yOf(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">
+            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v} className="grid-line"/>
+            <text x={padL - 6} y={yOf(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
               {fmt(v, {decimals: 2})}
             </text>
           </g>
         ))}
         {(ehCelular() ? rarear(xTicks, chartW, 62) : xTicks).map((t, i) => (
           <g key={i}>
-            <line x1={t.x} x2={t.x} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
-            <text x={t.x} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
+            <line x1={t.x} x2={t.x} data-x={t.v} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
+            <text x={t.x} data-x={t.v} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
           </g>
         ))}
 
@@ -989,7 +980,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
 
         <path d={linePath} fill="none" stroke={RATIO_ACCENT} strokeWidth={1.5}
           strokeLinejoin="round" strokeLinecap="round" clipPath={`url(#${clipId})`}
-          style={{'--bm-clip-left': clipStartPct ?? '100%', animation: lineAnim}}/>
+          style={{animation: 'bm-line-draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) backwards'}}/>
 
         {/* Média histórica — linha pontilhada */}
         <line x1={padL} x2={W - padR} y1={meanY} y2={meanY}
@@ -1053,7 +1044,6 @@ const PoultryBeefCard = ({ data }) => {
   );
   const [range, setRange]           = React.useState('5');
   const [chartStyle, setChartStyle] = React.useState('line');
-  const [prevFirstT, setPrevFirstT] = React.useState(null);
 
   const mean = React.useMemo(() => {
     if (!allRows.length) return 0;
@@ -1062,18 +1052,6 @@ const PoultryBeefCard = ({ data }) => {
 
   const rangeNum     = range === 'all' ? 'all' : parseInt(range);
   const filteredRows = React.useMemo(() => filterRatioByRange(allRows, rangeNum), [allRows, rangeNum]);
-
-  const tOf = r => r.year + (r.month - 1) / 12 + (r.day - 0.5) / 365.25;
-  const changeRange = React.useCallback((val) => {
-    const oldN = range === 'all' ? Infinity : parseInt(range);
-    const newN = val   === 'all' ? Infinity : parseInt(val);
-    if (newN > oldN && filteredRows.length) {
-      setPrevFirstT(tOf(filteredRows[0]));
-    } else {
-      setPrevFirstT(null);
-    }
-    setRange(val);
-  }, [range, filteredRows]);
 
   if (!allRows.length) return null;
 
@@ -1106,7 +1084,7 @@ const PoultryBeefCard = ({ data }) => {
               {[['3a','3'],['5a','5'],['10a','10'],['Todos','all']].map(([label, val]) => (
                 <button key={label}
                   className={`year-seg-btn ${range === val ? 'is-on' : ''}`}
-                  onClick={() => changeRange(val)}>
+                  onClick={() => setRange(val)}>
                   {label}
                 </button>
               ))}
@@ -1125,7 +1103,6 @@ const PoultryBeefCard = ({ data }) => {
         filteredRows={filteredRows}
         mean={mean}
         chartStyle={chartStyle}
-        prevFirstT={prevFirstT}
       />
     </section>
   );
@@ -1185,7 +1162,7 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
     const label = stepMons === 6
       ? `${MONTHS_PT[mo - 1]}/${String(yr).slice(-2)}`
       : String(yr);
-    xTicks.push({ x: xx, label });
+    xTicks.push({ v: ord, x: xx, label });
   }
 
   const buildPath = key => {
@@ -1240,16 +1217,16 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
 
         {yTicks.map((v, i) => (
           <g key={i}>
-            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} className="grid-line"/>
-            <text x={padL - 6} y={yOf(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">
+            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v} className="grid-line"/>
+            <text x={padL - 6} y={yOf(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
               {fmt(v, {decimals: 2})}
             </text>
           </g>
         ))}
         {(ehCelular() ? rarear(xTicks, chartW, 62) : xTicks).map((t, i) => (
           <g key={i}>
-            <line x1={t.x} x2={t.x} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
-            <text x={t.x} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
+            <line x1={t.x} x2={t.x} data-x={t.v} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
+            <text x={t.x} data-x={t.v} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
           </g>
         ))}
 

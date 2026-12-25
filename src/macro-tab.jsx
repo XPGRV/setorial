@@ -121,7 +121,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
   for (let ord = firstOrd; ord <= lastOrd; ord++) {
     if ((ord - firstOrd) % tickStep !== 0) continue;
     const { mo, yr } = ordToMoYr(ord);
-    xTicks.push({ x: xOfOrd(ord), label: `${MONTHS_ABR[mo - 1]}/${String(yr).slice(2)}` });
+    xTicks.push({ v: ord, x: xOfOrd(ord), label: `${MONTHS_ABR[mo - 1]}/${String(yr).slice(2)}` });
   }
 
   const onMouseMove = e => {
@@ -157,9 +157,9 @@ function SelicSnapshotChart({ series, height = 320 }) {
         {/* Y grid + labels */}
         {yTicks.map((v, i) => (
           <g key={i}>
-            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)}
+            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v}
               className="grid-line" style={{opacity: i === 0 ? 0 : 0.6}}/>
-            <text x={padL - 6} y={yOf(v)} textAnchor="end" dominantBaseline="middle" fontSize={12} fill="var(--fg-dim)">
+            <text x={padL - 6} y={yOf(v)} data-y={v} textAnchor="end" dominantBaseline="middle" fontSize={12} fill="var(--fg-dim)">
               {fmt(v)}
             </text>
           </g>
@@ -171,8 +171,8 @@ function SelicSnapshotChart({ series, height = 320 }) {
         {/* X ticks + labels */}
         {xTicks.map((t, i) => (
           <g key={i}>
-            <line x1={t.x} x2={t.x} y1={padT + chartH} y2={padT + chartH + 4} stroke="var(--fg-dim)" strokeWidth={0.5}/>
-            <text x={t.x} y={padT + chartH + 14} textAnchor="middle" fontSize={12} fill="var(--fg-dim)">{(xTicks.length - 1 - i) % passoRotulo ? '' : t.label}</text>
+            <line x1={t.x} x2={t.x} data-x={t.v} y1={padT + chartH} y2={padT + chartH + 4} stroke="var(--fg-dim)" strokeWidth={0.5}/>
+            <text x={t.x} data-x={t.v} y={padT + chartH + 14} textAnchor="middle" fontSize={12} fill="var(--fg-dim)">{(xTicks.length - 1 - i) % passoRotulo ? '' : t.label}</text>
           </g>
         ))}
 

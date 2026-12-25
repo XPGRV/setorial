@@ -110,28 +110,27 @@ const EVENTS_US = [
 
 // Hook que rastreia anos saindo: mantém-os renderizados por 700ms para
 // permitir a animação reversa de "desenhar" a linha (className rx-leaving)
+//
+// A lista é decidida na própria passada em que a seleção muda. Se ficasse para
+// depois, a linha sumiria por um quadro e voltaria já na escala nova.
 function useTrackedYears(selectedYears) {
-  const [leavingYears, setLeavingYears] = React.useState([]);
-  const prevRef = React.useRef(selectedYears);
+  const chave = selectedYears.join(',');
+  const [estado, setEstado] = React.useState({ chave, anos: selectedYears, saindo: [] });
+  let atual = estado;
+  if (estado.chave !== chave) {
+    const saindo = [...new Set([...estado.saindo, ...estado.anos])].filter(y => !selectedYears.includes(y));
+    atual = { chave, anos: selectedYears, saindo };
+    setEstado(atual);
+  }
+  const leavingYears = atual.saindo;
   React.useEffect(() => {
-    const prev = prevRef.current;
-    const removed = prev.filter(y => !selectedYears.includes(y));
-    setLeavingYears(curr => {
-      let next = curr.filter(y => !selectedYears.includes(y));
-      if (removed.length) next = [...new Set([...next, ...removed])];
-      return next;
-    });
-    prevRef.current = selectedYears;
-    if (removed.length) {
-      const t = setTimeout(() => {
-        setLeavingYears(curr => curr.filter(y => !removed.includes(y)));
-      }, 700);
-      return () => clearTimeout(t);
-    }
-  }, [selectedYears.join(',')]);
+    if (!leavingYears.length) return;
+    const t = setTimeout(() => setEstado(e => (e.chave === chave ? { ...e, saindo: [] } : e)), 700);
+    return () => clearTimeout(t);
+  }, [chave]);
   const displayYears = React.useMemo(
     () => [...new Set([...selectedYears, ...leavingYears])].sort((a,b) => a-b),
-    [selectedYears.join(','), leavingYears.join(',')]
+    [chave, leavingYears.join(',')]
   );
   const isLeaving = (yr) => leavingYears.includes(yr) && !selectedYears.includes(yr);
   return { displayYears, isLeaving };

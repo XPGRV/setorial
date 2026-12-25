@@ -157,13 +157,15 @@ const texto = el => (el ? [...el.childNodes].filter(n => !n.classList?.contains(
 const xml = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
 function copiarDesenho(svg, x, y, larg, alt) {
+  // copiado no meio de uma troca: vai para a imagem o gráfico já no lugar
+  svg.getAnimations({ subtree: true }).forEach(a => a.id === 'ms-mov' && a.finish())
   const c = svg.cloneNode(true), orig = [svg, ...svg.querySelectorAll('*')], nov = [c, ...c.querySelectorAll('*')]
   orig.forEach((o, i) => {
     const e = getComputedStyle(o)
     nov[i].removeAttribute('class')
     nov[i].setAttribute('style', ESTILOS.map(p => `${p}:${e.getPropertyValue(p)}`).join(';').replace(/"/g, "'"))
   })
-  orig.forEach((o, i) => { if (o.matches('.ms-cursor')) nov[i].remove() })
+  orig.forEach((o, i) => { if (o.matches('.ms-cursor, .ms-fantasma')) nov[i].remove() })
   if (!c.getAttribute('viewBox')) c.setAttribute('viewBox', `0 0 ${larg} ${alt}`)
   for (const [k, v] of Object.entries({ x, y, width: larg, height: alt })) c.setAttribute(k, v)
   c.style.overflow = 'visible'
@@ -243,7 +245,7 @@ async function imagem(card) {
   // número do cabeçalho com variações e data
   const lapis = document.createElement('canvas').getContext('2d')
   const mede = (s, t, peso, f = 'Funnel Sans') => { lapis.font = `${peso} ${t}px "${f}"`; return lapis.measureText(s).width }
-  const itens = [...(cab?.querySelectorAll('.card-price > *, .rental-latest-item') || [])].map(el => [el, el.matches('.rental-latest-item') ? [...el.children].map(texto).join(' ') : texto(el)]).filter(([, s]) => s)
+  const itens = [...(cab?.querySelectorAll('.card-price > *, .rental-latest-item') || [])].map(el => [el, el.matches('.rental-latest-item') || (el.children.length > 1 && !el.querySelector(':scope > .ms-rola') && ![...el.childNodes].some(n => n.nodeType === 3 && n.data.trim())) ? [...el.children].map(texto).join(' ') : texto(el)]).filter(([, s]) => s)
   if (itens.length) {
     y += 40
     let x = M

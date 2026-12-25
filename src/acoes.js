@@ -171,6 +171,9 @@ function copiarDesenho(svg, x, y, larg, alt) {
 }
 
 async function imagem(card) {
+  // com a régua ligada só um ano fica aceso; a imagem leva o gráfico inteiro
+  const regua = card.hasAttribute('data-regua')
+  card.removeAttribute('data-regua')
   // termina as animações em curso para não fotografar uma linha pela metade
   card.getAnimations({ subtree: true }).forEach(a => { if (a.effect.getComputedTiming().endTime !== Infinity) try { a.finish() } catch { /* segue */ } })
   const cor = n => getComputedStyle(card).getPropertyValue(n).trim()
@@ -237,6 +240,7 @@ async function imagem(card) {
   escrever(`${sobre ? `Fonte: ${sobre} · ` : ''}Dashboard Setorial · copiado em ${hoje}`, M, 12, 500, fraca)
   const A = Math.ceil(y + M - 8)
 
+  if (regua) card.setAttribute('data-regua', '')
   const css = await buscarFontes()
   const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${A}"><style>${css}</style><rect width="100%" height="100%" fill="${fundo}"/>${partes.join('')}</svg>`
   const img = new Image()

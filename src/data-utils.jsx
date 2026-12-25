@@ -172,7 +172,7 @@ const EventDot = ({ cx, cy, r, fill, stroke, strokeWidth, delaySec, ...rest }) =
   }, []); // deps vazio: só roda no mount
   return (
     <circle cx={cx} cy={cy} r={r} fill={fill} stroke={stroke} strokeWidth={strokeWidth}
-      style={{ opacity: vis ? 1 : 0, transition: vis ? 'opacity 0.3s ease-out' : 'none' }}
+      style={{ fillOpacity: vis ? 1 : 0, strokeOpacity: vis ? 1 : 0, transition: vis ? 'fill-opacity 0.3s ease-out, stroke-opacity 0.3s ease-out' : 'none' }}
       {...rest}/>
   );
 };

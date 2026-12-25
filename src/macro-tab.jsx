@@ -76,6 +76,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
   const padL = 52, padR = 16, padT = 20, padB = 36;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
+  const clipId = `macro-clip-${React.useId().replace(/:/g, '')}`;
 
   const allPoints = useMemo(() =>
     series.flatMap(s => s.rows.filter(r => r.value != null)), [series]);
@@ -150,9 +151,13 @@ function SelicSnapshotChart({ series, height = 320 }) {
 
   return (
     <div style={{position:'relative', animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg {...cursor.svg(true)} ref={svgRef} className="chart-svg" width="100%" height={H}
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} ref={svgRef} className="chart-svg" width="100%" height={H}
         style={{display:'block', overflow:'visible'}}
         onMouseMove={onMouseMove} onMouseLeave={() => cursor.definir(null)}>
+
+        <defs>
+          <clipPath id={clipId}><rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/></clipPath>
+        </defs>
 
         {/* Y grid + labels */}
         {yTicks.map((v, i) => (
@@ -182,7 +187,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
           const sx = xOfOrd(snapOrd);
           if (sx < padL || sx > W - padR) return null;
           return (
-            <line key={i} data-serie={s.label} x1={sx} x2={sx} y1={padT} y2={padT + chartH}
+            <line key={s.label} data-serie={s.label} x1={sx} x2={sx} y1={padT} y2={padT + chartH}
               stroke={s.color} strokeWidth={1} strokeDasharray="3 3"
               strokeOpacity={pinnedSnap && s.label !== pinnedSnap ? 0.1 : 0.4}/>
           );
@@ -194,13 +199,13 @@ function SelicSnapshotChart({ series, height = 320 }) {
           const op  = seriesOpacity(s);
           const sw  = seriesWidth(s);
           return (
-            <g key={i} data-serie={s.label} style={{opacity: op, transition:'opacity 0.2s'}}>
+            <g key={s.label} data-serie={s.label} clipPath={`url(#${clipId})`}>
               {sp.solidPath && (
-                <path d={sp.solidPath} fill="none" stroke={s.color} strokeWidth={sw} strokeLinejoin="round"/>
+                <path d={sp.solidPath} strokeOpacity={op} fill="none" stroke={s.color} strokeWidth={sw} strokeLinejoin="round"/>
               )}
               {sp.dotPath && (
                 <path d={sp.dotPath} fill="none" stroke={s.color} strokeWidth={sw * 0.85} strokeLinejoin="round"
-                  strokeDasharray="6 4" strokeOpacity={0.8} className="rx-dashed-line"
+                  strokeDasharray="6 4" strokeOpacity={0.8 * op} className="rx-dashed-line"
                   style={{ animationDelay: `${(sp.splitFraction * 1.2).toFixed(3)}s`, animationDuration: `${((1 - sp.splitFraction) * 1.2).toFixed(3)}s` }}/>
               )}
             </g>
@@ -213,7 +218,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
           const combinedPath = [sp.solidPath, sp.dotPath].filter(Boolean).join(' ');
           if (!combinedPath) return null;
           return (
-            <path key={i} d={combinedPath} fill="none" stroke="transparent" strokeWidth={14}
+            <path key={s.label} d={combinedPath} fill="none" stroke="transparent" strokeWidth={14}
               style={{cursor: 'pointer'}}
               onClick={() => setPinnedSnap(p => p === s.label ? null : s.label)}/>
           );
@@ -228,7 +233,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
           const s  = series[si];
           const sp = seriesBuilt[si];
           return (
-            <g style={{animation: labelsLeaving ? 'rx-fade-in 0.15s ease-out reverse forwards' : 'rx-fade-in 0.15s ease-out'}}>
+            <g key={s.label} className={`rx-rotulos${labelsLeaving ? ' rx-rotulos-leaving' : ''}`}>
               {sp.valid.map((r, j) => {
                 const cx     = xOf(r);
                 const cy     = yOf(r.value);
@@ -377,7 +382,8 @@ function SelicSnapshotCard({ selicSnapshots, accent }) {
       const meta = parseSnapLabel(s);
       return meta.year * 12 + meta.month - 6;
     }));
-    return selectedSnaps.map(s => {
+    // da mais antiga para a mais nova: o histórico em comum fica sempre na cor da mais recente
+    return [...sortedByRecency].reverse().map(s => {
       const meta    = parseSnapLabel(s);
       const allRows = bySnapshot[s] || [];
       const rows    = allRows.filter(r => r.isForecast || (r.year * 12 + r.month) >= globalCutOrd);

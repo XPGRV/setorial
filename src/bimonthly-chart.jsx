@@ -142,11 +142,11 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
 
   return (
     <div className="chart-wrap" style={{animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg {...cursor.svg(true, pinnedYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, pinnedYear)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMouseMove} onMouseLeave={() => setHoverBm(null)}>
         <defs>
           <clipPath id={`bm-sea-clip-${chartId}`}>
-            <rect x={padL} y={padT - 2} width={chartW} height={chartH + 6}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
           {(() => {
             const range = yMax - yMin || 1;
@@ -284,7 +284,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
                   )}
                   <path d={path} fill="none" stroke={color}
                     strokeWidth={seriesWidth(yr)} strokeLinejoin="round" strokeLinecap="round"
-                    opacity={seriesOpacity(yr)} className={leaving ? 'rx-leaving' : ''}/>
+                    strokeOpacity={seriesOpacity(yr)} className={leaving ? 'rx-leaving' : ''}/>
                   <path d={path} fill="none" stroke="transparent" strokeWidth={12}
                     style={{cursor:'pointer'}}
                     onClick={() => setPinnedYear(p => p === yr ? null : yr)}/>
@@ -558,11 +558,11 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
 
   return (
     <div className="chart-wrap" style={{animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg {...cursor.svg(true)} ref={svgRef} width="100%" height={H} style={{display:'block', overflow:'visible'}}
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} ref={svgRef} width="100%" height={H} style={{display:'block', overflow:'visible'}}
         onMouseMove={onMouseMove} onMouseLeave={() => setHovered(null)}>
         <defs>
           <clipPath id={`bm-cont-clip-${chartId}`}>
-            <rect x={padL} y={padT - 2} width={chartW} height={chartH + 6}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
           {(() => {
             const range = yMax - yMin || 1;
@@ -628,10 +628,10 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
                   )}
                   <path d={path} fill="none" stroke={f.color}
                     strokeWidth={lineWidth(f.key)} strokeLinejoin="round"
-                    opacity={lineOpacity(f.key)}
+                    strokeOpacity={lineOpacity(f.key)}
                     style={{
                       animation: 'bm-line-draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) backwards',
-                      transition: 'opacity 0.3s ease',
+                      transition:'stroke-opacity 0.3s ease, fill-opacity 0.3s ease, stroke-width 0.3s ease',
                     }}/>
                   <path d={path} fill="none" stroke="transparent" strokeWidth={12}
                     style={{cursor:'pointer'}}
@@ -644,7 +644,7 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
 
         {/* Data labels for pinned company — todos os pontos com espaçamento mínimo */}
         {showLabels && (
-          <g style={{animation: labelsLeaving ? 'rx-fade-in 0.15s ease-out reverse forwards' : 'rx-fade-in 0.15s ease-out'}}>
+          <g className={`rx-rotulos${labelsLeaving ? ' rx-rotulos-leaving' : ''}`}>
             {(() => {
               const f = fields.find(ff => ff.key === lastPinnedRef.current);
               const MIN_GAP = 30; // px mínimo entre labels para não sobrepor

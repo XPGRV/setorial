@@ -232,13 +232,13 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
 
   return (
     <div style={{position:'relative', animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg {...cursor.svg(true)} ref={svgRef} className="chart-svg" width="100%" height={H}
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} ref={svgRef} className="chart-svg" width="100%" height={H}
         style={{display:'block', overflow:'visible'}}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp}
         onMouseLeave={onMouseLeave} onDoubleClick={() => onResetZoom && onResetZoom()}>
         <defs>
           <clipPath id={clipId}>
-            <rect x={padL} y={padT - 2} width={chartW} height={chartH + 6}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%"   stopColor={accent} stopOpacity={0.22}/>
@@ -748,13 +748,13 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
 
   return (
     <div style={{position:'relative', animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg {...cursor.svg(true)} ref={svgRef} className={drawIn ? 'chart-svg' : undefined}
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} ref={svgRef} className={drawIn ? 'chart-svg' : undefined}
         width="100%" height={H} style={{display:'block', overflow:'visible'}}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseLeave={onMouseLeave}
         onDoubleClick={() => onResetZoom && onResetZoom()}>
         <defs>
           <clipPath id={clipId}>
-            <rect x={padL} y={padT - 2} width={chartW} height={chartH + 6}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
           {fields.map(f => useZeroBase ? (
             // 3 stops: opaco nos extremos, transparente na linha do zero —
@@ -807,8 +807,8 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
             <g key={f.key} style={{pointerEvents: isHidden(f.key) ? 'none' : undefined}}>
               {chartStyle === 'area' && (
                 <path d={areaPath} fill={`url(#mcc-grad-${chartId}-${f.key})`}
-                  opacity={isHidden(f.key) ? 0 : pinnedSeries && !isPinned ? 0 : 1}
-                  style={{transition:'opacity 0.4s ease'}}
+                  fillOpacity={isHidden(f.key) ? 0 : pinnedSeries && !isPinned ? 0 : 1}
+                  style={{transition:'stroke-opacity 0.4s ease, fill-opacity 0.4s ease, stroke-width 0.4s ease'}}
                   clipPath={`url(#${clipId})`}/>
               )}
               {/* Entrada (drawIn): a linha sólida se desenha via rx-draw (CSS do
@@ -818,8 +818,8 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
                 className={drawIn && f.dash ? 'rx-dashed-line' : undefined}
                 strokeWidth={lineWidth(f.key)} strokeLinejoin="round"
                 strokeDasharray={f.dash || undefined} strokeLinecap="round"
-                opacity={lineOpacity(f.key)}
-                style={{transition:'opacity 0.4s ease'}}
+                strokeOpacity={lineOpacity(f.key)}
+                style={{transition:'stroke-opacity 0.4s ease, fill-opacity 0.4s ease, stroke-width 0.4s ease'}}
                 clipPath={`url(#${clipId})`}/>
               {/* transparent hit area */}
               <path d={alvo} fill="none" stroke="transparent" strokeWidth={12}
@@ -833,8 +833,8 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
                 const s = f.marker ? 6.4 : 3.2; // raio (dobro quando a série define forma)
                 const mProps = {
                   fill: f.color, stroke: 'var(--bg-panel)', strokeWidth: 1,
-                  opacity: lineOpacity(f.key),
-                  style: {transition:'opacity 0.4s ease', cursor:'pointer'},
+                  fillOpacity: lineOpacity(f.key), strokeOpacity: lineOpacity(f.key),
+                  style: {transition:'stroke-opacity 0.4s ease, fill-opacity 0.4s ease', cursor:'pointer'},
                   clipPath: `url(#${clipId})`,
                   onClick: () => toggle(f.key),
                 };
@@ -862,7 +862,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
           const lastX = valid.length ? xOf(valid[lastIdx]) : -Infinity;
           let lastLabelX = -Infinity;
           return (
-            <g style={{animation: labelsLeaving ? 'rx-fade-in 0.15s ease-out reverse forwards' : 'rx-fade-in 0.15s ease-out'}}>
+            <g key={f.key} className={`rx-rotulos${labelsLeaving ? ' rx-rotulos-leaving' : ''}`}>
               {valid.map((r, i) => {
                 const v = r[f.key];
                 if (v == null) return null;

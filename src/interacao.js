@@ -78,7 +78,7 @@ function regua() {
 .card[data-regua] :is(.legend-year, .hover-row)${fora} { opacity: .4 !important; }
 .card[data-regua][data-copiando] :is(svg, .ciclo-legend) ${fora} { opacity: .5 !important; transition: none !important; }
 ${so}.legend-year { opacity: 1 !important; box-shadow: 0 0 0 1.5px var(--accent); border-radius: 7px; }
-.card[data-regua] svg [data-ano="${ano}"] > path[fill=none]:not([stroke=transparent]) { opacity: 1 !important; stroke-width: 2.6; }`
+.card[data-regua] svg [data-ano="${ano}"] > path[fill=none]:not([stroke=transparent]) { opacity: 1 !important; stroke-opacity: 1; stroke-width: 2.6; }`
   }
   const anoFixo = svg => preso || svg.dataset.anos || null
   const anoPerto = (svg, p, x, y) => {

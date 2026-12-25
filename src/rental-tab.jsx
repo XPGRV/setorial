@@ -55,12 +55,12 @@ function RentalPriceChart({ rows, mode }) {
   }
 
   return <div className="rental-chart-wrap">
-    <svg {...cursor.svg(rows.length > 0)} className="rental-chart" viewBox={`0 0 ${W} ${H}`} role="img"
+    <svg {...cursor.svg(rows.length > 0)} data-area={`${pad.l} ${pad.t} ${W - pad.r} ${H - pad.b}`} className="rental-chart" viewBox={`0 0 ${W} ${H}`} role="img"
       aria-label="Preço de automóveis novos e usados e spread usado sobre novo"
       onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
       {priceTicks.map((v, i) => {
         const yy = yPrice(v)
-        return <g key={v}><line x1={pad.l} x2={W-pad.r} y1={yy} y2={yy} data-y={v} className="rental-grid"/><text data-y={v} x={pad.l-10} y={yy+4} textAnchor="end" className="rental-axis">{isMom ? `${(v*100).toFixed(0)}%` : v.toFixed(0)}</text>{!isMom && <text x={W-pad.r+10} y={yy+4} className="rental-axis">{(spreadTicks[i]*100).toFixed(0)}%</text>}</g>
+        return <g key={v}><line x1={pad.l} x2={W-pad.r} y1={yy} y2={yy} data-y={v} className="rental-grid"/><text data-y={v} x={pad.l-10} y={yy+4} textAnchor="end" className="rental-axis">{isMom ? `${(v*100).toFixed(0)}%` : v.toFixed(0)}</text>{!isMom && <text data-y={spreadTicks[i]} data-eixo="d" x={W-pad.r+10} y={yy+4} className="rental-axis">{(spreadTicks[i]*100).toFixed(0)}%</text>}</g>
       })}
       <line x1={pad.l} x2={W-pad.r} y1={H-pad.b} y2={H-pad.b} className="rental-axis-line"/>
       {(ehCelular() ? rarear(yearTicks, innerW, 44) : yearTicks).map(r => <g key={`${r.year}-${r.i}`}>
@@ -68,8 +68,8 @@ function RentalPriceChart({ rows, mode }) {
         <line x1={x(r.i)} x2={x(r.i)} y1={H-pad.b} y2={H-pad.b+5} data-x={r.year} className="rental-axis-line"/>
         <text x={x(r.i)} data-x={r.year} y={H-18} textAnchor="middle" className="rental-axis">{String(r.year).slice(-2)}</text>
       </g>)}
-      {!isMom && <path d={areaPath} fill="color-mix(in srgb, var(--fg-dim) 14%, transparent)"/>}
-      {!isMom && <path d={spreadPath} fill="none" stroke={GRAY} strokeWidth="1.5"/>}
+      {!isMom && <path data-eixo="d" d={areaPath} fill="color-mix(in srgb, var(--fg-dim) 14%, transparent)"/>}
+      {!isMom && <path data-eixo="d" d={spreadPath} fill="none" stroke={GRAY} strokeWidth="1.5"/>}
       {isMom && <line x1={pad.l} x2={W-pad.r} y1={yPrice(0)} y2={yPrice(0)} className="rental-zero-line"/>}
       <path d={pathFor(rows, newField, x, yPrice)} fill="none" stroke={BLUE} strokeWidth="2.5"/>
       <path d={pathFor(rows, usedField, x, yPrice)} fill="none" stroke={RED} strokeWidth="2.5"/>

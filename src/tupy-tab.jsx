@@ -176,7 +176,7 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg()} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg()} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => { setHover(null); setHoverEvent(null); }}>
         <defs>
           <pattern id={patternId} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -599,9 +599,10 @@ function FreightPanels({ rows, showAvg }) {
   };
   const gid = 'tupy-linehaul-grad';
 
+  const cima = `${padL} ${topT} ${W - padR} ${topT + topH}`, baixo = `${padL} ${botT} ${W - padR} ${botT + botH}`;
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={baixo} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
@@ -611,7 +612,7 @@ function FreightPanels({ rows, showAvg }) {
         </defs>
 
         {/* Painel de cima: frete bruto (eixo esq.) e diesel (eixo dir.) */}
-        <g className="grid">
+        <g className="grid" data-area={cima}>
           {rB.ticks.map(t => (
             <g key={'b' + t}>
               <line x1={padL} x2={W - padR} y1={yB(t)} y2={yB(t)} data-y={t} data-eixo="b" className="grid-line"/>
@@ -622,8 +623,8 @@ function FreightPanels({ rows, showAvg }) {
             <text key={'d' + t} x={W - padR + 6} y={yD(t)} data-y={t} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle" style={{ fill: D.color, opacity: 0.85 }}>{fmt2(t)}</text>
           ))}
         </g>
-        <path d={path(r => r.diesel_mile, yD)} fill="none" stroke={D.color} strokeWidth="1.3" strokeLinejoin="round"/>
-        <path d={path(r => r.van_spot, yB)} fill="none" stroke={B.color} strokeWidth="1.3" strokeLinejoin="round"/>
+        <path data-area={cima} data-eixo="d" d={path(r => r.diesel_mile, yD)} fill="none" stroke={D.color} strokeWidth="1.3" strokeLinejoin="round"/>
+        <path data-area={cima} data-eixo="b" d={path(r => r.van_spot, yB)} fill="none" stroke={B.color} strokeWidth="1.3" strokeLinejoin="round"/>
 
         {/* Painel de baixo: Linehaul */}
         <g className="grid">
@@ -874,7 +875,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <g className="grid">
           {aL.ticks.map(t => (
@@ -889,7 +890,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
           ))}
         </g>
         {bars.map((s, bi) => (
-          <g key={s.key}>
+          <g key={s.key} data-eixo={s.axis === 'right' ? 'd' : undefined}>
             {pts.map(r => r[s.key] != null && (
               <rect key={tMonth(r)} className={pts.length > 160 ? 'rx-bar rx-no-anim' : 'rx-bar'} x={x(tMonth(r)) - (bars.length * barW) / 2 + bi * barW} y={yOf(s)(r[s.key])}
                 width={barW} height={Math.max(0, padT + chartH - yOf(s)(r[s.key]))}
@@ -898,7 +899,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
           </g>
         ))}
         {refLines.map((l, i) => (
-          <g key={i}>
+          <g key={i} data-eixo={l.axis === 'right' ? 'd' : undefined}>
             <line x1={padL} x2={W - padR} y1={(l.axis === 'right' ? yR : yL)(l.value)} y2={(l.axis === 'right' ? yR : yL)(l.value)}
               stroke="var(--fg)" strokeOpacity="0.45" strokeDasharray="4 4"/>
             <text x={padL + 4} y={(l.axis === 'right' ? yR : yL)(l.value) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: ehCelular() ? 15 : 12, fill: 'var(--fg)', stroke: 'var(--bg-panel)', strokeWidth: 5, paintOrder: 'stroke' }}>{l.label}</text>
@@ -909,12 +910,12 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
           <text x={x(actualUntil) + 5} y={padT + 10} style={{ fontFamily: 'var(--font-mono)', fontSize: ehCelular() ? 15 : 12, fill: 'var(--fg-dim)' }}>projeção →</text>
         </>)}
         {shown.filter(s => s.type === 'line').map(s => splitAt ? (
-          <g key={s.key}>
+          <g key={s.key} data-eixo={s.axis === 'right' ? 'd' : undefined}>
             <path d={linePath(s, 'actual')} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8} strokeLinejoin="round" strokeLinecap="round"/>
             <path d={linePath(s, 'proj')} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8} strokeDasharray="4 4" strokeLinecap="butt"/>
           </g>
         ) : (
-          <path key={s.key} d={linePath(s)} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8}
+          <path key={s.key} data-eixo={s.axis === 'right' ? 'd' : undefined} d={linePath(s)} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8}
             strokeLinejoin="round" strokeLinecap="round"/>
         ))}
         <g className="x-ticks">

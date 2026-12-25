@@ -320,7 +320,7 @@ function ProductionChart({
   return (
     <div className="chart-wrap">
 
-      <svg {...cursor.svg(true, selYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, selYear)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}
         onClick={onSvgClick} style={{cursor:'default'}}>
 
@@ -332,7 +332,7 @@ function ProductionChart({
             </linearGradient>
           ))}
           <clipPath id={`clip-${gradId}`}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
         </defs>
 
@@ -400,7 +400,7 @@ function ProductionChart({
                 <path
                   d={solidPath} fill="none" stroke={clr}
                   strokeWidth={isSel ? 2.5 : (isLast ? 2 : 1.25)}
-                  opacity={dimmed ? 0.15 : (isLast ? 1 : 0.8)}
+                  strokeOpacity={dimmed ? 0.15 : (isLast ? 1 : 0.8)}
                   strokeLinejoin="round" strokeLinecap="round"
                   className={leaving ? 'rx-leaving' : ''}/>
               )}
@@ -408,7 +408,7 @@ function ProductionChart({
                 <path
                   d={dashedPath} fill="none" stroke={clr}
                   strokeWidth={isSel ? 3 : (isLast ? 2.5 : 1.5)}
-                  opacity={dimmed ? 0.2 : (isLast ? 1 : 0.8)}
+                  strokeOpacity={dimmed ? 0.2 : (isLast ? 1 : 0.8)}
                   strokeDasharray="10 8"
                   strokeLinejoin="round" strokeLinecap="round"
                   className={`rx-dashed-line ${leaving ? 'rx-leaving' : ''}`}
@@ -435,6 +435,7 @@ function ProductionChart({
         </g>
 
         {/* ── Comparison years (A = older muted, B = newer full) ── */}
+        <g clipPath={`url(#clip-${gradId})`}>
         {compYears.map(yr => {
           const clr   = yearColor(yr);
           const a     = indexedA[yr];
@@ -449,16 +450,16 @@ function ProductionChart({
             <g key={yr} data-ano={yr}>
               {/* Line A — older snapshot, muted */}
               {a && (
-                <g opacity={dimmed ? 0.08 : 0.38}>
-                  {aSolid  && <path d={aSolid}  fill="none" stroke={clr} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round"/>}
-                  {aDashed && <path d={aDashed} fill="none" stroke={clr} strokeWidth={2} strokeDasharray="10 8" strokeLinejoin="round" strokeLinecap="round" strokeOpacity="0.9" className="rx-dashed-line" style={dashedStyle(aFrac)}/>}
+                <g>
+                  {aSolid  && <path strokeOpacity={dimmed ? 0.08 : 0.38} d={aSolid}  fill="none" stroke={clr} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round"/>}
+                  {aDashed && <path d={aDashed} fill="none" stroke={clr} strokeWidth={2} strokeDasharray="10 8" strokeLinejoin="round" strokeLinecap="round" strokeOpacity={dimmed ? 0.07 : 0.34} className="rx-dashed-line" style={dashedStyle(aFrac)}/>}
                 </g>
               )}
               {/* Line B — newer snapshot, full opacity */}
               {b && (
-                <g opacity={dimmed ? 0.12 : 1}>
-                  {bSolid  && <path d={bSolid}  fill="none" stroke={clr} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round"/>}
-                  {bDashed && <path d={bDashed} fill="none" stroke={clr} strokeWidth={3} strokeDasharray="10 8" strokeLinejoin="round" strokeLinecap="round" className="rx-dashed-line" style={dashedStyle(bFrac)}/>}
+                <g>
+                  {bSolid  && <path strokeOpacity={dimmed ? 0.12 : 1} d={bSolid}  fill="none" stroke={clr} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round"/>}
+                  {bDashed && <path strokeOpacity={dimmed ? 0.12 : 1} d={bDashed} fill="none" stroke={clr} strokeWidth={3} strokeDasharray="10 8" strokeLinejoin="round" strokeLinecap="round" className="rx-dashed-line" style={dashedStyle(bFrac)}/>}
                 </g>
               )}
               {/* (iii) Click targets — cover solid + dashed for BOTH A and B */}
@@ -508,6 +509,7 @@ function ProductionChart({
             </g>
           );
         })}
+        </g>
 
         {/* Event markers — BEFORE hover crosshair so hover dots naturally cover them */}
         {showEventsRender && allShownYears
@@ -1027,12 +1029,12 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
 
   return (
     <div className="chart-wrap" style={{ position: 'relative' }}>
-      <svg {...cursor.svg()} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg()} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
 
         <defs>
           <clipPath id={`clip-${gradId}`}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
           {allYears.map(yr => (
             <pattern key={yr} id={patId(yr)} patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">

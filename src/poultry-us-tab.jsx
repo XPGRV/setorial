@@ -190,7 +190,7 @@ const FrangoUSChart = ({
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg(true, pinnedYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, pinnedYear)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {displayYears.map(yr => {
@@ -209,7 +209,7 @@ const FrangoUSChart = ({
             );
           })}
           <clipPath id={`clip-${gradId}`}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
         </defs>
 
@@ -255,7 +255,7 @@ const FrangoUSChart = ({
                 <path
                   d={buildPath(pts)} fill="none" stroke={yearColor(yr)}
                   strokeWidth={seriesWidth(yr)} strokeLinejoin="round" strokeLinecap="round"
-                  opacity={seriesOpacity(yr)}
+                  strokeOpacity={seriesOpacity(yr)}
                   className={leaving ? 'rx-leaving' : ''}/>
                 {!leaving && (
                   <path d={buildPath(pts)} fill="none" stroke="transparent" strokeWidth={12}
@@ -943,7 +943,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle }) => {
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id={gradId} x1="0" x2="0"
@@ -953,7 +953,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle }) => {
             <stop offset="100%"          stopColor={RATIO_ACCENT} stopOpacity="0.28"/>
           </linearGradient>
           <clipPath id={clipId}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
         </defs>
 
@@ -1200,7 +1200,7 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {fields.map((f, i) => (
@@ -1211,7 +1211,7 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
             </linearGradient>
           ))}
           <clipPath id={clipId}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
         </defs>
 
@@ -1233,14 +1233,14 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
         <g clipPath={`url(#${clipId})`}>
           {chartStyle === 'area' && fields.map((f, i) => (
             <path key={`area-${f.key}`} d={buildAreaPath(f.key)} fill={`url(#${gradId}-${i})`}
-              opacity={pinnedSeries && pinnedSeries !== f.key ? 0.05 : 1}/>
+              fillOpacity={pinnedSeries && pinnedSeries !== f.key ? 0.05 : 1}/>
           ))}
           {fields.map(f => (
             <g key={f.key}>
               <path d={buildPath(f.key)} fill="none" stroke={f.color}
                 strokeWidth={pinnedSeries === f.key ? 2.5 : 1.5}
                 strokeLinejoin="round" strokeLinecap="round"
-                opacity={pinnedSeries && pinnedSeries !== f.key ? 0.1 : 1}/>
+                strokeOpacity={pinnedSeries && pinnedSeries !== f.key ? 0.1 : 1}/>
               {/* hitbox invisível mais largo para facilitar o clique */}
               <path d={buildPath(f.key)} fill="none" stroke="transparent" strokeWidth={10}
                 style={{cursor:'pointer'}}

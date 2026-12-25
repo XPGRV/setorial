@@ -153,7 +153,7 @@ function transicaoDe(velho, novo, fundo) {
 
 
 const NS = 'http://www.w3.org/2000/svg'
-const GEO = ['d', 'x', 'y', 'x1', 'x2', 'y1', 'y2', 'cx', 'cy', 'width', 'height', 'points']
+const GEO = ['class', 'd', 'x', 'y', 'x1', 'x2', 'y1', 'y2', 'cx', 'cy', 'width', 'height', 'points']
 const FORA = '.ms-cursor, .ms-fantasma, defs, clipPath'
 const TEMPO = { duration: DURA, easing: CURVA }
 const px = v => `${v}px`
@@ -161,7 +161,9 @@ const num = (el, a) => parseFloat(el.getAttribute(a)) || 0
 const emMovimento = new WeakMap() // svg → até quando
 const vivo = el => (emMovimento.get(el.closest('svg')) || 0) > performance.now() && el.getAnimations().some(a => a.id === 'ms-mov')
 const desvio = el => { const t = getComputedStyle(el).transform; if (t === 'none') return [0, 0]; const m = new DOMMatrix(t); return [m.e, m.f] }
-const animar = (el, quadros, tempo = TEMPO) => el.animate(quadros, { id: 'ms-mov', ...tempo })
+// o que nasce no meio de uma troca entra no mesmo compasso de quem já está andando
+let decorrido = 0
+const animar = (el, quadros, tempo = TEMPO) => { const a = el.animate(quadros, { id: 'ms-mov', ...tempo }); if (decorrido) a.currentTime = decorrido; return a }
 // a entrada em CSS (esmaecer ao nascer) não pode brigar com o movimento
 // Quem vai parar é anotado durante a leitura e só parado no fim: alternar leitura e
 // escrita faz o navegador recalcular os estilos a cada elemento
@@ -182,22 +184,31 @@ function lerEixos(svg, guardar) {
     if (guardar && vivo(el)) { pos += desvio(el)[vert ? 1 : 0]; const c = getComputedStyle(el); op = +(linha ? c.strokeOpacity : c.opacity) }
     const e = eixos[g] ||= { vert, itens: new Map() }
     const traco = linha ? `${el.getAttribute('class')}${el.getAttribute(vert ? 'x1' : 'y1')}` : el.textContent
-    e.itens.set(`${el.tagName}${traco}|${v}`, { el: guardar ? el.cloneNode(true) : el, v, pos, op, linha, dono: el })
+    e.itens.set(`${el.tagName}${traco}|${v}`, { el: guardar ? el.cloneNode(true) : el, v, pos, op, linha, area: areaDe(el) })
+  }
+  const reta = lista => {
+    if (lista.length < 2) return null
+    const p = lista.reduce((a, m) => (m.v < a.v ? m : a)), q = lista.reduce((a, m) => (m.v > a.v ? m : a))
+    if (p.v === q.v) return null
+    const a = (q.pos - p.pos) / (q.v - p.v)
+    return [a, p.pos - a * p.v]
   }
   for (const e of Object.values(eixos)) {
     // a reta valor → posição sai das duas marcas mais afastadas do mesmo tipo
-    let lista = [...e.itens.values()].filter(m => !m.linha)
-    if (lista.length < 2) lista = [...e.itens.values()].filter(m => m.linha)
-    if (lista.length < 2) continue
-    const p = lista.reduce((a, m) => (m.v < a.v ? m : a)), q = lista.reduce((a, m) => (m.v > a.v ? m : a))
-    if (p.v === q.v) continue
-    e.a = (q.pos - p.pos) / (q.v - p.v); e.b = p.pos - e.a * p.v
+    const itens = [...e.itens.values()]
+    e.rt = reta(itens.filter(m => !m.linha)); e.rl = reta(itens.filter(m => m.linha))
+    const r = e.rl || e.rt
+    if (r) [e.a, e.b] = r
   }
   return eixos
 }
 // Leva um ponto da escala nova para a antiga. Sem relação entre as duas (outra
 // moeda, outra unidade), devolve null e as marcas só trocam no lugar.
-function volta(antes, depois) {
+function volta(antes, depois, txt) {
+  if (txt !== undefined && antes && depois) { // na régua própria do rótulo ou da linha
+    const p = txt ? antes.rt : antes.rl, q = txt ? depois.rt : depois.rl
+    if (p && q) { antes = { a: p[0], b: p[1] }; depois = { a: q[0], b: q[1], vert: depois.vert } }
+  }
   if (!antes?.a || !depois?.a) return null
   const r = antes.a / depois.a
   if (!(r > 0) || (depois.vert && (r > 5 || r < .2))) return null
@@ -210,54 +221,58 @@ function camada(svg, atras) {
   if (!g) { g = document.createElementNS(NS, 'g'); g.setAttribute('class', atras ? 'ms-fantasma is-atras' : 'ms-fantasma'); g.setAttribute('aria-hidden', 'true'); atras ? svg.prepend(g) : svg.append(g) }
   return g
 }
-function fantasma(svg, el, quadros, tempo, recorte) {
+function fantasma(svg, el, quadros, tempo, recorte, vaga) {
   const caixa = document.createElementNS(NS, 'g')
   if (recorte) caixa.setAttribute('clip-path', recorte)
   caixa.append(el)
-  camada(svg, el.matches('[data-x], [data-y]')).append(caixa)
+  // quem saiu fica na mesma altura da pilha em que estava
+  if (vaga?.parentNode === svg) { const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'ms-fantasma'); g.setAttribute('aria-hidden', 'true'); g.append(caixa); svg.insertBefore(g, vaga) }
+  else camada(svg, el.matches('[data-x], [data-y]')).append(caixa)
   const some = () => { const g = caixa.parentNode; caixa.remove(); if (g && !g.firstChild) g.remove() }
   const a = el.animate(quadros, { ...tempo, fill: 'forwards' })
   a.onfinish = some; a.oncancel = some
   return caixa
 }
 
-// Limites da área do gráfico, em cada direção, pelas linhas de grade
-function limites(depois, vert) {
-  let de = Infinity, ate = -Infinity
-  for (const e of Object.values(depois)) for (const m of e.itens.values()) {
-    const v = !m.linha ? (e.vert === vert ? [m.pos] : []) : e.vert === vert ? [m.pos] : vert ? [num(m.el, 'y1'), num(m.el, 'y2')] : [num(m.el, 'x1'), num(m.el, 'x2')]
-    for (const q of v) { de = Math.min(de, q); ate = Math.max(ate, q) }
-  }
-  return [de - 6, ate + 6]
+// Área do gráfico: nada que se move passa destas linhas
+const areaDe = el => { const a = el.closest('[data-area]')?.dataset.area.split(' ').map(Number); return a?.length === 4 && a.every(Number.isFinite) ? a : null }
+const naTela = (e, txt, v) => { const r = txt ? e.rt : e.rl; return r ? r[0] * v + r[1] : null }
+// limites de uma marca; o rótulo pode ficar um pouco deslocado da linha dele
+function limites(m, e) {
+  const a = m.area
+  if (!a) return [-1e6, 1e6]
+  const t = !m.linha && naTela(e, true, m.v), l = !m.linha && naTela(e, false, m.v), off = t && l ? t - l : 0
+  return e.vert ? [a[1] + off - 1, a[3] + off + 1] : [a[0] + off - 1, a[2] + off + 1]
 }
 // Fração do caminho feita fora do gráfico, para a marca não passar por cima do resto
 const fora = (longe, perto, [de, ate]) => {
   const borda = longe < de ? de : longe > ate ? ate : null
-  return borda === null || Math.abs(longe - perto) < 1 ? 0 : entre((longe - borda) / (longe - perto), 0, .9)
+  return borda === null || Math.abs(longe - perto) < 1 ? 0 : entre((longe - borda) / (longe - perto), 0, .996)
 }
 
 function moverEixos(svg, antes, depois, planos) {
   for (const g of new Set([...Object.keys(antes), ...Object.keys(depois)])) {
-    const A = antes[g], D = depois[g], f = volta(A, D), vert = (D || A).vert
+    const A = antes[g], D = depois[g], ft = volta(A, D, true), fl = volta(A, D, false), vert = (D || A).vert
     const mexe = d => (vert ? `translate(0px, ${d}px)` : `translate(${d}px, 0px)`)
-    const troca = !!A && !f // escalas sem relação
-    const lim = limites(depois, vert)
+    const troca = !!A && !fl && !ft // escalas sem relação
     D?.itens.forEach((m, k) => {
+      const f = m.linha ? fl : ft
       const era = troca ? null : A?.itens.get(k), de = era ? era.pos : f ? f(m.pos) : m.pos, d = de - m.pos
       const surge = !era || era.op < .98, prop = m.linha ? 'strokeOpacity' : 'opacity'
       if (Math.abs(d) < .3 && !surge) return
       parar(m.el, true)
       planos.push(() => {
         if (Math.abs(d) >= .3) animar(m.el, { transform: [mexe(d), 'none'] })
-        const espera = Math.max(.25, fora(de, m.pos, lim))
+        const espera = Math.max(.25, fora(de, m.pos, limites(m, D)))
         if (surge) animar(m.el, era ? [{ [prop]: era.op }, {}] : [{ [prop]: 0 }, { [prop]: 0, offset: espera }, { [prop]: 1, offset: Math.min(1, espera + .5) }, { [prop]: 1 }])
       })
     })
     A?.itens.forEach((m, k) => {
       if ((!troca && D?.itens.has(k)) || m.op < .05) return
       // para onde esta marca iria na escala nova
-      const alvo = f ? D.a * m.v + D.b : m.pos, base = num(m.el, m.linha ? (vert ? 'y1' : 'x1') : vert ? 'y' : 'x')
-      const prop = m.linha ? 'strokeOpacity' : 'opacity', ultimo = Math.min(.55, 1 - fora(alvo, m.pos, lim))
+      const f = m.linha ? fl : ft, r = f && ((m.linha ? D.rl : D.rt) || [D.a, D.b])
+      const alvo = f ? r[0] * m.v + r[1] : m.pos, base = num(m.el, m.linha ? (vert ? 'y1' : 'x1') : vert ? 'y' : 'x')
+      const prop = m.linha ? 'strokeOpacity' : 'opacity', ultimo = Math.min(.55, 1 - fora(alvo, m.pos, limites(m, A)))
       planos.push(() => {
         m.el.style.animation = 'none'
         fantasma(svg, m.el, [{ transform: mexe(m.pos - base), [prop]: m.op }, { [prop]: 0, offset: ultimo }, { transform: mexe(alvo - base), [prop]: 0 }], TEMPO)
@@ -303,164 +318,269 @@ function moverDegrades(svg, antes, planos) {
 }
 
 // ── Linhas, barras e marcadores ──────────────────────────────────────────────
-const ultimos = p => (p.match(/-?[\d.]+/g) || []).map(Number)
-function moverForma(el, velho, planos, lim) {
-  const tem = a => velho.has(a), era = a => (tem(a) ? parseFloat(velho.get(a)) || 0 : num(el, a))
-  const andando = vivo(el), c = andando ? getComputedStyle(el) : null
-  if (el.tagName === 'circle' || el.tagName === 'rect') {
-    const props = el.tagName === 'circle' ? ['cx', 'cy'] : ['x', 'y', 'width', 'height']
-    const q = {}
-    for (const p of props) { const de = c ? parseFloat(c[p]) : era(p), ate = num(el, p); if (Math.abs(de - ate) > .2) q[p] = [px(Math.max(p === 'x' || p === 'y' || p[0] === 'c' ? -1e5 : 0, de)), px(ate)] }
-    if (andando) parar(el)
-    if (Object.keys(q).length) planos.push(() => { animar(el, comRecorte(q, el.tagName === 'rect' && recorte(el, lim))) })
-    return
-  }
-  let dx = 0, dy = 0
-  if (el.tagName === 'text') { dx = era('x') - num(el, 'x'); dy = era('y') - num(el, 'y') }
-  else if (el.tagName === 'line') {
-    dx = era('x1') - num(el, 'x1'); dy = era('y1') - num(el, 'y1')
-    if (Math.abs(era('x2') - num(el, 'x2') - dx) > .5 || Math.abs(era('y2') - num(el, 'y2') - dy) > .5) return
-  } else if (el.tagName === 'polygon' && tem('points')) {
-    const a = ultimos(velho.get('points')), b = ultimos(el.getAttribute('points') || '')
-    dx = a[0] - b[0]; dy = a[1] - b[1]
-  }
-  if (c) { const [ax, ay] = desvio(el); dx += ax; dy += ay }
-  if (!Number.isFinite(dx + dy) || Math.hypot(dx, dy) < .3) return
-  if (c) parar(el)
-  planos.push(() => { animar(el, { transform: [`translate(${dx}px, ${dy}px)`, 'none'] }) })
-}
-// Gráfico sem recorte próprio: segura o que passa da área enquanto se move
-function recorte(el, lim) {
-  if (!lim || el.closest('[clip-path]')) return null
-  const [[x0, x1], [y0, y1]] = lim
-  return `polygon(${x0}px ${y0}px, ${x1}px ${y0}px, ${x1}px ${y1}px, ${x0}px ${y1}px) view-box`
+// Recorte exato na área do gráfico enquanto se move, para quem não tem o seu
+function recorte(el) {
+  const a = !el.closest('[clip-path]') && !el.matches('.rx-dashed-line, .rx-stat-mean') && areaDe(el)
+  return a ? `polygon(${a[0]}px ${a[1] - 1}px, ${a[2]}px ${a[1] - 1}px, ${a[2]}px ${a[3] + 1}px, ${a[0]}px ${a[3] + 1}px) view-box` : null
 }
 const comRecorte = (q, r) => (r ? { ...q, clipPath: [r, r] } : q)
 const comoCaminho = q => q.map(d => `path("${d}")`)
-function moverLinha(p, velho, planos, lim, fundo) {
+const numeros = p => (p.match(/-?[\d.]+/g) || []).map(Number)
+const igual = p => p
+// Leva uma forma de uma posição a outra. `de` e `ate` levam cada ponto do desenho
+// atual do elemento para onde ele começa e para onde termina.
+function deslocar(el, de, ate, extra = {}) {
+  const [x0, y0] = de, [x1, y1] = ate, q = { ...extra }
+  const par = (k, a, b) => { if (Math.abs(a - b) > .2 || Math.abs(b - num(el, k)) > .2) q[k] = [px(a), px(b)] }
+  if (el.tagName === 'path') {
+    const r = ler(el.getAttribute('d') || '')
+    if (!r || !r.x.length || r.x.length > MAX_PONTOS) return Object.keys(q).length ? q : null
+    q.d = comoCaminho(passar(r, r.x.map(x0), r.y.map(y0), r.x.map(x1), r.y.map(y1)))
+  } else if (el.tagName === 'rect') {
+    const x = num(el, 'x'), y = num(el, 'y'), w = num(el, 'width'), h = num(el, 'height')
+    par('x', x0(x), x1(x)); par('width', Math.max(0, x0(x + w) - x0(x)), Math.max(0, x1(x + w) - x1(x)))
+    par('y', y0(y), y1(y)); par('height', Math.max(0, y0(y + h) - y0(y)), Math.max(0, y1(y + h) - y1(y)))
+  } else if (el.tagName === 'circle') {
+    par('cx', x0(num(el, 'cx')), x1(num(el, 'cx'))); par('cy', y0(num(el, 'cy')), y1(num(el, 'cy')))
+  } else {
+    const [x, y] = el.tagName === 'text' ? [num(el, 'x'), num(el, 'y')] : el.tagName === 'line' ? [num(el, 'x1'), num(el, 'y1')] : numeros(el.getAttribute('points') || '')
+    if (!Number.isFinite(x + y)) return null
+    const t0 = `translate(${x0(x) - x}px, ${y0(y) - y}px)`, t1 = `translate(${x1(x) - x}px, ${y1(y) - y}px)`
+    // texto e marcador não se recortam: do lado de fora ficam apagados
+    const a = areaDe(el), sobra = (p, q, i) => (a ? fora(p, q, [a[i] - 8, a[i + 2] + 8]) : 0)
+    const f0 = Math.max(sobra(x0(x), x1(x), 0), sobra(y0(y), y1(y), 1)), f1 = Math.max(sobra(x1(x), x0(x), 0), sobra(y1(y), y0(y), 1))
+    if (f0) return [{ transform: t0, opacity: 0 }, { opacity: 0, offset: f0 }, { transform: t1 }]
+    if (f1) return [{ transform: t0 }, { opacity: 0, offset: 1 - f1 }, { transform: t1, opacity: 0 }]
+    q.transform = [t0, t1]
+  }
+  if (el.tagName !== 'text' && Object.keys(q).length) { const r = recorte(el); if (r) q.clipPath = [r, r] }
+  return Object.keys(q).length ? q : null
+}
+const FORMAS = 'path, rect, circle, line, text, polygon'
+const formas = n => (n.matches(FORMAS) ? [n] : [...n.querySelectorAll(FORMAS)])
+// antes de qual elemento do gráfico o que saiu continua desenhado
+const vagaDe = (svg, pai, n) => {
+  const temDepois = n => { for (; n; n = n.nextSibling) if (n.nodeType === 1 && formas(n).some(e => !oculto(e))) return true; return false }
+  if (pai === svg) return n?.isConnected ? n : null
+  let g = pai
+  while (g && g.parentNode !== svg) g = g.parentNode
+  return !g ? null : n?.isConnected && temDepois(n) ? g : g.nextSibling
+}
+const oculto = el => el.getAttribute('stroke') === 'transparent' || (el.getAttribute('fill') === 'transparent' && !el.getAttribute('stroke'))
+
+function moverForma(el, velho, planos) {
+  const era = a => (velho.has(a) ? parseFloat(velho.get(a)) || 0 : num(el, a))
+  const andando = vivo(el), c = andando ? getComputedStyle(el) : null
+  if (andando) parar(el)
+  if (el.tagName === 'circle' || el.tagName === 'rect') {
+    const q = {}
+    for (const p of el.tagName === 'circle' ? ['cx', 'cy'] : ['x', 'y', 'width', 'height']) {
+      const de = c ? parseFloat(c[p]) : era(p), ate = num(el, p)
+      if (Math.abs(de - ate) > .2) q[p] = [px(de), px(ate)]
+    }
+    if (Object.keys(q).length) planos.push(() => animar(el, comRecorte(q, recorte(el))))
+    return
+  }
+  // de onde estava para onde está, com esticamento quando a linha muda de tamanho
+  let m = new DOMMatrix()
+  if (el.tagName === 'text') m = m.translate(era('x') - num(el, 'x'), era('y') - num(el, 'y'))
+  else if (el.tagName === 'line') {
+    const [x1, x2, y1, y2] = ['x1', 'x2', 'y1', 'y2'].map(a => num(el, a)), [a1, a2, b1, b2] = ['x1', 'x2', 'y1', 'y2'].map(era)
+    const sx = Math.abs(x2 - x1) > .5 ? (a2 - a1) / (x2 - x1) : 1, sy = Math.abs(y2 - y1) > .5 ? (b2 - b1) / (y2 - y1) : 1
+    m = new DOMMatrix([sx, 0, 0, sy, a1 - sx * x1, b1 - sy * y1])
+  } else if (velho.has('points')) {
+    const a = numeros(velho.get('points')), b = numeros(el.getAttribute('points') || '')
+    m = m.translate(a[0] - b[0], a[1] - b[1])
+  }
+  if (c && c.transform !== 'none') m = new DOMMatrix(c.transform).multiply(m)
+  if (![m.a, m.d, m.e, m.f].every(Number.isFinite) || (Math.hypot(m.e, m.f) < .3 && Math.abs(m.a - 1) + Math.abs(m.d - 1) < .001)) return
+  planos.push(() => animar(el, { transform: [m.toString(), 'matrix(1, 0, 0, 1, 0, 0)'] }))
+}
+function moverLinha(p, velho, planos, fundo, ctx) {
   const novo = p.getAttribute('d')
   if (!velho || !novo || velho === novo) return
   const andando = vivo(p), de = andando ? getComputedStyle(p).d.replace(/^path\("|"\)$/g, '') : velho
   if (andando) parar(p)
-  const q = transicaoDe(de, novo, fundo), r = recorte(p, lim)
+  const q = transicaoDe(de, novo, fundo), r = recorte(p)
+  if (q) { planos.push(() => animar(p, comRecorte({ d: comoCaminho(q) }, r))); return }
+  // desenhos sem correspondência: o antigo sai andando e o novo entra andando
+  const c = p.cloneNode(true); c.setAttribute('d', de)
+  sair(p.ownerSVGElement, c, p.parentElement, planos, ctx)
+  const e = deslocar(p, ctx.entra(p), [igual, igual]) || {}
+  planos.push(() => animar(p, { ...e, opacity: [0, getComputedStyle(p).opacity] }))
+}
+// o que saiu vai para onde estaria na escala nova, apagando
+function sair(svg, c, lugar, planos, ctx, visto, vaga) {
+  for (const e of [c, ...c.querySelectorAll('*')]) { e.style.animation = 'none'; e.style.transition = 'none'; if (oculto(e)) e.setAttribute('visibility', 'hidden') }
+  const eixo = lugar.closest?.('[data-eixo]')?.dataset.eixo, area = areaDe(lugar), corte = lugar.closest?.('[clip-path]')?.getAttribute('clip-path')
+  if (visto) formas(c).forEach((e, i) => { const v = visto[i]; if (!v) return; if (v.d) e.setAttribute('d', v.d); if (v.traco) { e.style.strokeDasharray = 1; e.style.strokeDashoffset = v.traco }; if (v.clip) e.style.clipPath = v.clip; e.style.opacity = v.op; e.style.fillOpacity = v.enche })
+  let forca = 1 // o grupo de onde saiu podia estar esmaecido
+  for (let x = lugar; x && x !== svg && x.nodeType === 1; x = x.parentElement) forca *= +getComputedStyle(x).opacity
+  const g = document.createElementNS(NS, 'g')
+  g.append(c) // o grupo apaga; a forma guarda a própria transparência
   planos.push(() => {
-    if (q) animar(p, comRecorte({ d: comoCaminho(q) }, r))
-    else animar(p, [{ opacity: 0 }, {}])
+    const some = ctx.escala ? { ...TEMPO } : { duration: 260, easing: 'ease-out' }
+    const caixa = fantasma(svg, g, ctx.escala ? [{ opacity: forca }, { opacity: 0, offset: .7 }, { opacity: 0 }] : [{ opacity: forca }, { opacity: 0 }], some, corte, vaga)
+    if (eixo && !c.dataset.eixo) caixa.setAttribute('data-eixo', eixo)
+    if (area) caixa.setAttribute('data-area', area.join(' '))
+    if (ctx.escala) for (const e of formas(c)) { const q = !oculto(e) && deslocar(e, [igual, igual], ctx.sai(e)); if (q) e.animate(q, { ...TEMPO, fill: 'forwards' }) }
   })
 }
-// linha que acabou de entrar (ou que está saindo): acompanha a troca de escala
-function acompanhar(p, fx, fy, planos, lim) {
-  if (p.tagName === 'rect') {
-    const x = num(p, 'x'), y = num(p, 'y'), w = num(p, 'width'), h = num(p, 'height'), q = {}
-    if (fx) { q.x = [px(fx(x)), px(x)]; q.width = [px(fx(x + w) - fx(x)), px(w)] }
-    if (fy) { q.y = [px(fy(y)), px(y)]; q.height = [px(Math.max(0, fy(y + h) - fy(y))), px(h)] }
-    parar(p, true)
-    planos.push(() => { animar(p, comRecorte(q, recorte(p, lim))) })
-    return
-  }
-  const d = p.getAttribute('d'), r = d && ler(d)
-  if (!r || !r.x.length || r.x.length > MAX_PONTOS) return
-  const q = passar(r, fx ? r.x.map(fx) : r.x, fy ? r.y.map(fy) : r.y, r.x, r.y)
-  planos.push(() => animar(p, comRecorte({ d: comoCaminho(q) }, recorte(p, lim))))
-}
 const SAINDO = '[class*=leaving]'
+// Linha que muda de ideia no meio (some e volta): continua de onde estava
+function retomar(el, v, planos) {
+  const css = el.getAnimations().filter(a => a instanceof CSSAnimation)
+  if (!css.length) return
+  const sai = el.matches(SAINDO), traco = css.some(a => /draw/.test(a.animationName) && a.animationName !== 'rx-undraw-fill')
+  css.forEach(a => paradas.push(a))
+  const enche = el.getAttribute('fill') !== 'none'
+  const q = traco && el.getAttribute('fill') === 'none'
+    ? [{ strokeDasharray: '1', strokeDashoffset: v.traco || 0 }, { strokeDasharray: '1', strokeDashoffset: sai ? 1 : 0 }]
+    : enche ? [{ fillOpacity: v.enche }, { fillOpacity: sai ? 0 : el.getAttribute('fill-opacity') || 1 }] : [{ opacity: v.op }, { opacity: sai ? 0 : el.getAttribute('opacity') || 1 }]
+  planos.push(() => animar(el, q, { duration: 500, easing: 'ease-out', fill: sai ? 'forwards' : 'none' }))
+}
 
 // ── Vigia ────────────────────────────────────────────────────────────────────
+// O que está na tela neste instante, para quem for interrompido no meio
+function fotografar(svg) {
+  const m = new Map()
+  if (!svg.getAnimations({ subtree: true }).some(a => a.playState === 'running' && a.effect.getComputedTiming().progress !== null)) return m
+  for (const el of svg.querySelectorAll(FORMAS)) {
+    if (el.closest(FORA) || oculto(el) || !el.getAnimations().length) continue
+    const c = getComputedStyle(el)
+    m.set(el, { op: c.opacity, enche: c.fillOpacity, d: el.tagName === 'path' ? c.d.replace(/^path\("|"\)$/g, '') : '', traco: c.strokeDasharray === '1px' || c.strokeDasharray === '1' ? parseFloat(c.strokeDashoffset) || 0 : 0, clip: /^inset/.test(c.clipPath) ? c.clipPath : '' })
+  }
+  return m
+}
+// Troca do gráfico inteiro (outra fonte, sazonal ↔ contínuo): o antigo se dissolve por cima
+let numero = 0
+function dissolver(velho, novo, caixa) {
+  const cartao = novo.closest('.card') || novo.parentElement
+  if (!caixa || !cartao) return
+  const c = velho.cloneNode(true), fim = `-v${++numero}`, base = cartao.getBoundingClientRect()
+  c.querySelectorAll('.ms-cursor, .ms-fantasma').forEach(e => e.remove())
+  c.removeAttribute('data-graf'); c.setAttribute('aria-hidden', 'true')
+  for (const e of c.querySelectorAll('[id]')) e.id += fim
+  for (const e of c.querySelectorAll('*')) {
+    e.style.animation = 'none'; e.style.transition = 'none'
+    for (const a of ['fill', 'stroke', 'clip-path']) { const v = e.getAttribute(a); if (v?.startsWith('url(#')) e.setAttribute(a, v.replace(')', `${fim})`)) }
+  }
+  if (getComputedStyle(cartao).position === 'static') cartao.style.position = 'relative'
+  c.classList.add('ms-antigo')
+  c.style.cssText += `;position:absolute;pointer-events:none;margin:0;left:${caixa.left - base.left - cartao.clientLeft}px;top:${caixa.top - base.top - cartao.clientTop}px;width:${caixa.width}px;height:${caixa.height}px`
+  cartao.append(c)
+  const a = animar(c, [{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-out', fill: 'forwards' })
+  a.onfinish = a.oncancel = () => c.remove()
+}
+
 export function mover() {
   if (!CSS.supports('d', 'path("M0,0L1,1")')) return () => {}
   let toque = -1e9, fotos = new Map()
   const alvo = document.getElementById('conteudo')
-  // guarda os eixos como estão na tela, logo antes de o gráfico responder ao clique
+  // guarda o gráfico como está na tela, logo antes de ele responder ao clique
   const tocou = e => {
-    if (!e.isTrusted || calmo()) return
+    if (!e.isTrusted || calmo() || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return
     const agora = performance.now()
     if (e.type === 'click' && agora - toque < 60) return
     toque = agora
     fotos = new Map()
     for (const svg of alvo.querySelectorAll('svg[data-graf]')) {
       const r = svg.getBoundingClientRect()
-      if (r.bottom > -100 && r.top < innerHeight + 100) fotos.set(svg, { eixos: lerEixos(svg, true), degrades: lerDegrades(svg) })
+      if (r.bottom > -100 && r.top < innerHeight + 100) fotos.set(svg, { eixos: lerEixos(svg, true), degrades: lerDegrades(svg), visto: fotografar(svg), caixa: r, cartao: svg.closest('.card') })
     }
   }
   const olho = new MutationObserver(ms => {
     // só quando a mudança vem de um clique; redimensionar a janela não anima
     if (performance.now() - toque > 1500 || document.documentElement.hasAttribute('data-ampliando') || calmo()) return
-    const porSvg = new Map()
+    const porSvg = new Map(), sairam = []
     const de = svg => { let g = porSvg.get(svg); if (!g) porSvg.set(svg, g = { attrs: new Map(), novos: [], fora: [] }); return g }
     for (const m of ms) {
       const t = m.target, svg = t.closest?.('svg[data-graf]')
+      if (!svg && m.type === 'childList') for (const n of m.removedNodes) if (n.nodeType === 1 && !n.isConnected) for (const v of n.matches('svg[data-graf]') ? [n] : n.querySelectorAll('svg[data-graf]')) sairam.push(v)
       if (!svg || t.closest(FORA)) continue
       if (m.type === 'attributes') {
+        if (m.attributeName === 'class' && t === svg) continue
         const g = de(svg)
         let a = g.attrs.get(t)
         if (!a) g.attrs.set(t, a = new Map())
         if (!a.has(m.attributeName) && m.oldValue != null) a.set(m.attributeName, m.oldValue)
       } else {
         for (const n of m.addedNodes) if (n.nodeType === 1 && n.isConnected && !n.matches(FORA)) de(svg).novos.push(n)
-        for (const n of m.removedNodes) if (n.nodeType === 1 && !n.isConnected && !n.matches(FORA)) de(svg).fora.push([n, t])
+        for (const n of m.removedNodes) if (n.nodeType === 1 && !n.isConnected && !n.matches(FORA)) de(svg).fora.push([n, t, m.nextSibling])
       }
     }
+    for (const v of sairam) {
+      const f = fotos.get(v), novo = f?.cartao?.isConnected && f.cartao.querySelector('svg[data-graf]')
+      if (novo && !fotos.has(novo)) dissolver(v, novo, f.caixa)
+      fotos.delete(v)
+    }
     // primeiro lê tudo, depois anima: assim o navegador faz a conta uma vez só
-    const planos = []
     for (const [svg, { attrs, novos, fora }] of porSvg) {
       if (!svg.isConnected || (!attrs.size && !novos.length && !fora.length)) continue
-      const foto = fotos.get(svg), antes = foto?.eixos, depois = lerEixos(svg)
-      let fx = null, fy = null
-      const lim = Object.keys(depois).length ? [limites(depois, false), limites(depois, true)] : null
-      const fundo = lim && svg.querySelector('path[fill^="url"]') ? lim[1][1] - 6 : null
-      if (antes) {
-        const gs = Object.keys(depois), ys = gs.filter(g => g[0] === 'y')
-        const util = g => { const f = volta(antes[g], depois[g]); return f && (Math.abs(f(0)) > .3 || Math.abs(f(500) - 500) > .3) ? f : null }
-        fx = util('x|'); fy = ys.length === 1 ? util(ys[0]) : null
-        moverEixos(svg, antes, depois, planos)
-        moverDegrades(svg, foto.degrades, planos)
-        fotos.delete(svg)
-      }
+      const planos = [], foto = fotos.get(svg)
+      if (!foto) continue
+      let depois = lerEixos(svg)
+      // segunda leva da mesma troca: segue a escala da primeira, no mesmo compasso
+      const passou = foto.inicio ? performance.now() - foto.inicio : 0
+      const mudouEixo = [...attrs.keys()].some(e => e.hasAttribute('data-x') || e.hasAttribute('data-y')) || novos.some(n => n.matches('[data-x], [data-y]') || n.querySelector('[data-x], [data-y]'))
+      const segue = foto.inicio && !mudouEixo && passou < DURA
+      const antes = segue || !foto.inicio ? foto.eixos : lerEixos(svg, true)
+      decorrido = segue ? passou : 0
+      const memo = {}
+      const util = (g, inv) => memo[g + inv] ??= (() => { const f = inv ? volta(depois[g], antes[g] && { ...antes[g], vert: antes[g].vert }) : volta(antes[g], depois[g]); return { f: f || igual, ok: !!f } })()
+      const eixoDe = e => { const g = `y|${e.closest('[data-eixo]')?.dataset.eixo || ''}`; return depois[g] || antes[g] ? g : null }
+      const troca = (e, inv) => { const y = eixoDe(e); return [util('x|', inv).f, y ? util(y, inv).f : igual] }
+      const mexeu = [...new Set([...Object.keys(antes), ...Object.keys(depois)])].some(g => { const { f, ok } = util(g, false); return ok && (Math.abs(f(0)) > .3 || Math.abs(f(500) - 500) > .3) })
+      const ctx = { escala: mexeu, entra: e => troca(e, false), sai: e => troca(e, true) }
+      const fundo = svg.querySelector('path[fill^="url"]') ? areaDe(svg)?.[3] : null
+      if (!segue) { moverEixos(svg, antes, depois, planos); moverDegrades(svg, foto.inicio ? lerDegrades(svg) : foto.degrades, planos) }
       const nascidos = new Set(novos)
       const novo = el => { for (let x = el; x && x !== svg; x = x.parentElement) if (nascidos.has(x)) return true; return false }
       for (const [el, velho] of attrs) {
         if (!el.isConnected || el.hasAttribute('data-x') || el.hasAttribute('data-y') || novo(el)) continue
-        if (el.tagName !== 'path') moverForma(el, velho, planos, lim)
-        else if (el.getAttribute('stroke') !== 'transparent') moverLinha(el, velho.get('d'), planos, lim, fundo)
+        if (velho.has('class') && foto.visto.has(el) && el.matches(FORMAS)) retomar(el, foto.visto.get(el), planos)
+        if (oculto(el)) continue
+        if (el.tagName === 'path') moverLinha(el, velho.get('d'), planos, fundo, ctx)
+        else if ([...velho.keys()].some(k => k !== 'class')) moverForma(el, velho, planos)
       }
-      if (fx || fy) for (const n of nascidos) for (const p of n.matches('path, rect') ? [n] : n.querySelectorAll(fx ? 'path, rect' : 'path')) {
-        if (p.isConnected && p.getAttribute('stroke') !== 'transparent' && p.getAttribute('fill') !== 'transparent' && (fx || p.tagName === 'path')) acompanhar(p, fx, fy, planos, lim)
+      for (const n of nascidos) {
+        if (!n.isConnected || n.closest('.ms-fantasma') || (n.parentElement !== svg && novo(n.parentElement))) continue
+        if (n.matches('[data-x], [data-y]') || n.querySelector('[data-x], [data-y]')) continue
+        const css = n.getAnimations({ subtree: true }).some(a => a instanceof CSSAnimation)
+        if (mexeu) for (const e of formas(n)) {
+          if (oculto(e)) continue
+          const q = deslocar(e, ctx.entra(e), [igual, igual])
+          if (!q) continue
+          if (e.tagName === 'rect') { parar(e, true); q.opacity = [0, getComputedStyle(e).opacity] }
+          planos.push(() => animar(e, q))
+        }
+        if (!css && !n.closest('.chart-svg') && n.matches(`g, ${FORMAS}`)) planos.push(() => animar(n, [{ opacity: 0 }, {}], { duration: 320, easing: 'ease-out' }))
       }
-      // o que entrou sem animação própria aparece aos poucos
-      for (const n of nascidos) if (n.isConnected && !n.closest('.ms-fantasma') && !novo(n.parentElement) && n.matches('path, g, rect, circle, line, text, polygon') && !n.matches('[data-x], [data-y]') && !n.querySelector('[data-x], [data-y]') && !n.closest('.chart-svg')) {
-        if (!n.getAnimations({ subtree: true }).some(a => a instanceof CSSAnimation)) planos.push(() => animar(n, [{ opacity: 0 }, {}], { duration: 320, easing: 'ease-out' }))
-      }
-      // o que saiu sem despedida própria esmaece no lugar
+      // o que saiu sem despedida própria
       const anos = new Set(novos.map(n => n.dataset?.ano).filter(Boolean))
-      for (const [n, pai] of fora) {
+      for (const [n, pai, depoisDele] of fora) {
         if (n.matches(SAINDO) || n.querySelector(SAINDO) || pai.closest(SAINDO) || /reverse/.test(n.getAttribute('style')) || anos.has(n.dataset?.ano)
-          || n.matches('[data-x], [data-y]') || n.querySelector('[data-x], [data-y]') || !(n.matches('path, rect, circle, line, text, polygon') || n.querySelector('path, rect, circle, line, text, polygon'))) continue
+          || n.matches('[data-x], [data-y]') || n.querySelector('[data-x], [data-y]') || !formas(n).length) continue
         const c = n.cloneNode(true)
-        for (const e of [c, ...c.querySelectorAll('*')]) { e.style.animation = 'none'; if (e.getAttribute('stroke') === 'transparent' || e.getAttribute('fill') === 'transparent') e.setAttribute('visibility', 'hidden') }
-        const barras = fx && (c.matches('rect') || (c.querySelector('rect') && !c.querySelector('text, path')))
-        planos.push(() => {
-          const corte = pai.closest('[clip-path]')?.getAttribute('clip-path')
-          if (!barras) return fantasma(svg, c, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' }, corte)
-          // barras vão para onde estariam na escala nova
-          const k = fx(1) - fx(0), r = recorte(pai, lim)
-          c.style.transformBox = 'view-box'; c.style.transformOrigin = '0 0'
-          const g = fantasma(svg, c, [{ transform: 'none', opacity: 1 }, { opacity: 0, offset: .6 }, { transform: `matrix(${1 / k}, 0, 0, 1, ${-fx(0) / k}, 0)`, opacity: 0 }], TEMPO, corte)
-          if (r) g.style.clipPath = r
-        })
+        if (n.dataset.eixo) c.dataset.eixo = n.dataset.eixo
+        sair(svg, c, pai, planos, ctx, foto.visto.size ? formas(n).map(e => foto.visto.get(e)) : null, vagaDe(svg, pai, depoisDele))
       }
-    }
-    paradas.forEach(a => a.cancel()); paradas = []
-    planos.forEach(f => f())
-    // enquanto se move, o gráfico fica em camada própria e com pintura mais leve
-    if (planos.length) for (const svg of porSvg.keys()) {
-      const fim = performance.now() + DURA + 50
-      emMovimento.set(svg, fim)
-      svg.setAttribute('data-movendo', '')
-      setTimeout(() => { if (emMovimento.get(svg) === fim) svg.removeAttribute('data-movendo') }, DURA + 60)
+      foto.inicio ||= performance.now()
+      if (mudouEixo && !segue) { foto.inicio = performance.now(); foto.eixos = antes }
+      paradas.forEach(a => a.cancel()); paradas = []
+      planos.forEach(f => f())
+      decorrido = 0
+      // enquanto se move, o gráfico fica em camada própria e com pintura mais leve
+      if (planos.length) {
+        const fim = performance.now() + DURA + 50
+        emMovimento.set(svg, fim)
+        svg.setAttribute('data-movendo', '')
+        setTimeout(() => { if (emMovimento.get(svg) === fim) svg.removeAttribute('data-movendo') }, DURA + 60)
+      }
     }
   })
   olho.observe(alvo, { subtree: true, childList: true, attributes: true, attributeFilter: GEO, attributeOldValue: true })
-  const quando = ['mouseup', 'click', 'dblclick']
+  const quando = ['mouseup', 'click', 'dblclick', 'keydown']
   for (const t of quando) window.addEventListener(t, tocou, true)
   return () => { olho.disconnect(); for (const t of quando) window.removeEventListener(t, tocou, true) }
 }

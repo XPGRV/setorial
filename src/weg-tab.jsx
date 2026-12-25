@@ -216,11 +216,11 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp} onMouseLeave={onLeave}
         onDoubleClick={() => onResetZoom && onResetZoom()}>
         <defs>
-          <clipPath id={clipId}><rect x={padL} y={padT} width={chartW} height={chartH + 4}/></clipPath>
+          <clipPath id={clipId}><rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/></clipPath>
           {peers.map(p => (
             <linearGradient key={p.key} id={gradId(p.key)} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={p.color} stopOpacity="0.22"/>
@@ -247,8 +247,8 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
         {showAreaRender && peers.map(p => (
           areaPaths[p.key] ? (
             <path key={p.key} d={areaPaths[p.key]} fill={`url(#${gradId(p.key)})`}
-              opacity={pinnedKey && pinnedKey !== p.key ? 0 : 1}
-              style={{ transition: 'opacity 0.25s ease' }}
+              fillOpacity={pinnedKey && pinnedKey !== p.key ? 0 : 1}
+              style={{ transition:'stroke-opacity 0.25s ease, fill-opacity 0.25s ease, stroke-width 0.25s ease' }}
               className={`rx-area${areaLeaving ? ' rx-area-leaving' : ''}`} clipPath={`url(#${clipId})`}/>
           ) : null
         ))}
@@ -256,8 +256,8 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
         {peers.map(p => (
           paths[p.key] ? (
             <path key={p.key} d={paths[p.key]} fill="none" stroke={p.color} strokeWidth={widthOf(p.key)}
-              strokeLinejoin="round" strokeLinecap="round" opacity={opacityOf(p.key)}
-              style={{ transition: 'opacity 0.25s ease' }} clipPath={`url(#${clipId})`}/>
+              strokeLinejoin="round" strokeLinecap="round" strokeOpacity={opacityOf(p.key)}
+              style={{ transition:'stroke-opacity 0.25s ease, fill-opacity 0.25s ease, stroke-width 0.25s ease' }} clipPath={`url(#${clipId})`}/>
           ) : null
         ))}
 

@@ -644,7 +644,7 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-virando::view-transition-old(root), .ms-virando::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* legenda: série apontada em destaque */
-svg[data-foco] :is(path, line, polyline, polygon, rect, circle, ellipse, text) { transition: opacity .18s !important; }
+svg[data-foco] :is(path, line, polyline, polygon, rect, circle, ellipse, text) { transition: opacity .18s, stroke-opacity .4s, fill-opacity .4s, stroke-width .3s, stroke .4s, fill .4s !important; }
 svg [data-apagado] { opacity: .1 !important; }
 
 /* ---------- 7. Larguras ---------- */

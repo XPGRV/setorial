@@ -153,7 +153,7 @@ const SeasonalChart = ({
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg(true, pinnedYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, pinnedYear)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {displayYears.map(yr => (
@@ -163,7 +163,7 @@ const SeasonalChart = ({
             </linearGradient>
           ))}
           <clipPath id={`clip-${gradId}`}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
         </defs>
 
@@ -259,7 +259,7 @@ const SeasonalChart = ({
                     fill="none"
                     strokeLinejoin="round"
                     strokeLinecap="round"
-                    opacity={seriesOpacity(yr)}
+                    strokeOpacity={seriesOpacity(yr)}
                     className={leaving ? 'rx-leaving' : ''}
                   />
                   {/* invisible wide hitbox for easier clicking */}
@@ -334,7 +334,7 @@ const SeasonalChart = ({
             const labelY = padT + 2 + row * 13;
 
             return (
-              <g key={`ev-${yr}-${i}-${chartStyle === 'bars' ? 'bars' : 'line'}`} data-ano={yr}
+              <g key={`ev-${yr}-${i}`} data-ano={yr}
                  className={eventsLeaving ? 'rx-events-leaving' : ''}>
                 <EventDot cx={cx} cy={cy}
                   r={isPinned ? 5 : 3}
@@ -361,7 +361,7 @@ const SeasonalChart = ({
           const yr = lastPinnedRef.current;
           if (!yr || !seasonal[yr]) return null;
           return (
-            <g style={{animation: labelsLeaving ? 'rx-fade-in 0.15s ease-out reverse forwards' : 'rx-fade-in 0.15s ease-out'}}>
+            <g className={`rx-rotulos${labelsLeaving ? ' rx-rotulos-leaving' : ''}`}>
             {seasonal[yr].map((v, mi) => {
           if (v == null) return null;
           const label = fmtCompact(v, fmtOpts);

@@ -20,8 +20,7 @@
   to   { stroke-dasharray: 1; stroke-dashoffset: 1; }
 }
 @keyframes rx-undraw-fill {
-  from { opacity: var(--rx-area-op, 1); }
-  to   { opacity: 0; }
+  to { fill-opacity: 0; }
 }
 @keyframes rx-flash-up {
   0%   { background: color-mix(in oklch, var(--up) 35%, transparent); }
@@ -190,15 +189,19 @@
 .chart-svg circle:not(.rx-event-dot):not(.rx-no-anim),
 .chart-svg polygon:not(.rx-no-anim),
 .chart-svg path[fill]:not([fill="none"]):not([fill="transparent"]):not(.rx-area):not(.rx-stat-band) {
-  animation: rx-fade-in 0.9s ease-out backwards;
+  animation: rx-stat-fade 0.9s ease-out backwards;
   animation-delay: 0.25s;
 }
 
 /* Stat bands: fade to the correct low opacity (uses CSS var to avoid the clarão) */
-@keyframes rx-stat-fade {
-  from { opacity: 0; }
-  to   { opacity: var(--rx-stat-op, 0.06); }
-}
+/* Preenchimentos aparecem e somem por fill-opacity: animar `opacity` separa o
+   gráfico em camadas e as linhas vizinhas engrossam enquanto dura */
+@keyframes rx-stat-fade { from { fill-opacity: 0; stroke-opacity: 0; } }
+@keyframes rx-apaga { to { fill-opacity: 0; stroke-opacity: 0; } }
+/* rótulos de valor da série fixada */
+.rx-rotulos :is(text, circle) { animation: rx-stat-fade 0.2s ease-out backwards; }
+.chart-svg .rx-rotulos :is(text, circle) { animation: rx-stat-fade 0.2s ease-out backwards !important; }
+.rx-rotulos.rx-rotulos-leaving :is(text, circle) { animation: rx-apaga 0.15s ease-out forwards !important; }
 .chart-svg .rx-stat-band {
   opacity: var(--rx-stat-op, 0.06);
   animation: rx-stat-fade 0.5s ease-out backwards;
@@ -222,10 +225,7 @@
   animation-delay: 0s !important;
 }
 /* Stat bands: fade out on leave */
-@keyframes rx-stat-band-out {
-  from { opacity: var(--rx-stat-op, 0.06); }
-  to   { opacity: 0; }
-}
+@keyframes rx-stat-band-out { to { fill-opacity: 0; } }
 .chart-svg .rx-stat-band.rx-stat-leaving {
   animation: rx-stat-band-out 0.35s ease-out forwards !important;
   animation-delay: 0s !important;
@@ -250,7 +250,7 @@
 
 /* Event dots: sync with line draw — per-month delay set inline */
 .chart-svg .rx-event-dot {
-  animation: rx-fade-in 0.35s ease-out backwards;
+  animation: rx-stat-fade 0.35s ease-out backwards;
   /* delay set inline */
 }
 
@@ -265,29 +265,20 @@
 }
 
 /* Fade-out dos eventos quando o botão EVENTOS é desligado */
-@keyframes rx-events-fadeout {
-  from { opacity: 1; }
-  to   { opacity: 0; }
-}
-.chart-svg .rx-events-leaving {
-  animation: rx-events-fadeout 0.4s ease-out forwards !important;
+.chart-svg .rx-events-leaving:is(circle, line, text, path),
+.chart-svg .rx-events-leaving :is(circle, line, text, path) {
+  animation: rx-apaga 0.4s ease-out forwards !important;
   pointer-events: none;
 }
 
 /* Area fill: fade in até a opacidade-alvo (var --rx-area-op), sem overshoot */
-@keyframes rx-area-fade-in {
-  from { opacity: 0; }
-  to   { opacity: var(--rx-area-op, 1); }
-}
+@keyframes rx-area-fade-in { from { fill-opacity: 0; } }
 .chart-svg .rx-area {
-  opacity: var(--rx-area-op, 1);
+  fill-opacity: var(--rx-area-op, 1);
   animation: rx-area-fade-in 0.5s ease-out;
 }
 /* Fade-out quando a área é desligada (chartStyle deixa de ser 'area') */
-@keyframes rx-area-fade-out {
-  from { opacity: var(--rx-area-op, 1); }
-  to   { opacity: 0; }
-}
+@keyframes rx-area-fade-out { to { fill-opacity: 0; } }
 .chart-svg .rx-area.rx-area-leaving {
   animation: rx-area-fade-out 0.4s ease-out forwards !important;
 }
@@ -297,7 +288,7 @@
 .chart-svg rect,
 .chart-svg circle {
   /* a cor de cada ano muda quando entra ou sai o ano mais recente */
-  transition: opacity 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), stroke 0.4s ease, fill 0.4s ease;
+  transition: stroke-opacity 0.4s ease, fill-opacity 0.4s ease, stroke-width 0.3s ease, opacity 0.4s ease, stroke 0.4s ease, fill 0.4s ease;
 }
 /* gráfico em movimento (movimento.js): camada própria e pintura mais leve */
 svg[data-movendo] { will-change: transform; }
@@ -310,14 +301,14 @@ svg[data-movendo] path[stroke=transparent] { visibility: hidden; }
   animation-duration: 1.2s;
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   animation-fill-mode: backwards;
-  transition: opacity 0.5s ease;
+  transition: stroke-opacity 0.4s ease, stroke-width 0.3s ease, stroke 0.4s ease;
 }
-.chart-svg path[stroke-dasharray]:not(.rx-dashed-line) { transition: opacity 0.5s ease; }
+.chart-svg path[stroke-dasharray]:not(.rx-dashed-line) { transition: stroke-opacity 0.4s ease, stroke-width 0.3s ease, stroke 0.4s ease; }
 
 /* === Undraw animation: linha "volta" da direita pra esquerda quando ano sai === */
 .chart-svg path.rx-leaving[stroke]:not([stroke="transparent"]) {
   animation: rx-undraw 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
-  transition: none !important;
+  transition: stroke-opacity 0.4s ease, stroke-width 0.3s ease, stroke 0.4s ease !important;
 }
 /* Áreas (fills) saindo: fade rápido */
 .chart-svg path.rx-leaving[fill]:not([fill="none"]):not([fill="transparent"]) {

@@ -162,7 +162,7 @@ const EdgebeeefChart = ({
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg(true, pinnedYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, pinnedYear)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {displayYears.map(yr => {
@@ -181,7 +181,7 @@ const EdgebeeefChart = ({
             );
           })}
           <clipPath id={`clip-${gradId}`}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
         </defs>
 
@@ -235,7 +235,7 @@ const EdgebeeefChart = ({
               <path
                 d={buildPath(pts)} fill="none" stroke={stroke}
                 strokeWidth={seriesWidth(yr)} strokeLinejoin="round" strokeLinecap="round"
-                opacity={seriesOpacity(yr)}
+                strokeOpacity={seriesOpacity(yr)}
                 className={leaving ? 'rx-leaving' : ''}/>
               {!leaving && (
                 <path d={buildPath(pts)} fill="none" stroke="transparent" strokeWidth={12}
@@ -674,7 +674,7 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
 
         {leftTicks.map(v => (

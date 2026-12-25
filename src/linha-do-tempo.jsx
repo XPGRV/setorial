@@ -6,6 +6,7 @@ import { avisarTroca, semTroca } from './movimento.js'
 // da vez; aqui ficam só o controle e o compasso. Com `fluido`, `valor` anda por
 // frações entre as edições, quadro a quadro, e sempre para numa edição de verdade.
 const PASSO = 1250 // ms em cada edição
+const DESENHA = 850, PAUSA = 750 // no modo fluido: a linha anda, depois para na edição
 const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function LinhaDoTempo({ edicoes, valor, ativo = true, aoMudar, aoSair, convite, fluido: aceita }) {
@@ -18,18 +19,27 @@ export function LinhaDoTempo({ edicoes, valor, ativo = true, aoMudar, aoSair, co
   const fluido = aceita && !calmo(), corrida = React.useRef({}).current
   const parar = () => { cancelAnimationFrame(corrida.quadro); clearTimeout(corrida.espera) }
   React.useEffect(() => parar, [])
-  const correr = (ate, passo, espera = 0) => {
+  const correr = (ate, dura, depois) => {
     parar()
-    let v = espera ? 0 : atual.current.valor, antes = 0
+    const de = atual.current.valor
+    let foi = 0, antes = 0
     const quadro = agora => {
-      const d = antes ? Math.min(50, agora - antes) / passo : 0
+      foi += antes ? Math.min(50, agora - antes) : 0
       antes = agora
-      v = v < ate ? Math.min(ate, v + d) : Math.max(ate, v - d)
-      semTroca(); aoMudarRef.current(v)
-      if (v !== ate) corrida.quadro = requestAnimationFrame(quadro)
-      else setTocando(false)
+      const k = Math.min(1, foi / dura)
+      semTroca(); aoMudarRef.current(k < 1 ? de + (ate - de) * k * k * (3 - 2 * k) : ate)
+      if (k < 1) corrida.quadro = requestAnimationFrame(quadro)
+      else depois?.()
     }
-    corrida.espera = setTimeout(() => { corrida.quadro = requestAnimationFrame(quadro) }, espera)
+    corrida.quadro = requestAnimationFrame(quadro)
+  }
+  // play em fases: desenha até a edição seguinte, para nela e segue
+  const fases = (v, espera) => {
+    parar()
+    corrida.espera = setTimeout(() => {
+      const ate = Math.floor(v) + 1
+      correr(ate, DESENHA, () => ate < fim ? fases(ate, PAUSA) : setTocando(false))
+    }, espera)
   }
   const aoMudarRef = React.useRef(aoMudar)
   aoMudarRef.current = aoMudar
@@ -50,7 +60,7 @@ export function LinhaDoTempo({ edicoes, valor, ativo = true, aoMudar, aoSair, co
     if (tocando) { setTocando(false); if (fluido) { parar(); assentar() } return }
     const comeco = !ativo || valor >= fim
     if (comeco) ir(0)
-    if (fluido) correr(fim, PASSO, comeco ? 700 : 0) // antes de andar, as outras curvas se despedem
+    if (fluido) fases(comeco ? 0 : valor, comeco ? 500 + PAUSA : 0) // antes de andar, as outras curvas se despedem
     setTocando(true)
   }
   const arrastar = e => {

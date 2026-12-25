@@ -358,9 +358,23 @@ function SelicSnapshotChart({ series, dominio, height = 320 }) {
 
 // ── SelicSnapshotCard ─────────────────────────────────────────────────────────
 
+const REVISOES = 12;
+
 function SelicSnapshotCard({ selicSnapshots, accent }) {
-  const { snapshots, bySnapshot } = selicSnapshots;
+  const { bySnapshot } = selicSnapshots;
+  // sempre um ano de revisões: as 12 edições mais recentes
+  const snapshots = useMemo(() => {
+    const mes = s => { const m = parseSnapLabel(s); return m.year * 12 + m.month; };
+    return [...selicSnapshots.snapshots].sort((a, b) => mes(a) - mes(b)).slice(-REVISOES);
+  }, [selicSnapshots]);
   const [selectedSnaps, setSelectedSnaps] = useState(snapshots);
+  // chegou edição nova com a página aberta: volta a mostrar as 12
+  const quais = snapshots.join();
+  const antes = useRef(quais);
+  useEffect(() => {
+    if (antes.current === quais) return;
+    antes.current = quais; setMomento(null); setSelectedSnaps(snapshots);
+  }, [quais]);
   const [dropOpen, setDropOpen] = useState(false);
   const dropRef = useRef(null);
 

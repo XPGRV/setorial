@@ -11,10 +11,48 @@ const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'O
 const nome = r => `${MESES[r.month - 1]}/${String(r.year).slice(-2)}`
 const entre = (v, a, b) => Math.max(a, Math.min(b, v))
 
+// A janela escorrega até o período novo no tempo do gráfico (DURA em movimento.js).
+// O andamento é contado por quadro, com teto: se o computador engasga, ela atrasa um
+// pouco em vez de pular. Com o dedo segue na hora, só terminando o que já vinha andando.
+const DURA = 620, TETO = 34
+const suave = p => p * p * (3 - 2 * p)
+const calmo = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+function useJanela(ref, a, b, arraste, naHora) {
+  const m = React.useRef(null)
+  React.useLayoutEffect(() => () => cancelAnimationFrame(m.current?.q), [])
+  React.useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const s = m.current ||= { a, b, da: 0, db: 0, resta: 0, q: 0 }
+    const sobra = () => suave(s.resta / DURA)
+    if (s.el === el && !arraste.current?.andou && !naHora.current && !calmo()) {
+      const k = sobra()
+      s.da = s.a + s.da * k - a; s.db = s.b + s.db * k - b
+      s.resta = Math.abs(s.da) + Math.abs(s.db) > .05 ? DURA : 0
+    }
+    if (s.el !== el) s.resta = 0
+    naHora.current = false
+    s.el = el; s.a = a; s.b = b
+    const por = () => {
+      const k = sobra()
+      s.el.style.setProperty('--jan-a', `${s.a + s.da * k}%`)
+      s.el.style.setProperty('--jan-b', `${100 - s.b - s.db * k}%`)
+    }
+    let antes = 0
+    const passo = t => {
+      s.resta = Math.max(0, s.resta - Math.min(TETO, antes ? t - antes : 0)); antes = t
+      por()
+      s.q = s.resta ? requestAnimationFrame(passo) : 0
+    }
+    por()
+    if (s.resta && !s.q) s.q = requestAnimationFrame(passo)
+  })
+}
+
 // linhas: a série toda; vista: o trecho no gráfico; campo: a série da miniatura
 // t: linha → tempo, na unidade do zoom do cartão; ano: quanto vale um ano nela
 export function BarraPeriodo({ linhas, vista, campo, t, ano = 1, aoMudar, aoLimpar }) {
-  const ref = React.useRef(null), arraste = React.useRef(null), vivo = React.useRef(null)
+  const ref = React.useRef(null), arraste = React.useRef(null), naHora = React.useRef(false), vivo = React.useRef(null)
   React.useEffect(() => () => { if (arraste.current) vivo.current?.parar() }, [])
   const [segura, setSegura] = React.useState(null) // 'janela' | 'ini' | 'fim'
   const [solta, setSolta] = React.useState(null) // posição da janela enquanto arrasta
@@ -36,10 +74,14 @@ export function BarraPeriodo({ linhas, vista, campo, t, ano = 1, aoMudar, aoLimp
   React.useLayoutEffect(() => {
     const el = ref.current, svg = el?.parentElement?.querySelector('svg[data-area]')
     if (!svg) return
+    let antes = 0
     const alinhar = () => {
       const s = el.parentElement.querySelector('svg[data-area]'), a = s?.dataset.area.split(' ').map(Number), r = s?.getBoundingClientRect(), c = el.parentElement.getBoundingClientRect()
       if (!r?.width || a.length !== 4) return
       const k = s.viewBox.baseVal?.width ? r.width / s.viewBox.baseVal.width : 1, borda = parseFloat(getComputedStyle(el.parentElement).paddingLeft), fim = parseFloat(getComputedStyle(el.parentElement).paddingRight)
+      // só os números do eixo mudaram de largura: a barra se ajusta devagar, junto com o gráfico
+      el.toggleAttribute('data-ajusta', Math.abs(r.width - antes) < 1)
+      antes = r.width
       el.style.marginLeft = `${r.left - c.left + a[0] * k - borda}px`
       el.style.marginRight = `${c.right - r.left - a[2] * k - fim}px`
     }
@@ -52,10 +94,11 @@ export function BarraPeriodo({ linhas, vista, campo, t, ano = 1, aoMudar, aoLimp
     return () => { obs.disconnect(); area.disconnect() }
   }, [!serie])
 
-  if (!serie || vista.length < 2) return null
-  const { t0, t1 } = serie, total = t1 - t0, minimo = ano / 2
-  const agora = solta || [entre(t(vista[0]), t0, t1), entre(t(vista[vista.length - 1]), t0, t1)]
+  const tem = serie && vista.length > 1, { t0, t1 } = serie || { t0: 0, t1: 1 }, total = t1 - t0, minimo = ano / 2
+  const agora = solta || (tem ? [entre(t(vista[0]), t0, t1), entre(t(vista[vista.length - 1]), t0, t1)] : [t0, t1])
   const pct = v => (v - t0) / total * 100
+  useJanela(ref, pct(agora[0]), pct(agora[1]), arraste, naHora)
+  if (!tem) return null
   const cabe = (a, b, tipo) => {
     if (tipo === 'ini') a = entre(a, t0, b - minimo)
     else if (tipo === 'fim') b = entre(b, a + minimo, t1)
@@ -107,7 +150,7 @@ export function BarraPeriodo({ linhas, vista, campo, t, ano = 1, aoMudar, aoLimp
     const passo = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -12, PageUp: 12 }[e.key]
     if (!passo) return
     e.preventDefault()
-    semTroca()
+    semTroca(); naHora.current = true
     const d = passo * ano / 12, [a, b] = agora
     mandar(cabe(tipo === 'fim' ? a : a + d, tipo === 'ini' ? b : b + d, tipo))
   }
@@ -116,7 +159,7 @@ export function BarraPeriodo({ linhas, vista, campo, t, ano = 1, aoMudar, aoLimp
     'data-pega': tipo, role: 'slider', tabIndex: 0, 'aria-label': rotulo, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(pct(v)), 'aria-valuetext': texto, onKeyDown: tecla(tipo),
   })
   return (
-    <div ref={ref} className="ms-jan" data-segura={segura || undefined} style={{ '--a': `${pct(a)}%`, '--b': `${100 - pct(b)}%` }}
+    <div ref={ref} className="ms-jan" data-segura={segura || undefined}
       onPointerDown={pegar} onDoubleClick={aoLimpar}>
       <svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path d={serie.area}/><path d={serie.linha} vectorEffect="non-scaling-stroke"/></svg>
       <i className="ms-jan-fora"/><i className="ms-jan-fora is-fim"/>

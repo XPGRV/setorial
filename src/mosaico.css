@@ -315,8 +315,11 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
   font: 600 13px var(--font-sans); letter-spacing: 0; text-transform: none; box-shadow: none; transition: background-color .16s, color .16s;
 }
 :is(.seg, .year-seg, .currency-toggle, .seg-inline) { position: relative; isolation: isolate; }
-.ms-desliza { position: absolute; z-index: -1; background: var(--pil-on, var(--c)); border-radius: 10px; pointer-events: none; }
-[data-desliza] > .is-on, [data-desliza] > .is-on:hover { background: transparent !important; }
+.ms-desliza { position: absolute; left: 0; z-index: 1; overflow: hidden; background: var(--pil-on, var(--c)); color: var(--pil-ont, var(--cn)); border-radius: 10px; pointer-events: none; }
+.ms-desliza > span { position: absolute; inset: 0 auto auto 0; }
+.ms-desliza > span > span { position: absolute; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+:is(.seg, .year-seg, .currency-toggle, .seg-inline) > .is-on { transition: none; }
+[data-desliza] > .is-on, [data-desliza] > .is-on:hover { background: transparent !important; color: var(--pil-t, var(--tinta2)) !important; }
 .ctrl-btn, .weg-dd-btn { min-height: 42px; border-radius: 14px !important; background: var(--pil, var(--poco)); }
 :is(.seg-btn, .year-seg-btn, .cur-btn):hover { background: color-mix(in oklab, currentColor 9%, transparent); color: var(--pil-t, var(--tinta)); }
 :is(.ctrl-btn, .weg-dd-btn):hover { background: color-mix(in oklab, currentColor 14%, transparent); color: var(--pil-t, var(--tinta)); }
@@ -961,18 +964,22 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 .ms-voo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 
 /* barra do tempo, embaixo dos gráficos longos (barra-periodo.jsx) */
+.ms-jan { --anda: .62s cubic-bezier(.4, 0, .15, 1); }
+.ms-jan[data-ajusta] { transition: margin var(--anda); }
+.ms-jan svg path { transition: d var(--anda); }
+@media (prefers-reduced-motion: reduce) { .ms-jan[data-ajusta], .ms-jan svg path { transition: none; } }
 .ms-jan { position: relative; height: 44px; margin: 10px 0 12px; border-radius: 10px; background: var(--poco); cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .ms-jan svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
 .ms-jan svg path { fill: color-mix(in oklab, var(--accent) 16%, transparent); }
 .ms-jan svg path + path { fill: none; stroke: var(--accent); stroke-width: 1.2; opacity: .75; }
-.ms-jan-fora { position: absolute; inset: 0 auto 0 0; width: var(--a); border-radius: 10px 0 0 10px; background: color-mix(in oklab, var(--bloco) 66%, transparent); pointer-events: none; }
-.ms-jan-fora.is-fim { inset: 0 0 0 auto; width: var(--b); border-radius: 0 10px 10px 0; }
-.ms-jan-vista { position: absolute; inset: 0 var(--b) 0 var(--a); border-radius: 8px; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 62%, transparent); cursor: grab; transition: background-color .16s; }
+.ms-jan-fora { position: absolute; inset: 0 auto 0 0; width: var(--jan-a); border-radius: 10px 0 0 10px; background: color-mix(in oklab, var(--bloco) 66%, transparent); pointer-events: none; }
+.ms-jan-fora.is-fim { inset: 0 0 0 auto; width: var(--jan-b); border-radius: 0 10px 10px 0; }
+.ms-jan-vista { position: absolute; inset: 0 var(--jan-b) 0 var(--jan-a); border-radius: 8px; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 62%, transparent); cursor: grab; transition: background-color .16s; }
 .ms-jan-vista:hover, .ms-jan[data-segura=janela] .ms-jan-vista { background: color-mix(in oklab, var(--accent) 7%, transparent); }
 .ms-jan[data-segura=janela], .ms-jan[data-segura=janela] .ms-jan-vista { cursor: grabbing; }
 .ms-jan[data-segura=ini], .ms-jan[data-segura=fim] { cursor: ew-resize; }
-.ms-jan-borda { position: absolute; top: 0; bottom: 0; left: var(--a); width: 22px; margin-left: -11px; cursor: ew-resize; border-radius: 8px; }
-.ms-jan-borda.is-fim { left: auto; right: var(--b); margin: 0 -11px 0 0; }
+.ms-jan-borda { position: absolute; top: 0; bottom: 0; left: var(--jan-a); width: 22px; margin-left: -11px; cursor: ew-resize; border-radius: 8px; }
+.ms-jan-borda.is-fim { left: auto; right: var(--jan-b); margin: 0 -11px 0 0; }
 .ms-jan-borda::before { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 22px; margin: -11px 0 0 -4px; border-radius: 4px; background: var(--accent); box-shadow: 0 0 0 2px var(--bloco); transition: transform .16s var(--curva); }
 .ms-jan-borda:hover::before, .ms-jan[data-segura=ini] .ms-jan-borda:not(.is-fim)::before, .ms-jan[data-segura=fim] .ms-jan-borda.is-fim::before { transform: scaleY(1.2); }
 .ms-jan-data { position: absolute; bottom: calc(100% + 5px); left: 0; transform: translateX(-50%); padding: 3px 8px; border-radius: 8px; background: var(--tinta); color: var(--bloco); font: 600 12px var(--font-sans); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .14s; z-index: 3; }

@@ -14,10 +14,23 @@ function deslizar(g, de, b) {
   i.className = 'ms-desliza'
   i.setAttribute('aria-hidden', 'true')
   Object.assign(i.style, { top: `${ate.y}px`, height: `${ate.h}px` })
+  // o fundo leva os nomes na cor da opção marcada: por onde ele passa, o texto continua legível
+  const nomes = document.createElement('span')
+  for (const o of g.querySelectorAll('button')) {
+    const l = lugar(o, g), s = document.createElement('span'), c = getComputedStyle(o)
+    s.innerHTML = o.innerHTML
+    Object.assign(s.style, { left: `${l.x}px`, top: `${l.y - ate.y}px`, width: `${l.w}px`, height: `${l.h}px`, font: c.font, letterSpacing: c.letterSpacing, textTransform: c.textTransform })
+    nomes.append(s)
+  }
+  i.append(nomes)
   g.append(i)
   g.setAttribute('data-desliza', '')
   const fim = () => { if (!i.isConnected) return; i.remove(); g.removeAttribute('data-desliza') }
-  const a = i.animate([{ left: `${de.x}px`, width: `${de.w}px` }, { left: `${ate.x}px`, width: `${ate.w}px` }], { duration: 260, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'forwards' })
+  // a posição anda sozinha, à parte da largura: não engasga enquanto o gráfico se redesenha
+  const tempo = { duration: Math.min(620, 460 + Math.abs(de.x - ate.x) * .5), easing: 'cubic-bezier(.45, 0, .15, 1)', fill: 'forwards' }
+  i.animate([{ width: `${de.w}px` }, { width: `${ate.w}px` }], tempo)
+  nomes.animate([{ transform: `translateX(${-de.x}px)` }, { transform: `translateX(${-ate.x}px)` }], tempo)
+  const a = i.animate([{ transform: `translateX(${de.x}px)` }, { transform: `translateX(${ate.x}px)` }], tempo)
   a.onfinish = a.oncancel = fim
 }
 

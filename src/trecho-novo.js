@@ -54,7 +54,7 @@ export function useTrechoNovo(aba, dados) {
     const espera = new Map()
     document.querySelectorAll('#conteudo .card[data-card-id]').forEach(card => {
       const id = card.dataset.cardId, datas = datasDoCartao(id, dados)
-      if (!datas?.length || jaFoi.has(id)) return
+      if (!datas?.length || (jaFoi.has(id) && !TESTE)) return
       const visto = TESTE ? datas.at(-3) : vistoEm(id), novos = visto ? datas.filter(d => d > visto).length : 0
       if (novos && !calmo()) espera.set(card, [novos, datas.at(-1)])
       else { jaFoi.add(id); anotarVisto(id, datas.at(-1)) }

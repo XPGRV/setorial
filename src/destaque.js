@@ -93,7 +93,8 @@ export function useDestaque(aba) {
     const copiar = it => {
       if (it.tinta) return
       const copia = it.real.cloneNode(true)
-      copia.querySelectorAll('.ms-rola').forEach(e => e.remove())
+      copia.querySelectorAll('.ms-rola, .ms-desliza').forEach(e => e.remove())
+      copia.querySelectorAll('[data-desliza]').forEach(e => e.removeAttribute('data-desliza'))
       copia.querySelectorAll('[data-rola]').forEach(e => e.removeAttribute('data-rola'))
       copia.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'))
       copia.querySelectorAll('button, a, input, select').forEach(e => { e.tabIndex = -1 })

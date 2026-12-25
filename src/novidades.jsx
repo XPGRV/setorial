@@ -1,5 +1,8 @@
 import React from 'react'
 import { Icone } from './casca.jsx'
+import { calmo } from './grafico.jsx'
+import { Luz } from './efeitos.jsx'
+import { useEsteira } from './esteira.js'
 import { dataBR, num } from './home-calculos.js'
 import { rotaDe, setorDe } from './setores.js'
 import { abrirVisita, ehNovo } from './visita.js'
@@ -25,11 +28,46 @@ const quando = i => (i.edicao ? `edição ${dataBR(i.data)}` : i.data.length > 7
 
 const diaDe = ms => { const d = new Date(ms); return `${d.getDate()} de ${['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][d.getMonth()]}` }
 
+function Cartao({ i, irPara, copia }) {
+  const destino = { dataset: i.ds, tab: i.tab, cardId: i.card }, m = marcaDe(i)
+  return (
+    <a data-setor={setorDe(i.ds)} href={rotaDe(destino)} draggable={false} tabIndex={copia ? -1 : undefined}
+      onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); irPara(destino) }}>
+      <Luz/>
+      <span className="ms-novas-nome"><span className="ms-selo"><Icone nome={setorDe(i.ds)}/></span><span>{i.nome}</span></span>
+      <span className="ms-novas-valor">{num(i.v, i.dec)}<small>{i.un} · {quando(i)}</small></span>
+      <span className="ms-novas-pe"><Mudanca i={i}/>{m && <span className="ms-novas-marca">{m}</span>}</span>
+    </a>
+  )
+}
+
+// Os cartões em esteira; "Ver todas" abre a grade
+function Lista({ ordem, tudo, irPara, trocar }) {
+  const [ref, modo, copias, fotografar] = useEsteira(ordem.length, tudo)
+  trocar.current = fotografar
+  return (
+    <ul className="ms-novas-lista" ref={ref} data-modo={modo}>
+      {Array.from({ length: copias }, (_, c) => ordem.map((i, k) => (
+        <li key={`${c}/${i.id}`} data-id={i.id} style={{ '--i': Math.min(k, 8) }} aria-hidden={c ? true : undefined}><Cartao i={i} irPara={irPara} copia={c > 0}/></li>
+      )))}
+    </ul>
+  )
+}
+
 export function Novidades({ itens, pronto, irPara }) {
+  const trocar = React.useRef(null)
   const [{ base, baseEm }] = React.useState(abrirVisita)
   const [verTudo, setVerTudo] = React.useState(false)
   const [aberto, setAberto] = React.useState(false)
-  if (!pronto || !itens.length) return null
+  // chega depois dos blocos: abre espaço aos poucos, em vez de empurrar a página
+  const caixa = React.useRef(null)
+  const vazio = !pronto || !itens.length
+  React.useLayoutEffect(() => {
+    if (vazio || calmo()) return
+    const h = caixa.current.offsetHeight
+    caixa.current.animate([{ height: 0, marginBottom: 0, overflow: 'clip', overflowClipMargin: '0px' }, { height: `${h}px`, marginBottom: '22px', overflow: 'clip', overflowClipMargin: '0px' }], { duration: 460, easing: 'cubic-bezier(.3, .05, .12, 1)' })
+  }, [vazio])
+  if (vazio) return null
   const novos = base ? itens.filter(i => ehNovo(i, base)) : []
   // primeira visita: não há com o que comparar, então mostra os mais recentes
   const lista = (novos.length ? novos : [...itens].sort((a, b) => (a.data.slice(0, 7) < b.data.slice(0, 7) ? 1 : a.data.slice(0, 7) > b.data.slice(0, 7) ? -1 : b.forca - a.forca)).slice(0, 8))
@@ -39,28 +77,13 @@ export function Novidades({ itens, pronto, irPara }) {
     : base ? `Nenhuma série semanal ou mensal mudou desde ${diaDe(baseEm)}` : 'Séries semanais e mensais. Na próxima visita, só o que for novo'
   const fechado = base && !novos.length && !aberto
   return (
-    <section className="ms-novas" aria-labelledby="ms-novas-t" data-fechado={fechado || undefined}>
+    <section ref={caixa} className="ms-novas" aria-labelledby="ms-novas-t" data-fechado={fechado || undefined}>
       <div className="ms-novas-topo">
         <h2 id="ms-novas-t">{titulo}</h2><p>{sub}</p>
         {base && !novos.length && <button type="button" onClick={() => setAberto(a => !a)} aria-expanded={aberto}>{aberto ? 'Esconder' : 'Ver os mais recentes'}</button>}
-        {!fechado && ordem.length > CABEM && <button type="button" onClick={() => setVerTudo(v => !v)}>{verTudo ? 'Ver menos' : `Ver todas (${ordem.length})`}</button>}
+        {!fechado && ordem.length > CABEM && <button type="button" onClick={() => { trocar.current?.(); setVerTudo(v => !v) }}>{verTudo ? 'Ver menos' : `Ver todas (${ordem.length})`}</button>}
       </div>
-      {!fechado && (
-        <ul className="ms-novas-lista" data-tudo={verTudo || undefined}>
-          {ordem.map((i, k) => {
-            const destino = { dataset: i.ds, tab: i.tab, cardId: i.card }, m = marcaDe(i)
-            return (
-              <li key={i.id} style={{ '--i': Math.min(k, 8) }}>
-                <a data-setor={setorDe(i.ds)} href={rotaDe(destino)} onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); irPara(destino) }}>
-                  <span className="ms-novas-nome"><span className="ms-selo"><Icone nome={setorDe(i.ds)}/></span><span>{i.nome}</span></span>
-                  <span className="ms-novas-valor">{num(i.v, i.dec)}<small>{i.un} · {quando(i)}</small></span>
-                  <span className="ms-novas-pe"><Mudanca i={i}/>{m && <span className="ms-novas-marca">{m}</span>}</span>
-                </a>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      {!fechado && <Lista ordem={ordem} tudo={verTudo} irPara={irPara} trocar={trocar}/>}
     </section>
   )
 }

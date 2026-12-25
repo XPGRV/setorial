@@ -1,5 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import './reactive.js'
 import HomePage from './home.jsx'
@@ -7,6 +8,7 @@ import { calmo } from './grafico.jsx'
 import { fecharNoBloco } from './abertura.js'
 import { MenuLateral, Carregando, Casca, FalhaPagina, Protecao, useModo } from './casca.jsx'
 import { DATASETS, SETORES, aplicarSetor, guardarDestino, nomeSetor, rotaDe, setorDe } from './setores.js'
+import { chegar, fotografarEspera } from './chegada.js'
 import { runRouteTransition } from './route-transition.js'
 
 // ============================================================================
@@ -237,7 +239,10 @@ function SetorRoute({ setor }) {
       ensureSectionData(setor),
       respiro(),
     ]).then(([module, payload]) => {
-      if (active) setReady({ Component: module.default, ...payload })
+      if (!active) return
+      const foto = fotografarEspera()
+      flushSync(() => setReady({ Component: module.default, ...payload }))
+      chegar(foto)
     }).catch(erro => {
       console.error(erro)
       if (active) setFalhou(true)

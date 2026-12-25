@@ -913,13 +913,22 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 .ms-novas-topo h2 { font: 600 18px var(--f-titulo); margin: 0; }
 .ms-novas-topo p { margin: 0; font-size: 14px; color: var(--tinta2); }
 .ms-novas-topo button { margin-left: auto; border: 0; background: none; padding: 6px 2px; font: 600 14px var(--font-sans); color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.ms-novas-lista { list-style: none; margin: 0 -8px; padding: 4px 8px 14px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 8px; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
-.ms-novas-lista[data-tudo], .ms-novas-lista:not(:has(li:nth-child(5))) { mask-image: none; }
-.ms-novas-lista[data-tudo] { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); }
+/* esteira 3D (esteira.js): os cartões ficam todos na mesma célula e o movimento os espalha */
+.ms-novas-lista { list-style: none; margin: 0 -8px; padding: 6px 8px 20px; display: flex; gap: 12px; }
+.ms-novas-lista[data-modo=lista] { overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 8px; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
+.ms-novas-lista[data-modo=gira] { display: grid; margin: 0; padding: 14px 0 28px; overflow-x: clip; perspective: 1100px; touch-action: pan-y; cursor: grab; user-select: none; mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.ms-novas-lista[data-voando] { mask-image: none !important; overflow: visible !important; }
+.ms-novas-lista[data-puxando], .ms-novas-lista[data-puxando] a { cursor: grabbing; }
+.ms-novas-lista[data-modo=gira] li { grid-area: 1 / 1; width: 244px; will-change: transform; }
+.ms-novas-lista[data-modo=lista]:not(:has(li:nth-child(5))) { mask-image: none; }
+.ms-novas-lista[data-modo=tudo] { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); }
 .ms-novas-lista li { flex: 0 0 244px; scroll-snap-align: start; animation: ms-nova .42s var(--curva) backwards; animation-delay: calc(var(--i) * 40ms); }
-@keyframes ms-nova { from { opacity: 0; transform: translateY(10px); } }
-.ms-novas-lista a { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 14px 16px; border-radius: 20px; background: var(--bloco); box-shadow: var(--sombra); color: var(--tinta); text-decoration: none; transition: transform .2s var(--curva), box-shadow .2s; }
-.ms-novas-lista a:hover { transform: translateY(-2px); box-shadow: var(--sombra-alta); }
+@keyframes ms-nova { from { opacity: 0; translate: 0 10px; } }
+.ms-novas-lista a { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 14px 16px; border-radius: 20px; background: var(--bloco); box-shadow: var(--sombra); color: var(--tinta); text-decoration: none; transition: transform .2s var(--curva), box-shadow .2s; }
+.ms-novas-lista a:hover { box-shadow: var(--sombra-alta); }
+.ms-novas-lista a[data-inclina] { transition: box-shadow .2s; }
+.ms-novas-lista a[data-inclina] :is(.ms-selo, .ms-novas-valor) { translate: calc(var(--ix, 0) * 3px) calc(var(--iy, 0) * 2px); }
+@media (hover: hover) { .ms-novas-lista a:hover > .ms-luz { opacity: 1; } }
 .ms-novas-nome { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; line-height: 1.25; min-height: 36px; }
 .ms-novas-nome .ms-selo { flex: none; width: 28px; height: 28px; border-radius: 9px; }
 .ms-novas-nome .ms-selo svg { width: 16px; height: 16px; }
@@ -1008,3 +1017,12 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 .ms-tempo[data-fluido] .ms-tempo-trilho::after { transition: opacity .2s; }
 /* no celular a lista se alinha à borda do cartão, não ao botão, para caber sempre */
 @media (max-width: 719px) { .weg-dd { position: static; } .weg-dd-panel { top: auto; left: 0; right: auto; margin-top: 4px; max-width: calc(100vw - 56px); } }
+
+/* a tela de carregamento vira a página (chegada.js): peças soltas por cima, só durante a troca */
+.ms-chegada { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 5; pointer-events: none; }
+.ms-chegada > .ms-peca { position: absolute; margin: 0; transform-origin: 0 0; }
+.ms-chegada > p.ms-peca, .ms-chegada > h1.ms-peca { white-space: nowrap; }
+.ms-cursor-texto { border-radius: 2px; background: var(--ct); }
+.ms-cartao-voo { border-radius: var(--r-bloco); background: var(--bloco); box-shadow: var(--sombra); }
+.ms-barra-voo { border-radius: 9px; background: currentColor; color: var(--tinta); overflow: hidden; }
+.ms-barra-voo b { position: absolute; inset: 0; background: var(--accent); opacity: 0; }

@@ -446,7 +446,7 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
 
 export function Carregando({ titulo }) {
   return (
-    <div role="status" aria-label={`Carregando ${titulo}`}>
+    <div className="ms-espera" role="status" aria-label={`Carregando ${titulo}`}>
       <div className="ms-cabeca"><div><h1>{titulo}</h1><p>Buscando os dados mais recentes</p></div></div>
       {[0, 1].map(k => (
         <div className="card ms-osso" key={k} aria-hidden="true">

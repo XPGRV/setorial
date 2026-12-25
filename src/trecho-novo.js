@@ -2,8 +2,8 @@ import React from 'react'
 import { datasDoCartao } from './recentes.js'
 import { TESTE, anotarVisto, vistoEm } from './visita.js'
 
-// Entrou dado desde a última vez que este gráfico foi visto: a linha já aparece
-// pronta e só o pedaço novo se desenha, com um brilho curto.
+// Entrou dado desde a última vez que este gráfico foi visto: as linhas entram
+// normalmente e, quando o traço chega ao pedaço novo, ele acende por um instante.
 const calmo = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const NS = 'http://www.w3.org/2000/svg'
 
@@ -28,24 +28,48 @@ function desenhar(card, novos) {
     const total = medida(P), fim = P.slice(-n - 1)
     if (total) planos.push({ p, f: medida(fim) / total, fim })
   }
-  if (!planos.length) return
-  svg.getAnimations({ subtree: true }).forEach(a => { if (a instanceof CSSAnimation && a.effect.target.tagName === 'path') a.finish() })
   for (const { p, f, fim } of planos) {
-    p.setAttribute('pathLength', 1)
-    const tempo = { duration: 1100, delay: 350, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'backwards' }
-    p.animate([{ strokeDasharray: '1', strokeDashoffset: f }, { strokeDasharray: '1', strokeDashoffset: 0 }], tempo)
     const b = document.createElementNS(NS, 'path')
     b.setAttribute('class', 'ms-fantasma')
     b.setAttribute('d', fim.map((q, i) => `${i ? 'L' : 'M'}${q[0]},${q[1]}`).join(''))
     b.setAttribute('pathLength', 1)
     b.style.cssText = `fill:none;stroke:${getComputedStyle(p).stroke};stroke-width:11;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;animation:none`
     p.after(b)
-    b.animate([
-      { strokeDasharray: '1', strokeDashoffset: 1, strokeOpacity: 0 },
-      { strokeDasharray: '1', strokeDashoffset: 0, strokeOpacity: .38, offset: .42 },
-      { strokeDasharray: '1', strokeDashoffset: 0, strokeOpacity: 0 },
-    ], { duration: 2600, delay: 350, fill: 'both' }).finished.catch(() => {}).then(() => b.remove())
+    const a = brilhar(b, p, f, fim)
+    // mexeu no gráfico: o brilho não fica para trás
+    const sair = () => a.finish()
+    card.addEventListener('click', sair, { capture: true, once: true })
+    a.finished.catch(() => {}).then(() => { b.remove(); card.removeEventListener('click', sair, true) })
   }
+}
+
+// andamento da entrada das linhas: cubic-bezier(.4, 0, .2, 1), a de rx-draw em reactive.css
+const bez = (t, a, b) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3
+const achar = (alvo, fn) => { let i = 0, f = 1; for (let k = 0; k < 30; k++) { const m = (i + f) / 2; fn(m) < alvo ? i = m : f = m } return (i + f) / 2 }
+const traco = x => bez(achar(x, t => bez(t, .4, .2)), 0, 1)
+
+const FICA = 500, APAGA = 1300
+function brilhar(b, p, f, fim) {
+  const on = o => ({ strokeDasharray: '1', strokeOpacity: .42, strokeDashoffset: o }), off = o => ({ ...on(o), strokeOpacity: 0 })
+  const entra = p.getAnimations().find(a => a instanceof CSSAnimation && /^(rx|bm-line)-draw$/.test(a.animationName) && a.playState !== 'finished')
+  if (entra) {
+    // a entrada em recorte (bm-line-draw) anda na largura, a outra no comprimento
+    if (entra.animationName === 'bm-line-draw') { const c = p.getBBox(); f = c.width ? (fim.at(-1)[0] - fim[0][0]) / c.width : f }
+    const { duration: D, delay } = entra.effect.getTiming(), ritmo = entra.playbackRate, chega = achar(1 - f, traco) * D
+    if ((entra.currentTime || 0) < delay + chega) {
+      const total = D + (FICA + APAGA) * ritmo, N = 12
+      const passos = Array.from({ length: N + 1 }, (_, i) => {
+        const t = chega + (D - chega) * i / N
+        return { ...on(i === N ? 0 : Math.min(1, Math.max(0, (1 - traco(t / D)) / f))), offset: t / total }
+      })
+      const a = b.animate([{ ...off(1), offset: 0 }, { ...off(1), offset: chega / total }, ...passos, { ...on(0), offset: (D + FICA * ritmo) / total }, { ...off(0), offset: 1 }], { duration: total, delay, fill: 'both' })
+      a.playbackRate = ritmo
+      a.currentTime = entra.currentTime
+      return a
+    }
+  }
+  // a linha já estava desenhada: só o brilho passa por ela
+  return b.animate([off(1), { ...on(1), offset: .01 }, { ...on(0), offset: .28 }, { ...on(0), offset: .5 }, off(0)], { duration: 2400, fill: 'both' })
 }
 
 const jaFoi = new Set() // uma vez por abertura do site
@@ -65,8 +89,9 @@ export function useTrechoNovo(aba, dados) {
       io.unobserve(target)
       const [novos, data] = espera.get(target)
       jaFoi.add(target.dataset.cardId); anotarVisto(target.dataset.cardId, data)
-      // depois de o cartão surgir, no quadro em que as linhas começariam a entrar
-      requestAnimationFrame(() => requestAnimationFrame(() => target.isConnected && desenhar(target, novos)))
+      // depois de o cartão surgir, quando as linhas começam a entrar
+      const quando = () => target.isConnected && (target.hasAttribute('data-surgindo') ? requestAnimationFrame(quando) : desenhar(target, novos))
+      requestAnimationFrame(() => requestAnimationFrame(quando))
     }), { threshold: .25 })
     espera.forEach((_, card) => io.observe(card))
     return () => io.disconnect()

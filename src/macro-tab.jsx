@@ -140,12 +140,16 @@ function SelicSnapshotChart({ series, height = 320 }) {
   // Mostra só os meses que cabem lado a lado, sempre incluindo o último
   const passoRotulo = Math.max(1, Math.ceil(48 * xTicks.length / (W - padL - padR)));
 
+  // Sem nada fixado, a projeção mais recente (a última da lista) fica forte e as
+  // anteriores vão clareando com a idade
+  const recente = series[series.length - 1]?.label;
+  const idade = s => series.length - 1 - series.indexOf(s);
   const seriesOpacity = s => {
-    if (!pinnedSnap) return 1;
+    if (!pinnedSnap) return s.label === recente ? 1 : Math.max(0.4, 0.72 - 0.04 * idade(s));
     return s.label === pinnedSnap ? 1 : 0.1;
   };
   const seriesWidth = s => {
-    if (!pinnedSnap) return 2.2;
+    if (!pinnedSnap) return s.label === recente ? 3 : 1.5;
     return s.label === pinnedSnap ? 2.5 : 1;
   };
 
@@ -189,7 +193,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
           return (
             <line key={s.label} data-serie={s.label} x1={sx} x2={sx} y1={padT} y2={padT + chartH}
               stroke={s.color} strokeWidth={1} strokeDasharray="3 3"
-              strokeOpacity={pinnedSnap && s.label !== pinnedSnap ? 0.1 : 0.4}/>
+              strokeOpacity={pinnedSnap ? (s.label === pinnedSnap ? 0.4 : 0.1) : s.label === recente ? 0.55 : 0.18}/>
           );
         })}
 

@@ -639,11 +639,11 @@ function TickerBar({ data, activeDataset }) {
         {tape.map((it, i) => {
           const fmt = (it.unit === 'cab' || it.unit === '000' || it.unit === 'Ton')
                       ? Math.round(it.value).toLocaleString('pt-BR') :
-                      it.unit === '%' ? it.value.toFixed(1) :
+                      it.unit === '%' ? it.value.toFixed(1).replace('.', ',') :
                       it.value.toFixed(2).replace('.', ',');
           const dir = it.delta == null ? '' : it.delta >= 0 ? 'is-up' : 'is-down';
           const arrow = it.delta == null ? '' : it.delta >= 0 ? '▲' : '▼';
-          const pct = it.delta == null ? '' : ((it.delta >= 0 ? '+' : '') + (it.delta * 100).toFixed(2) + '%');
+          const pct = it.delta == null ? '' : ((it.delta >= 0 ? '+' : '') + (it.delta * 100).toFixed(2).replace('.', ',') + '%');
           return (
             <span className="rx-ticker-item" key={i}
                   onClick={() => onItemClick(it.target)}

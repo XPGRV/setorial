@@ -236,7 +236,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
           <g key={v}>
             <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v} className="grid-line"/>
             <text x={padL - 6} y={yOf(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">
-              {fmt(v, { decimals: Math.abs(v) >= 100 ? 0 : decimals })}
+              {fmt(v || 0, { decimals: yTicks.every(Number.isInteger) ? 0 : decimals })}
             </text>
           </g>
         ))}

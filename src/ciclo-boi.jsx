@@ -85,7 +85,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
         {yTicks.map(t => (
           <g key={t}>
             <line x1={padL} x2={W - padR} y1={ys(t)} y2={ys(t)} data-y={t} className="grid-line"/>
-            <text x={padL - 6} y={ys(t)} data-y={t} className="tick-label" textAnchor="end" dominantBaseline="middle">{t}%</text>
+            <text x={padL - 6} y={ys(t)} data-y={t} className="tick-label" textAnchor="end" dominantBaseline="middle">{String(t).replace('.', ',')}%</text>
           </g>
         ))}
 
@@ -109,7 +109,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
             <text x={xs(latestMM.t) - 10} y={ys(latestMM.mm) - 10}
               textAnchor="end" fill={accent}
               style={{fontFamily:'var(--font-mono)', fontSize:11, fontWeight:500}}>
-              MM12 {latestMM.mm.toFixed(1)}%
+              MM12 {latestMM.mm.toFixed(1).replace('.', ',')}%
             </text>
           </g>
         )}
@@ -182,7 +182,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
                 return (
                   <div className="hover-row">
                     <span className="hover-year" style={{color: accent}}>MM12</span>
-                    <span className="hover-val" data-v={mm.mm}>{mm.mm.toFixed(1)}<span className="hover-unit"> %</span></span>
+                    <span className="hover-val" data-v={mm.mm}>{mm.mm.toFixed(1).replace('.', ',')}<span className="hover-unit"> %</span></span>
                   </div>
                 );
               })()}

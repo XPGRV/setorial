@@ -252,7 +252,7 @@ function ProductionChart({
 
   const tickFmt = v => {
     if (step >= 1000) return (v / 1000).toFixed(0) + 'k';
-    if (step >= 100)  return (v / 1000).toFixed(1) + 'k';
+    if (step >= 100)  return (v / 1000).toFixed(1).replace('.', ',') + 'k';
     return Math.round(v).toLocaleString('pt-BR');
   };
 
@@ -1032,7 +1032,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
   const tickFmt = v => {
     if (step >= 1000000) return (v / 1000000).toFixed(0) + 'M';
     if (step >= 1000)    return (v / 1000).toFixed(0) + 'k';
-    if (step >= 100)     return (v / 1000).toFixed(1) + 'k';
+    if (step >= 100)     return (v / 1000).toFixed(1).replace('.', ',') + 'k';
     return Math.round(v).toLocaleString('pt-BR');
   };
   const fmtVal = v => v == null ? '—' : Math.round(v).toLocaleString('pt-BR');

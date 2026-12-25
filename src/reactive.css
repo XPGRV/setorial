@@ -292,6 +292,9 @@
   transition: stroke-opacity 0.4s ease, fill-opacity 0.4s ease, stroke-width 0.3s ease, opacity 0.4s ease, stroke 0.4s ease, fill 0.4s ease;
 }
 /* gráfico em movimento (movimento.js): camada própria e pintura mais leve */
+@property --ms-x { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --ms-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+svg[data-movendo] :is([data-x], [data-y]) { transform: translate(var(--ms-x), var(--ms-y)); }
 svg[data-movendo] { will-change: transform; }
 svg[data-movendo] path { stroke-linejoin: bevel; }
 svg[data-movendo] path[stroke=transparent] { visibility: hidden; }

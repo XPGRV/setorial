@@ -19,9 +19,9 @@ const EVENTS = [
 function fmt(n, opts = {}) {
   if (n == null || !isFinite(n)) return '—';
   if (opts.big) {
-    if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(2) + ' bi';
-    if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(2) + ' mi';
-    if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(1) + ' k';
+    if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(2).replace('.', ',') + ' bi';
+    if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(2).replace('.', ',') + ' mi';
+    if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(1).replace('.', ',') + ' k';
     return Math.round(n).toLocaleString('pt-BR');
   }
   const d = opts.decimals ?? 2;
@@ -30,8 +30,8 @@ function fmt(n, opts = {}) {
 function fmtCompact(n, opts = {}) {
   if (n == null || !isFinite(n)) return '—';
   if (opts.big) {
-    if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(1) + 'B';
-    if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(1) + 'M';
+    if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(1).replace('.', ',') + 'B';
+    if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(1).replace('.', ',') + 'M';
     if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(0) + 'k';
   }
   return fmt(n, opts);

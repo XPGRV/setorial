@@ -55,7 +55,7 @@ function DailySeasonalCard({ data, accent, dailyKey, usdDailyKey, cardId, title,
   const yoy = latestRaw && yoyRaw
     ? (latestRaw.value - yoyRaw.value) / Math.abs(yoyRaw.value)
     : null;
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
 
   const [selectedYears, setSelectedYears] = useState(() => allYears.slice(-5));
   const [chartStyle, setChartStyle]       = useState('line');
@@ -176,7 +176,7 @@ function PriceCard({
   const pctChange = (a, b) => (a == null || b == null || b === 0) ? null : (a - b) / Math.abs(b);
   const mom = pctChange(latestValue, prevMonthRow?.[activeField]);
   const yoy = pctChange(latestValue, yoyRow?.[activeField]);
-  const fmtPct = (v) => v == null ? '—' : (v >= 0 ? '+' : '') + (v*100).toFixed(1) + '%';
+  const fmtPct = (v) => v == null ? '—' : (v >= 0 ? '+' : '') + (v*100).toFixed(1).replace('.', ',') + '%';
 
   return (
     <section className={`card ${fullWidth ? 'card-full' : ''}`} data-card-id={cardId}>

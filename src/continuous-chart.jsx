@@ -451,7 +451,7 @@ function ContinuousCard({ cardId, title, sub, accent, data, dataset, field, unit
   const pct = (a, b) => (a == null || b == null || b === 0) ? null : (a - b) / Math.abs(b);
   const mom  = pct(lastRow?.[field], prevRow?.[field]);
   const yoy  = pct(lastRow?.[field], yoyRow?.[field]);
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
   const fmtVal = v => v == null ? '—' : fmt(v, { decimals });
 
   return (

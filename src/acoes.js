@@ -12,6 +12,7 @@ const IC = {
   copiar: traco('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.500 4H15"/>'),
   certo: traco('<path d="M5 12.500l4.500 4.500L19 7.500"/>'),
   abrir: traco('<path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/>'),
+  opcoes: traco('<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/>'),
   fechar: traco('<path d="M6 6l12 12M18 6L6 18"/>'),
 }
 const esperar = ms => new Promise(r => setTimeout(r, ms))
@@ -52,6 +53,22 @@ function porBotoes() {
       canto.append(caixa)
       card.append(canto)
     }
+  })
+}
+
+// No celular só o período fica à vista; o resto abre neste botão (mosaico.css)
+function porOpcoes() {
+  document.querySelectorAll('#conteudo .main .card > .card-head .card-controls').forEach(c => {
+    const linha = c.querySelector(':scope > .card-ctrl-row'), periodo = linha?.querySelector(':scope > .year-seg')
+    let b = c.querySelector('.ms-opcoes')
+    const sobra = periodo && (c.querySelectorAll(':scope > .card-ctrl-row').length > 1 || [...linha.children].some(e => e !== periodo && e !== b))
+    if (!sobra) { b?.remove(); c.classList.remove('is-enxuto', 'is-aberto'); return }
+    if (!c.classList.contains('is-enxuto')) c.classList.add('is-enxuto')
+    if (b?.parentElement === linha) return
+    b ??= botao('opcoes', 'Mais opções do gráfico')
+    b.className = 'ms-opcoes'
+    b.setAttribute('aria-expanded', c.classList.contains('is-aberto'))
+    linha.append(b)
   })
 }
 
@@ -338,12 +355,14 @@ async function copiar(card, b) {
 export function ligarAcoes() {
   const conteudo = document.getElementById('conteudo')
   let quadro = 0
-  const varrer = () => { quadro = 0; if (aberto && !aberto.card.isConnected) limpar(); porBotoes() }
+  const varrer = () => { quadro = 0; if (aberto && !aberto.card.isConnected) limpar(); porBotoes(); porOpcoes() }
   const olho = new MutationObserver(ms => { if (!quadro && ms.some(m => !soLeitura(m) && !m.target.closest?.('.ms-acoes, .ms-tinta'))) quadro = requestAnimationFrame(varrer) })
   olho.observe(conteudo, { childList: true, subtree: true })
   varrer()
 
   const clique = e => {
+    const o = e.target.closest?.('.ms-opcoes')
+    if (o) { o.setAttribute('aria-expanded', o.closest('.card-controls').classList.toggle('is-aberto')); return }
     const b = e.target.closest?.('.ms-acoes button')
     if (!b) return
     const card = b.closest('.card')

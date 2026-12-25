@@ -189,7 +189,7 @@ const EdgebeeefChart = ({
         {yTicks.map(v => (
           <g key={v}>
             <line x1={padL} x2={W-padR} y1={y(v)} y2={y(v)} data-y={v} className="grid-line"/>
-            <text x={padL-6} y={y(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">{v}</text>
+            <text x={padL-6} y={y(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">{String(v).replace('.', ',')}</text>
           </g>
         ))}
         {vMin < 0 && vMax > 0 && (
@@ -331,13 +331,13 @@ const EdgebeeefChart = ({
               {rows.map(({yr, pt}) => (
                 <div key={yr} data-ano={yr} className="hover-row">
                   <span className="hover-year" style={{color: yearColor(yr)}}>{yr}</span>
-                  <span className="hover-val" data-v={pt.value}>{pt.value.toFixed(decimals)}<span className="hover-unit"> {unit}</span></span>
+                  <span className="hover-val" data-v={pt.value}>{pt.value.toFixed(decimals).replace('.', ',')}<span className="hover-unit"> {unit}</span></span>
                 </div>
               ))}
               {showStats && statEntry && (
                 <div className="hover-row hover-stat">
                   <span className="hover-year">média {statEntry.n}a</span>
-                  <span className="hover-val">{statEntry.mean.toFixed(decimals)}</span>
+                  <span className="hover-val">{statEntry.mean.toFixed(decimals).replace('.', ',')}</span>
                 </div>
               )}
             </div>
@@ -520,7 +520,7 @@ const EdgebeeefCard = ({ data, accent, events }) => {
   const yoy = latestRaw && yoyRaw
     ? (latestRaw.value - yoyRaw.value) / Math.abs(yoyRaw.value)
     : null;
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
 
   const [selectedYears, setSelectedYears] = React.useState(() => allYears.slice(-5));
   const [chartStyle, setChartStyle]       = React.useState('line');
@@ -545,7 +545,7 @@ const EdgebeeefCard = ({ data, accent, events }) => {
           <h3 className="card-title">EdgeBeef</h3>
           <div className="card-price">
             {latestRaw && (<>
-              <span className="card-value">{latestRaw.value.toFixed(1)}</span>
+              <span className="card-value">{latestRaw.value.toFixed(1).replace('.', ',')}</span>
               <span className="card-unit">USD/cwt</span>
               <span className={`card-delta ${yoy == null ? '' : yoy >= 0 ? 'is-up' : 'is-down'}`}>
                 {fmtPct(yoy)}<span className="card-delta-label"> YoY</span>
@@ -680,11 +680,11 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
         {leftTicks.map(v => (
           <g key={`l${v}`}>
             <line x1={padL} x2={W-padR} y1={ysLeft(v)} y2={ysLeft(v)} data-y={v} className="grid-line"/>
-            <text x={padL-6} y={ysLeft(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">{v}%</text>
+            <text x={padL-6} y={ysLeft(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">{String(v).replace('.', ',')}%</text>
           </g>
         ))}
         {rarear(rightTicks, chartH, ehCelular() ? 24 : 14).map(v => (
-          <text key={`r${v}`} x={W-padR+6} y={ysRight(v)} data-y={v} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle">{v.toFixed(2)}</text>
+          <text key={`r${v}`} x={W-padR+6} y={ysRight(v)} data-y={v} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle">{v.toFixed(2).replace('.', ',')}</text>
         ))}
         {(ehCelular() ? rarear(xTicks, chartW, 56) : xTicks).map(yr => (
           <g key={yr}>
@@ -756,12 +756,12 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
             <div className="hover-rows">
               <div className="hover-row">
                 <span className="hover-year" style={{color:rawColor}}>%Fêmeas</span>
-                <span className="hover-val" data-v={hover.v}>{hover.v.toFixed(1)}<span className="hover-unit"> %</span></span>
+                <span className="hover-val" data-v={hover.v}>{hover.v.toFixed(1).replace('.', ',')}<span className="hover-unit"> %</span></span>
               </div>
               {hoverBoi && (
                 <div className="hover-row">
                   <span className="hover-year" style={{color:accent}}>Boi/Bezerro</span>
-                  <span className="hover-val" data-v={hoverBoi.v}>{hoverBoi.v.toFixed(3)}</span>
+                  <span className="hover-val" data-v={hoverBoi.v}>{hoverBoi.v.toFixed(3).replace('.', ',')}</span>
                 </div>
               )}
             </div>

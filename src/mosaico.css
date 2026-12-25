@@ -865,3 +865,14 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) { .ms-medida, .ms-dica, .ms-acoes button[data-aviso]::after { animation: none; } }
 /* no celular a legenda usa a largura toda e as ferramentas ficam numa linha própria */
 @media (max-width: 719px) { .ciclo-legend { padding-right: 0; } .card:has(> .ds-card-host:not(.is-inline), > .ms-acoes-canto):has(.ciclo-legend):not(:has(.rx-recolhe[data-aberto])) { padding-bottom: 46px; } }
+/* no celular o cabeçalho mostra só o período; as outras opções abrem no botão (acoes.js) */
+.ms-opcoes { display: none; }
+@media (max-width: 719px) {
+  .is-enxuto > .card-ctrl-row:first-child { gap: 6px; }
+  .is-enxuto .ms-opcoes { order: 1; display: grid; place-items: center; width: 42px; height: 42px; margin-left: 0; padding: 0; border: 0; border-radius: 14px; background: var(--pil, var(--poco)); color: var(--pil-t, var(--tinta)); cursor: pointer; }
+  .is-enxuto.is-aberto .ms-opcoes { background: var(--pil-on, var(--c)); color: var(--pil-ont, var(--cn)); }
+  .is-enxuto > .card-ctrl-row:first-child > :not(.year-seg, .ms-opcoes, .weg-zoom-reset) { order: 2; }
+  .is-enxuto:not(.is-aberto) > :not(:first-child), .is-enxuto:not(.is-aberto) > .card-ctrl-row:first-child > :not(.year-seg, .ms-opcoes, .weg-zoom-reset) { display: none; }
+  .is-enxuto.is-aberto > :not(:first-child) { animation: ms-opcoes .22s ease-out; }
+}
+@keyframes ms-opcoes { from { opacity: 0; transform: translateY(-6px); } }

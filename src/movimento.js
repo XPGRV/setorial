@@ -66,7 +66,7 @@ const escrever = (p, x, y) => { let s = ''; for (let i = 0; i < p.c.length; i++)
 // Séries diárias têm milhares de pontos, muito mais do que cabe na largura. Só
 // durante o movimento, fica o que se vê: o topo e o fundo de cada faixa estreita,
 // tanto na escala antiga quanto na nova.
-const FAIXA = 3, FOLGA = 30
+const FAIXA = 3, FAIXA_AREA = 20, FOLGA = 30
 function principais(p, escalas, faixa) {
   const n = p.c.length, fica = new Uint8Array(n), larg = 1400
   for (let i = 0; i < n; i++) if (p.c[i] === 'M' || i + 1 === n || p.c[i + 1] === 'M' || (p.z && i > n - 4)) fica[i] = 1
@@ -83,7 +83,7 @@ function principais(p, escalas, faixa) {
 }
 function passar(p, x0, y0, x1, y1) {
   if (p.c.length < 1200) return [escrever(p, x0, y0), escrever(p, x1, y1)]
-  const fica = principais(p, [[x0, y0], [x1, y1]], FAIXA), so = v => v.filter((_, i) => fica[i]), r = { c: so(p.c), z: p.z }
+  const fica = principais(p, [[x0, y0], [x1, y1]], p.z ? FAIXA_AREA : FAIXA), so = v => v.filter((_, i) => fica[i]), r = { c: so(p.c), z: p.z }
   return [escrever(r, so(x0), so(y0)), escrever(r, so(x1), so(y1))]
 }
 // O caminho inteiro que cada linha está fazendo. Quem é interrompido no meio parte
@@ -207,7 +207,7 @@ function lerEixos(svg, guardar) {
     const cheia = parseFloat(el.getAttribute(linha ? 'stroke-opacity' : 'opacity') ?? 1)
     let op = cheia
     // rótulo deslocado da marca (rental): vale a diferença, não a posição
-    if (guardar && vivo(el)) { pos += desvio(el)[vert ? 1 : 0]; const c = getComputedStyle(el); op = +(linha ? c.strokeOpacity : c.opacity) }
+    if (guardar && vivo(el)) { pos += desvio(el)[vert ? 1 : 0]; const c = getComputedStyle(el); op = +(linha ? c.strokeOpacity : c.opacity * c.fillOpacity) }
     const e = eixos[g] ||= { vert, itens: new Map() }
     const traco = linha ? `${el.getAttribute('class')}${el.getAttribute(vert ? 'x1' : 'y1')}` : `${el.textContent}@${Math.round(num(el, vert ? 'x' : 'y'))}`
     e.itens.set(`${el.tagName}${traco}|${v}`, { el: guardar ? el.cloneNode(true) : el, v, pos, op, cheia, linha, area: areaDe(el) })
@@ -286,24 +286,30 @@ const fora = (longe, perto, [de, ate]) => {
   return borda === null || Math.abs(longe - perto) < 1 ? 0 : entre((longe - borda) / (longe - perto), 0, .996)
 }
 
+// As marcas andam por --ms-x e --ms-y (reactive.css) e apagam pela tinta. Com transform
+// e opacity, cada número e cada linha viraria uma camada própria, pintada à parte a cada
+// quadro: dezenas delas pesam mais que as próprias séries.
+const tinta = (m, op) => (m.linha ? { strokeOpacity: op } : { fillOpacity: m.cheia ? op / m.cheia : 0 })
+const cabe = (m, e, p) => { const [i, f] = limites(m, e); return p >= i && p <= f }
+
 function moverEixos(svg, antes, depois, planos) {
   for (const g of new Set([...Object.keys(antes), ...Object.keys(depois)])) {
     const A = antes[g], D = depois[g], ft = volta(A, D, true), fl = volta(A, D, false), vert = (D || A).vert
-    const mexe = d => (vert ? `translate(0px, ${d}px)` : `translate(${d}px, 0px)`)
+    const mexe = vert ? '--ms-y' : '--ms-x'
     const troca = !!A && !fl && !ft // escalas sem relação
     // o zero é o mesmo em qualquer unidade: continua sendo a mesma linha
     const mesma = m => !troca || (vert && m.v === 0)
     D?.itens.forEach((m, k) => {
       const f = m.linha ? fl : ft
       const era = mesma(m) ? A?.itens.get(k) : null, de = era ? era.pos : f ? f(m.pos) : m.pos, d = de - m.pos
-      const surge = !era || era.op < era.cheia - .02, prop = m.linha ? 'strokeOpacity' : 'opacity'
+      const surge = !era || era.op < era.cheia - .02
       if (Math.abs(d) < .3 && !surge) return
       parar(m.el, true)
       planos.push(() => {
-        if (Math.abs(d) >= .3) { const j = janela(m, D, d); animar(m.el, { transform: [mexe(d), 'none'], ...(j && { clipPath: [j, janela(m, D, 0)] }) }) }
+        if (Math.abs(d) >= .3) { const j = !cabe(m, D, de) && janela(m, D, d); animar(m.el, { [mexe]: [px(d), '0px'], ...(j && { clipPath: [j, janela(m, D, 0)] }) }) }
         if (!surge) return
         const dentro = fora(de, m.pos, limites(m, D)), espera = Math.max(troca ? .4 : .25, dentro)
-        animar(m.el, era && !dentro ? [{ [prop]: era.op }, { [prop]: m.cheia }] : [{ [prop]: 0 }, { [prop]: 0, offset: espera }, { [prop]: m.cheia, offset: Math.min(1, espera + .5) }, { [prop]: m.cheia }])
+        animar(m.el, era && !dentro ? [tinta(m, era.op), tinta(m, m.cheia)] : [tinta(m, 0), { ...tinta(m, 0), offset: espera }, { ...tinta(m, m.cheia), offset: Math.min(1, espera + .5) }, tinta(m, m.cheia)])
       })
     })
     A?.itens.forEach((m, k) => {
@@ -314,11 +320,11 @@ function moverEixos(svg, antes, depois, planos) {
       // rótulo que já estava na ponta e iria para fora: apaga no lugar
       if (!m.linha && fora(alvo, m.pos, limites(m, A)) > .8) alvo = m.pos
       const base = num(m.el, m.linha ? (vert ? 'y1' : 'x1') : vert ? 'y' : 'x')
-      const prop = m.linha ? 'strokeOpacity' : 'opacity', ultimo = troca ? .4 : m.linha ? .55 : alvo === m.pos ? .12 : Math.min(.55, 1 - fora(alvo, m.pos, limites(m, A)))
+      const ultimo = troca ? .4 : m.linha ? .55 : alvo === m.pos ? .12 : Math.min(.55, 1 - fora(alvo, m.pos, limites(m, A)))
       planos.push(() => {
         m.el.style.animation = 'none'
-        const caixa = fantasma(svg, m.el, [{ transform: mexe(m.pos - base), [prop]: m.op }, { [prop]: 0, offset: ultimo }, { transform: mexe(alvo - base), [prop]: 0 }], TEMPO)
-        const j = janela(m, A, 0)
+        const caixa = fantasma(svg, m.el, [{ [mexe]: px(m.pos - base), ...tinta(m, m.op) }, { ...tinta(m, 0), offset: ultimo }, { [mexe]: px(alvo - base), ...tinta(m, 0) }], TEMPO)
+        const j = !cabe(m, A, alvo) && janela(m, A, 0)
         if (j) caixa.style.clipPath = j
         if (m.area) caixa.setAttribute('data-area', m.area.join(' '))
       })

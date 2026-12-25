@@ -657,7 +657,7 @@ const FrangoUSPriceCard = ({ data, accent }) => {
   const yoy = latestRaw && yoyRaw
     ? (latestRaw[activeSeries] - yoyRaw[activeSeries]) / Math.abs(yoyRaw[activeSeries])
     : null;
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
 
   return (
     <section className="card card-full" data-card-id="us-frango-price">
@@ -779,7 +779,7 @@ const FrangoUSSimpleCard = ({ data, seriesKey, cardId, title, eyebrow, unit, eve
   const yoy = latestRaw && yoyRaw
     ? (latestRaw[seriesKey] - yoyRaw[seriesKey]) / Math.abs(yoyRaw[seriesKey])
     : null;
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
 
   if (!allYears.length) return null;
 
@@ -1060,7 +1060,7 @@ const PoultryBeefCard = ({ data }) => {
   const yoy    = yoyRow
     ? (last.poultry_beef_ratio - yoyRow.poultry_beef_ratio) / Math.abs(yoyRow.poultry_beef_ratio)
     : null;
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
 
   return (
     <section className="card card-full" data-card-id="us-poultry-beef">

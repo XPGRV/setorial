@@ -437,7 +437,7 @@ function NetOrdersCard({ data, field = 'net_orders', title = 'Net Orders', cardI
   const ytd = annual[annual.length - 1];
   const ytdChg = ytd && ytd.months < 12 ? pct(ytd.value, ytd.prevSame) : null;
 
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
   const deltaCls = v => `card-delta ${v == null ? '' : v >= 0 ? 'is-up' : 'is-down'}`;
 
   const viewToggle = (
@@ -731,7 +731,7 @@ function FreightCard({ data }) {
   const pct = (a, b) => (a == null || b == null || b === 0) ? null : (a - b) / Math.abs(b);
   const wow = pct(last.linehaul, prevW?.linehaul);
   const yoy = bd < 0.05 ? pct(last.linehaul, ago?.linehaul) : null;
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
   const deltaCls = v => `card-delta ${v == null ? '' : v >= 0 ? 'is-up' : 'is-down'}`;
   const share = last.diesel_mile != null ? Math.round(last.diesel_mile / last.van_spot * 100) : null;
 

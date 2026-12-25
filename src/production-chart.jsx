@@ -142,6 +142,12 @@ function ProductionControls({
   );
 }
 
+const quebrar = (texto, max) => texto.split(' ').reduce((ls, p) => {
+  const u = ls[ls.length - 1];
+  if (u && (u + ' ' + p).length <= max) ls[ls.length - 1] = u + ' ' + p; else ls.push(p);
+  return ls;
+}, []);
+
 // ── ProductionChart ───────────────────────────────────────────────────────────
 function ProductionChart({
   histSeries,
@@ -187,6 +193,8 @@ function ProductionChart({
   // (iii) Selected year for data labels
   const setHover = cursor.definir;
   const [selYear, setSelYear] = React.useState(null);
+  // ano fixado que sai da seleção solta o destaque
+  React.useLayoutEffect(() => { if (selYear && !selectedHistYears.includes(selYear) && !compYears.includes(selYear)) setSelYear(null); }, [selectedHistYears, compYears, selYear]);
 
   // Stats band
   const stats = React.useMemo(() => {
@@ -530,11 +538,15 @@ function ProductionChart({
               const cx       = x(qi);
               const cy       = y(v);
               const isPinned = yr === selYear;
-              const labelY   = padT + 2;
-              const nearRight = cx > W - padR - 100;
-              const nearLeft  = cx < padL + 100;
+              // o texto quebra em linhas que cabem no gráfico e encosta na borda mais próxima
+              const linhas   = quebrar(ev.label, Math.floor((chartW - 12) / 6.3));
+              const antes    = yearEvents.slice(0, i).reduce((n, e) => n + quebrar(e.label, Math.floor((chartW - 12) / 6.3)).length, 0);
+              const labelY   = padT + 2 + (isPinned ? antes * 12 : 0);
+              const meia     = Math.max(...linhas.map(l => l.length)) * 3.15;
+              const nearLeft  = cx - meia < padL + 4;
+              const nearRight = !nearLeft && cx + meia > W - padR - 4;
               const anchor   = nearRight ? 'end' : nearLeft ? 'start' : 'middle';
-              const lx       = nearRight ? cx - 8 : nearLeft ? cx + 8 : cx;
+              const lx       = nearRight ? W - padR - 4 : nearLeft ? padL + 4 : cx;
 
               // delay synced with line draw (1.2s over 4 quarters)
               const dotDelay = `${(qi / 3 * 1.1).toFixed(2)}s`;
@@ -546,14 +558,14 @@ function ProductionChart({
                     stroke={EVENT_COLOR} strokeWidth={1.5}
                     delaySec={parseFloat(dotDelay)}/>
                   {isPinned && (
-                    <line className="rx-event-beam" x1={cx} y1={labelY + 12} x2={cx} y2={cy - 6}
+                    <line className="rx-event-beam" x1={cx} y1={labelY + linhas.length * 12} x2={cx} y2={cy - 6}
                       stroke={EVENT_COLOR} strokeWidth={1} strokeDasharray="2 3" strokeOpacity={0.6}/>
                   )}
                   {isPinned && (
                     <text x={lx} y={labelY}
                       textAnchor={anchor} dominantBaseline="hanging"
                       style={{fontFamily:'var(--font-mono)', fontSize:10, fill:EVENT_COLOR, fontWeight:600, letterSpacing:'0.01em'}}>
-                      {ev.label}
+                      {linhas.map((l, k) => <tspan key={k} x={lx} dy={k ? 12 : 0}>{l}</tspan>)}
                     </text>
                   )}
                 </g>
@@ -638,7 +650,7 @@ function ProductionChart({
               {rows.map((r, i) => (
                 <div key={i} data-ano={r.label.slice(0, 4)} className="hover-row" style={r.muted ? {opacity:0.5} : {}}>
                   <span className="hover-year" style={{color: r.color}}>{r.label}</span>
-                  <span className="hover-val" data-v={r.val}>{fmtVal(r.val)}<span className="hover-unit"> 000 lb</span></span>
+                  <span className="hover-val" data-v={r.val}>{fmtVal(r.val)}<span className="hover-unit"> mi lb</span></span>
                 </div>
               ))}
             </div>
@@ -856,7 +868,18 @@ function ProductionCard({
   }, [indexedA, indexedB, compYears]);
 
   const [selectedHistYears, setSelectedHistYears] = useState(() => histYears.slice(-5));
-  useEffect(() => { setSelectedHistYears(histYears.slice(-5)); }, [pairIdx, histYears.join(',')]);
+  // Outro par de revisão pode mudar quais anos são históricos: mantém o período escolhido
+  const anosAntes = React.useRef(histYears);
+  React.useLayoutEffect(() => {
+    const era = anosAntes.current; anosAntes.current = histYears;
+    if (era.join() === histYears.join()) return;
+    setSelectedHistYears(sel => {
+      if (sel.length && sel.length === era.length) return histYears;
+      if (sel.length && sel.join() === era.slice(-sel.length).join()) return histYears.slice(-sel.length);
+      const ficam = sel.filter(y => histYears.includes(y));
+      return ficam.length ? ficam : histYears.slice(-5);
+    });
+  }, [histYears.join(',')]);
 
   // Inclui TODOS os anos históricos para suportar animação reversa de undraw
   // (anos saindo precisam ter seus dados disponíveis durante a animação)
@@ -884,7 +907,7 @@ function ProductionCard({
     <section className="card card-full" data-card-id={cardId}>
       <div className="card-head">
         <div>
-          <div className="card-eyebrow">{eyebrowProp || 'USDA · Produção bovina trimestral · 000 lb'}</div>
+          <div className="card-eyebrow">{eyebrowProp || 'USDA · Produção bovina trimestral · milhões de libras'}</div>
           <h3 className="card-title">{titleProp || 'Revisão de Forecast'}</h3>
           <div className="card-sub">
             {pair ? `${fmtSnap(pair.b)} vs ${fmtSnap(pair.a)}` : ''}
@@ -913,8 +936,8 @@ function ProductionCard({
         events={events}
         showEvents={showEvents}
       />
-      {showForecast && pair?.b && summaries[normalizeSummaryKey(pair.b)] && (
-        <div className="forecast-summary">
+      {pair?.b && summaries[normalizeSummaryKey(pair.b)] && (
+        <div className="rx-recolhe" data-aberto={showForecast || undefined}><div><div className="forecast-summary">
           <div className="forecast-summary-label">
             Motivo da revisão · {fmtSnap(pair.b)}
             {summaries[normalizeSummaryKey(pair.b)].pdf && (
@@ -924,7 +947,7 @@ function ProductionCard({
             )}
           </div>
           <p className="forecast-summary-text">{summaries[normalizeSummaryKey(pair.b)].text}</p>
-        </div>
+        </div></div></div>
       )}
     </section>
   );
@@ -1159,7 +1182,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
               {rows.map((r, i) => (
                 <div key={i} className="hover-row" style={r.muted ? { opacity: 0.55 } : {}}>
                   <span className="hover-year" style={{ color: r.color }}>{r.label}</span>
-                  <span className="hover-val" data-v={r.val}>{fmtVal(r.val)}<span className="hover-unit"> 000 lb</span></span>
+                  <span className="hover-val" data-v={r.val}>{fmtVal(r.val)}<span className="hover-unit"> mi lb</span></span>
                 </div>
               ))}
               {delta != null && (
@@ -1205,7 +1228,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
               border:'1.5px dashed var(--fg)', opacity:0.45,
               borderRadius:2, verticalAlign:'middle', marginRight:4,
             }}/>
-            Forecast {fmtSnap(pair?.a)}
+            {showForecast ? 'Forecast' : 'Edição'} {fmtSnap(pair?.a)}
           </span>
         )}
       </div>
@@ -1289,7 +1312,7 @@ function AnnualProductionCard({
     <section className="card card-full" data-card-id={cardId}>
       <div className="card-head">
         <div>
-          <div className="card-eyebrow">{eyebrowProp || 'USDA · Produção bovina anual · 000 lb'}</div>
+          <div className="card-eyebrow">{eyebrowProp || 'USDA · Produção bovina anual · milhões de libras'}</div>
           <h3 className="card-title">{titleProp || 'Revisão de Forecast · Anual'}</h3>
           <div className="card-sub">
             {pair ? `${fmtSnap(pair.b)} vs ${fmtSnap(pair.a)}` : ''}

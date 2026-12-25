@@ -1450,7 +1450,7 @@ function BroilerProductionSection({ data }) {
         accent={chartAccent}
         productionKey="broiler_production"
         summariesFile="ldp_pdf_summaries_broiler.txt"
-        eyebrow="USDA · Produção Broiler trimestral · 000 lb"
+        eyebrow="USDA · Produção Broiler trimestral · milhões de libras"
         title="Revisão de Forecast"
         cardId="us-broiler-production"
         pairIdx={pairIdx}
@@ -1461,7 +1461,7 @@ function BroilerProductionSection({ data }) {
         data={data}
         accent={chartAccent}
         productionKey="broiler_production"
-        eyebrow="USDA · Produção Broiler anual · 000 lb"
+        eyebrow="USDA · Produção Broiler anual · milhões de libras"
         title="Revisão de Forecast · Anual"
         cardId="us-broiler-annual"
         pairIdx={pairIdx}

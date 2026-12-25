@@ -354,7 +354,7 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .hover-event-year { color: var(--ct); }
 .drag-val { font: 600 14px var(--font-sans); }
 .drag-range-pct { font: 600 22px var(--f-titulo); }
-.forecast-summary { border-top-color: var(--grade); padding: 18px 0 6px; }
+.forecast-summary { border-top-color: var(--grade); padding: 18px 0 36px; }
 .forecast-summary-label, .forecast-summary-link { font: 600 14px var(--font-sans); letter-spacing: 0; text-transform: none; opacity: 1; }
 .forecast-summary-label { color: var(--fg); }
 .forecast-summary-link, .ms-app .forecast-summary-link { color: var(--ct); text-decoration: underline; text-underline-offset: 3px; }
@@ -863,3 +863,5 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 @media (max-width: 719px) { .ms-medida { gap: 4px 8px; padding: 10px 11px; } .ms-medida :is(i, p, b) { white-space: normal; } .ms-medida :is(i, small, em) { font-size: 12px; } .hover-card { top: 0 !important; padding: 8px 11px; } .hover-row { font-size: 12px; } .main .card[data-cheio] { inset: 0; border-radius: 0; } .ciclo-legend { padding-right: 210px; } }
 @media print { .ms-fundo, .ms-acoes { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ms-medida, .ms-dica, .ms-acoes button[data-aviso]::after { animation: none; } }
+/* no celular a legenda usa a largura toda e as ferramentas ficam numa linha própria */
+@media (max-width: 719px) { .ciclo-legend { padding-right: 0; } .card:has(> .ds-card-host:not(.is-inline), > .ms-acoes-canto):has(.ciclo-legend):not(:has(.rx-recolhe[data-aberto])) { padding-bottom: 46px; } }

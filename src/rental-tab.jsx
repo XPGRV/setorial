@@ -32,14 +32,17 @@ function RentalPriceChart({ rows, mode }) {
   const usedField = isMom ? 'used_price_mom' : 'used_price_index'
   const priceValues = rows.flatMap(r => [r[newField], r[usedField]]).filter(Number.isFinite)
   const spreadValues = rows.map(r => r.used_new_spread).filter(Number.isFinite)
-  const priceMin = isMom ? Math.floor(Math.min(...priceValues, 0) / .02) * .02 : Math.floor(Math.min(...priceValues, 0) / 20) * 20
-  const priceMax = isMom ? Math.ceil(Math.max(...priceValues, 0) / .02) * .02 : Math.ceil(Math.max(...priceValues) / 20) * 20
+  // %MoM: passo redondo que passa pelo zero, para o rótulo dizer o valor exato
+  const momLo = Math.min(...priceValues, 0), momHi = Math.max(...priceValues, 0)
+  const passo = [.005, .01, .02, .05, .1, .2].find(p => (momHi - momLo) / p <= 7) || .5
+  const priceMin = isMom ? Math.floor(momLo / passo - 1e-9) * passo : Math.floor(Math.min(...priceValues, 0) / 20) * 20
+  const priceMax = isMom ? Math.ceil(momHi / passo + 1e-9) * passo : Math.ceil(Math.max(...priceValues) / 20) * 20
   const spreadMin = Math.floor(Math.min(...spreadValues) * 20) / 20
   const spreadMax = 0
   const x = i => pad.l + (rows.length <= 1 ? 0 : i / (rows.length - 1)) * innerW
   const yPrice = v => pad.t + (priceMax - v) / (priceMax - priceMin || 1) * innerH
   const ySpread = v => pad.t + (spreadMax - v) / (spreadMax - spreadMin || 1) * innerH
-  const priceTicks = Array.from({ length: 6 }, (_, i) => priceMin + (priceMax - priceMin) * i / 5)
+  const priceTicks = isMom ? Array.from({ length: Math.round((priceMax - priceMin) / passo) + 1 }, (_, i) => Math.round((priceMin / passo + i)) * passo) : Array.from({ length: 6 }, (_, i) => priceMin + (priceMax - priceMin) * i / 5)
   const spreadTicks = Array.from({ length: 6 }, (_, i) => spreadMin + (spreadMax - spreadMin) * i / 5)
   const yearTicks = rows.map((r, i) => ({ ...r, i })).filter(r => r.month === 1 && (rows.length < 150 || r.year % 2 === 0))
   const spreadPath = pathFor(rows, 'used_new_spread', x, ySpread)
@@ -60,7 +63,7 @@ function RentalPriceChart({ rows, mode }) {
       onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
       {priceTicks.map((v, i) => {
         const yy = yPrice(v)
-        return <g key={v}><line x1={pad.l} x2={W-pad.r} y1={yy} y2={yy} data-y={v} className="rental-grid"/><text data-y={v} x={pad.l-10} y={yy+4} textAnchor="end" className="rental-axis">{isMom ? `${(v*100).toFixed(0)}%` : v.toFixed(0)}</text>{!isMom && <text data-y={spreadTicks[i]} data-eixo="d" x={W-pad.r+10} y={yy+4} className="rental-axis">{(spreadTicks[i]*100).toFixed(0)}%</text>}</g>
+        return <g key={v}><line x1={pad.l} x2={W-pad.r} y1={yy} y2={yy} data-y={v} className="rental-grid"/><text data-y={v} x={pad.l-10} y={yy+4} textAnchor="end" className="rental-axis">{isMom ? `${fmt(v*100, {decimals: passo < .01 ? 1 : 0})}%` : v.toFixed(0)}</text>{!isMom && <text data-y={spreadTicks[i]} data-eixo="d" x={W-pad.r+10} y={yy+4} className="rental-axis">{(spreadTicks[i]*100).toFixed(0)}%</text>}</g>
       })}
       <line x1={pad.l} x2={W-pad.r} y1={H-pad.b} y2={H-pad.b} className="rental-axis-line"/>
       {(ehCelular() ? rarear(yearTicks, innerW, 44) : yearTicks).map(r => <g key={`${r.year}-${r.i}`}>

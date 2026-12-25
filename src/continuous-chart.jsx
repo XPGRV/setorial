@@ -862,7 +862,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
           const lastX = valid.length ? xOf(valid[lastIdx]) : -Infinity;
           let lastLabelX = -Infinity;
           return (
-            <g key={f.key} className={`rx-rotulos${labelsLeaving ? ' rx-rotulos-leaving' : ''}`}>
+            <g key={`${f.key}${unit}`} className={`rx-rotulos${labelsLeaving ? ' rx-rotulos-leaving' : ''}`}>
               {valid.map((r, i) => {
                 const v = r[f.key];
                 if (v == null) return null;
@@ -874,11 +874,12 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
                 lastLabelX = cx;
                 const above     = cy - padT > 20;
                 const nearLeft  = cx < padL + 20;
-                const anchor    = nearLeft ? 'start' : 'middle';
-                const lx        = nearLeft ? padL + 2 : cx;
+                const nearRight = cx > W - padR - 20;
+                const anchor    = nearLeft ? 'start' : nearRight ? 'end' : 'middle';
+                const lx        = nearLeft ? padL + 2 : nearRight ? W - padR - 3 : cx;
                 return (
                   <g key={i}>
-                    <circle cx={cx} cy={cy} r={3} fill={f.color} opacity={0.9}/>
+                    <circle cx={cx} cy={cy} r={3} fill={f.color} opacity={0.9} clipPath={`url(#${clipId})`}/>
                     <text x={lx} y={above ? cy - 7 : cy + 13} textAnchor={anchor}
                       style={{fontFamily:'var(--font-mono)', fontSize:10, fill:f.color, fontWeight:500, letterSpacing:'0.02em'}}>
                       {fmt(v)}
@@ -945,9 +946,11 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
 }
 
 // ── MultiContinuousCard ───────────────────────────────────────────────────────
-function MultiContinuousCard({ cardId, title, sub, rows, fields, unit = '', decimals = 2, height = 360, defaultRange = '5', beforeChart = null, headerExtra = null, highlightZero = false, zeroBaseline = false, domainStart = null, showLegend = true, enableZoom = false }) {
-  const [range, setRange]             = React.useState(defaultRange);
-  const [chartStyle, setChartStyle]   = React.useState('area');
+function MultiContinuousCard({ cardId, title, sub, rows, fields, unit = '', decimals = 2, height = 360, defaultRange = '5', beforeChart = null, headerExtra = null, highlightZero = false, zeroBaseline = false, domainStart = null, showLegend = true, enableZoom = false, guarda = null }) {
+ // guarda: escolhas lembradas por quem troca este cartão por outra visão
+  const [range, setRange]             = React.useState(guarda?.range || defaultRange);
+  const [chartStyle, setChartStyle]   = React.useState(guarda?.estilo || 'area');
+  if (guarda) { guarda.range = range; guarda.estilo = chartStyle; }
   const [pinnedSeries, setPinnedSeries] = React.useState(null);
   const [zoom, setZoom]               = React.useState(null); // { t0, t1 } | null — brush zoom
   const rangeNum = range === 'all' ? 'all' : parseInt(range);

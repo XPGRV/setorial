@@ -116,7 +116,7 @@ const SeasonalChart = ({
   const lastPinnedRef = React.useRef(pinnedYear);
   if (pinnedYear) lastPinnedRef.current = pinnedYear;
 
-  React.useEffect(() => { setPinnedYear(null); }, [selectedYears]);
+  React.useLayoutEffect(() => { setPinnedYear(null); }, [selectedYears]);
 
   const seriesOpacity = (yr) => {
     if (!pinnedYear) return yr === latestYear ? 1 : 0.8;
@@ -361,7 +361,7 @@ const SeasonalChart = ({
           const yr = lastPinnedRef.current;
           if (!yr || !seasonal[yr]) return null;
           return (
-            <g className={`rx-rotulos${labelsLeaving ? ' rx-rotulos-leaving' : ''}`}>
+            <g key={`${yr}${chartStyle}`} className={`rx-rotulos${labelsLeaving ? ' rx-rotulos-leaving' : ''}`}>
             {seasonal[yr].map((v, mi) => {
           if (v == null) return null;
           const label = fmtCompact(v, fmtOpts);
@@ -392,7 +392,7 @@ const SeasonalChart = ({
           const lx = nearRight ? W - padR - 4 : nearLeft ? padL + 4 : cx;
           return (
             <g key={mi}>
-              <circle cx={cx} cy={cy} r={3.5} fill={color} opacity={0.9}/>
+              <circle cx={cx} cy={cy} r={3.5} fill={color} opacity={0.9} clipPath={`url(#clip-${gradId})`}/>
               <text x={lx} y={above ? cy - 8 : cy + 14}
                 textAnchor={anchor} dominantBaseline="auto"
                 style={{fontFamily:'var(--font-mono)', fontSize:10, fill: color, fontWeight:500, letterSpacing:'0.02em'}}

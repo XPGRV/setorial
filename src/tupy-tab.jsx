@@ -832,6 +832,8 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
   const setHover = cursor.definir;
 
   const pts = rows.filter(r => shown.some(s => r[s.key] != null));
+  // a entrada das barras é decidida uma vez: trocar o período não as faz nascer de novo
+  const muitas = React.useRef(pts.length > 160).current;
   if (pts.length < 2) return <div className="chart-wrap" style={{ height: 200 }}/>;
   const t0 = tMonth(pts[0]), t1 = tMonth(pts[pts.length - 1]);
   const slot = chartW / ((t1 - t0) * 12 + 1);
@@ -892,7 +894,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
         {bars.map((s, bi) => (
           <g key={s.key} data-eixo={s.axis === 'right' ? 'd' : undefined}>
             {pts.map(r => r[s.key] != null && (
-              <rect key={tMonth(r)} className={pts.length > 160 ? 'rx-bar rx-no-anim' : 'rx-bar'} x={x(tMonth(r)) - (bars.length * barW) / 2 + bi * barW} y={yOf(s)(r[s.key])}
+              <rect key={tMonth(r)} className={muitas ? 'rx-bar rx-no-anim' : 'rx-bar'} x={x(tMonth(r)) - (bars.length * barW) / 2 + bi * barW} y={yOf(s)(r[s.key])}
                 width={barW} height={Math.max(0, padT + chartH - yOf(s)(r[s.key]))}
                 fill={s.color} fillOpacity={s.opacity ?? 0.5}/>
             ))}
@@ -907,7 +909,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
         ))}
         {splitAt && (<>
           <line x1={x(actualUntil)} x2={x(actualUntil)} y1={padT} y2={padT + chartH} stroke="var(--fg)" strokeOpacity="0.3" strokeDasharray="2 3"/>
-          <text x={x(actualUntil) + 5} y={padT + 10} style={{ fontFamily: 'var(--font-mono)', fontSize: ehCelular() ? 15 : 12, fill: 'var(--fg-dim)' }}>projeção →</text>
+          <text x={x(actualUntil) + (W - padR - x(actualUntil) < (ehCelular() ? 100 : 80) ? -5 : 5)} textAnchor={W - padR - x(actualUntil) < (ehCelular() ? 100 : 80) ? 'end' : 'start'} y={padT + 10} style={{ fontFamily: 'var(--font-mono)', fontSize: ehCelular() ? 15 : 12, fill: 'var(--fg-dim)' }}>projeção →</text>
         </>)}
         {shown.filter(s => s.type === 'line').map(s => splitAt ? (
           <g key={s.key} data-eixo={s.axis === 'right' ? 'd' : undefined}>

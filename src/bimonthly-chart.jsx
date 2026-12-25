@@ -296,7 +296,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
 
         {/* Data labels for pinned year */}
         {pinnedYear && (
-          <g>
+          <g key={`rot${pinnedYear}`}>
             {[1,2,3,4,5,6].map(bm => {
               const v = seasonal[pinnedYear]?.[bm];
               if (v == null) return null;
@@ -304,11 +304,12 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
               const cx = x(bm), cy = y(v);
               const above = cy - padT > 22;
               const nearLeft = cx < padL + 28;
-              const anchor = nearLeft ? 'start' : 'middle';
-              const lx = nearLeft ? padL + 4 : cx;
+              const nearRight = cx > W - padR - 28;
+              const anchor = nearLeft ? 'start' : nearRight ? 'end' : 'middle';
+              const lx = nearLeft ? padL + 4 : nearRight ? W - padR - 4 : cx;
               return (
                 <g key={bm}>
-                  <circle cx={cx} cy={cy} r={3.5} fill={color} opacity={0.9}/>
+                  <circle cx={cx} cy={cy} r={3.5} fill={color} opacity={0.9} clipPath={`url(#bm-sea-clip-${chartId})`}/>
                   <text x={lx} y={above ? cy - 8 : cy + 14}
                     textAnchor={anchor} dominantBaseline="auto"
                     style={{fontFamily:'var(--font-mono)', fontSize:11, fill:color, fontWeight:500, letterSpacing:'0.02em'}}>
@@ -644,7 +645,7 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
 
         {/* Data labels for pinned company — todos os pontos com espaçamento mínimo */}
         {showLabels && (
-          <g className={`rx-rotulos${labelsLeaving ? ' rx-rotulos-leaving' : ''}`}>
+          <g key={lastPinnedRef.current} className={`rx-rotulos${labelsLeaving ? ' rx-rotulos-leaving' : ''}`}>
             {(() => {
               const f = fields.find(ff => ff.key === lastPinnedRef.current);
               const MIN_GAP = 30; // px mínimo entre labels para não sobrepor
@@ -658,11 +659,12 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
                 lastX = cx;
                 const above = cy - padT > 22;
                 const nearLeft  = cx < padL + 20;
-                const anchor = nearLeft ? 'start' : 'middle';
-                const lx = nearLeft ? padL + 2 : cx;
+                const nearRight = cx > W - padR - 20;
+                const anchor = nearLeft ? 'start' : nearRight ? 'end' : 'middle';
+                const lx = nearLeft ? padL + 2 : nearRight ? W - padR - 3 : cx;
                 return (
                   <g key={i}>
-                    <circle cx={cx} cy={cy} r={3.5} fill={f.color} opacity={0.9}/>
+                    <circle cx={cx} cy={cy} r={3.5} fill={f.color} opacity={0.9} clipPath={`url(#bm-cont-clip-${chartId})`}/>
                     <text x={lx} y={above ? cy - 8 : cy + 14} textAnchor={anchor}
                       style={{fontFamily:'var(--font-mono)', fontSize:10, fill:f.color, fontWeight:500, letterSpacing:'0.02em'}}>
                       {fmt(v)}

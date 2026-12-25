@@ -244,7 +244,7 @@ function SelicSnapshotChart({ series, height = 320 }) {
                 const lx     = nearR ? W - padR - 2 : nearL ? padL + 2 : cx;
                 return (
                   <g key={j}>
-                    <circle cx={cx} cy={cy} r={3} fill={s.color} opacity={0.9}/>
+                    <circle cx={cx} cy={cy} r={3} fill={s.color} opacity={0.9} clipPath={`url(#${clipId})`}/>
                     <text x={lx} y={above ? cy - 7 : cy + 13}
                       textAnchor={anchor}
                       style={{fontFamily:'var(--font-mono)', fontSize:11, fill: s.color, fontWeight:500}}>

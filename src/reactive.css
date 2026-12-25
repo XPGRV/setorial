@@ -199,6 +199,7 @@
 @keyframes rx-stat-fade { from { fill-opacity: 0; stroke-opacity: 0; } }
 @keyframes rx-apaga { to { fill-opacity: 0; stroke-opacity: 0; } }
 /* rótulos de valor da série fixada */
+.rx-rotulos text { transition: fill .4s ease; }
 .rx-rotulos :is(text, circle) { animation: rx-stat-fade 0.2s ease-out backwards; }
 .chart-svg .rx-rotulos :is(text, circle) { animation: rx-stat-fade 0.2s ease-out backwards !important; }
 .rx-rotulos.rx-rotulos-leaving :is(text, circle) { animation: rx-apaga 0.15s ease-out forwards !important; }
@@ -395,3 +396,9 @@ svg[data-movendo] path[stroke=transparent] { visibility: hidden; }
   background-size: 200% 100%;
   animation: rx-shimmer 1.5s ease-in-out;
 }
+
+/* Bloco que recolhe sem a página pular */
+.rx-recolhe { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .35s cubic-bezier(.4, 0, .15, 1), visibility 0s .35s; }
+.rx-recolhe[data-aberto] { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .35s cubic-bezier(.4, 0, .15, 1), visibility 0s; }
+.rx-recolhe > div { overflow: hidden; min-height: 0; }
+@media (prefers-reduced-motion: reduce) { .rx-recolhe, .rx-recolhe[data-aberto] { transition: none; } }

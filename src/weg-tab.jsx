@@ -94,6 +94,9 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
 
   const tOf = React.useCallback(r => r.year + (r.month - 1) / 12 + (r.day - 0.5) / 365.25, []);
 
+  // empresa fixada que sai da seleção solta o destaque
+  React.useLayoutEffect(() => { if (pinnedKey && !peers.some(p => p.key === pinnedKey)) setPinnedKey(null); }, [peers, pinnedKey]);
+
   const geom = React.useMemo(() => {
     if (!rows.length || !peers.length) return null;
     const vals = [];
@@ -156,7 +159,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
   }, [rows, peers, tOf, W, H]);
 
   if (!geom) {
-    return <div style={{ height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-dim)', fontSize: 13 }}>Selecione ao menos uma empresa</div>;
+    return <div style={{ height: H + 48, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-dim)', fontSize: 13 }}>Selecione ao menos uma empresa</div>;
   }
   const { xOf, yOf, yTicks, xTicks, paths, areaPaths } = geom;
 
@@ -247,8 +250,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
         {showAreaRender && peers.map(p => (
           areaPaths[p.key] ? (
             <path key={p.key} d={areaPaths[p.key]} fill={`url(#${gradId(p.key)})`}
-              fillOpacity={pinnedKey && pinnedKey !== p.key ? 0 : 1}
-              style={{ transition:'stroke-opacity 0.25s ease, fill-opacity 0.25s ease, stroke-width 0.25s ease' }}
+              style={{ '--rx-area-op': pinnedKey && pinnedKey !== p.key ? 0 : 1, transition:'stroke-opacity 0.25s ease, fill-opacity 0.25s ease, stroke-width 0.25s ease' }}
               className={`rx-area${areaLeaving ? ' rx-area-leaving' : ''}`} clipPath={`url(#${clipId})`}/>
           ) : null
         ))}

@@ -52,6 +52,7 @@ const PAST_KEYS = ['week_ago', 'month_ago']
 function DiscountCard({ series, cardId, title, sub, nominalUnit, nominalLabel, color }) {
   const [metric, setMetric] = React.useState('usd')    // 'usd' | 'pct'
   const [view, setView]     = React.useState('continuo') // 'continuo' | 'sazonal'
+  const guarda = React.useRef({ continuo: {}, sazonal: {} }).current // cada visão lembra as próprias escolhas
 
   const rows = React.useMemo(() => series
     .map(r => ({
@@ -103,6 +104,7 @@ function DiscountCard({ series, cardId, title, sub, nominalUnit, nominalLabel, c
         domainStart={domainStart}
         headerExtra={<>{viewToggle}{metricToggle}</>}
         showLegend={false}
+        guarda={guarda.continuo}
       />
     )
   }
@@ -111,6 +113,7 @@ function DiscountCard({ series, cardId, title, sub, nominalUnit, nominalLabel, c
       rows={rows} unit={unit} decimals={decimals}
       cardId={cardId} title={title} sub={sub} accent={color}
       chartId={`${cardId}-${metric}`}
+      guarda={guarda.sazonal}
       toggles={<>{viewToggle}{metricToggle}</>}
     />
   )
@@ -118,7 +121,7 @@ function DiscountCard({ series, cardId, title, sub, nominalUnit, nominalLabel, c
 
 // Visão sazonal do desconto — mesma mecânica do DailySeasonalCard (EdgeBeef):
 // uma linha por ano sobre o dia-do-ano, com presets de anos, média+faixa etc.
-function DiscountSeasonal({ rows, unit, decimals, cardId, title, sub, accent, chartId, toggles }) {
+function DiscountSeasonal({ rows, unit, decimals, cardId, title, sub, accent, chartId, toggles, guarda }) {
   const byYear = React.useMemo(() => {
     const out = {}
     for (const r of rows) {
@@ -138,9 +141,10 @@ function DiscountSeasonal({ rows, unit, decimals, cardId, title, sub, accent, ch
     ).at(-1)
   }, [rows])
 
-  const [selectedYears, setSelectedYears] = React.useState(() => allYears.slice(-5))
-  const [chartStyle, setChartStyle]       = React.useState('line')
-  const [showStats, setShowStats]         = React.useState(false)
+  const [selectedYears, setSelectedYears] = React.useState(() => guarda.anos || allYears.slice(-5))
+  const [chartStyle, setChartStyle]       = React.useState(guarda.estilo || 'line')
+  const [showStats, setShowStats]         = React.useState(!!guarda.media)
+  Object.assign(guarda, { anos: selectedYears, estilo: chartStyle, media: showStats })
   const [pinnedYear, setPinnedYear]       = React.useState(null)
 
   React.useEffect(() => {

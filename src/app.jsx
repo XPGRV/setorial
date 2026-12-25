@@ -1,11 +1,11 @@
 import React from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Casca, useModo } from './casca.jsx'
-import { DATASETS, aplicarSetor, folhaAtual, guardarDestino, nomeSetor, retirarDestino, rotaDe, setorDe } from './setores.js'
+import { DATASETS, FOLHAS, aplicarSetor, folhaAtual, guardarDestino, nomeSetor, retirarDestino, rotaDe, setorDe } from './setores.js'
 import { CONSULTA_CELULAR } from './tamanho-grafico.js'
 import { runRouteTransition } from './route-transition.js'
 import { useSurgirCartoes } from './efeitos.jsx'
-import { fecharNoBloco } from './abertura.js'
+import { desistirDaAba, entrarDeLado, fecharNoBloco, virarAba } from './abertura.js'
 import { topoDoCartao, useDestaque } from './destaque.js'
 import { useTrechoNovo } from './trecho-novo.js'
 import { THEMES, ThemePicker } from './reactive.js'
@@ -69,9 +69,12 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
   const activeDataset = DATASETS.includes(dsUrl) && setorDe(dsUrl) === dashboardSection ? dsUrl : initialDataset;
   const folha = folhaAtual(activeDataset, params.get('aba'));
   const tab = folha.tab;
+  const folhaAberta = useRef(folha);
   const abrirAba = useCallback((dataset, aba) => {
-    const destino = rotaDe({ dataset, tab: folhaAtual(dataset, aba).tab });
-    if (window.location.pathname + window.location.search !== destino) routeNavigate(destino);
+    const nova = folhaAtual(dataset, aba), destino = rotaDe({ dataset, tab: nova.tab });
+    if (window.location.pathname + window.location.search === destino) { desistirDaAba(); return Promise.resolve(); }
+    const aberta = folhaAberta.current;
+    return virarAba(FOLHAS.indexOf(nova) < FOLHAS.indexOf(aberta) ? -1 : 1, () => routeNavigate(destino), () => folhaAberta.current !== aberta);
   }, [routeNavigate]);
 
   const [colorMode, cycleMode] = useModo();
@@ -167,6 +170,9 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
     aplicarSetor(dashboardSection);
     document.title = `${folha.grupo ? `${folha.grupo}, ` : ''}${folha.nome} · Dashboard Setorial`;
     const destino = rotaDe({ dataset: activeDataset, tab });
+    // o endereço já pede outra aba (cliques seguidos): ela está a caminho, não desfaz
+    const q = new URLSearchParams(window.location.search), pedido = q.get('dataset');
+    if (DATASETS.includes(pedido) && setorDe(pedido) === dashboardSection && folhaAtual(pedido, q.get('aba')) !== folha) return;
     if (window.location.pathname + window.location.search !== destino && window.location.pathname === `/${dashboardSection}`) {
       routeNavigate(destino, { replace: true });
     }
@@ -174,6 +180,11 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
 
   useSurgirCartoes(`${activeDataset}/${tab}`);
   useDestaque(`${activeDataset}/${tab}`);
+  React.useLayoutEffect(() => {
+    const antes = folhaAberta.current;
+    folhaAberta.current = folha;
+    if (antes !== folha) entrarDeLado(FOLHAS.indexOf(folha) < FOLHAS.indexOf(antes) ? -1 : 1);
+  }, [folha]);
   useTrechoNovo(`${activeDataset}/${tab}`, data);
 
   const onUpload = (d, m) => { setData(d); setMeta(m); window.__dashboardData = d; window.__dashboardMeta = m; };
@@ -187,7 +198,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
       runRouteTransition(() => routeNavigate(rotaDe(dest)));
       return;
     }
-    abrirAba(dest.dataset, dest.tab);
+    const virou = abrirAba(dest.dataset, dest.tab);
     let tries = 0;
     const go = () => {
       if (dest.cardId) {
@@ -202,7 +213,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
-    setTimeout(go, 70);
+    virou.then(() => setTimeout(go, 70));
   }, [dashboardSection, routeNavigate, abrirAba]);
 
   useEffect(() => {

@@ -135,7 +135,7 @@ export default function HomePage() {
   React.useEffect(() => { aplicarSetor('inicio'); document.title = 'Dashboard Setorial'; if (!emAbertura()) window.scrollTo(0, 0) }, [])
 
   const irPara = React.useCallback((destino, bloco) => {
-    if (bloco && emAbertura()) return // segundo clique no mesmo bloco
+    if (bloco && document.documentElement.classList.contains('ms-abrindo')) return // segundo clique no mesmo bloco
     guardarDestino(destino)
     const ir = () => navigate(rotaDe(destino))
     if (!bloco || !abrirBloco(bloco, bloco.dataset.setor, ir)) runRouteTransition(ir)

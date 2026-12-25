@@ -118,7 +118,7 @@ export const SOURCES = {
   'bbg:frango_us_hatch':  bbg('Hatchability · EGGSHCUS', 'poultry_us', 'frango_us_daily', ['hatchability']),
   'bbg:frango_us_chicks': bbg('Chicks placed · EGGSCPUS', 'poultry_us', 'frango_us_daily', ['chicks_placed']),
   'bbg:frango_us_abates': bbg('Abates · POSLHDYC', 'poultry_us', 'frango_us_daily', ['abates_frango']),
-  'bbg:frango_us_peso':   bbg('Peso médio · POLSAWYC', 'poultry_us', 'frango_us_daily', ['peso_medio']),
+  'bbg:frango_us_peso':   bbg('Peso médio · POSLAWYC', 'poultry_us', 'frango_us_daily', ['peso_medio']),
   'bbg:frango_us_mort':   bbg('Mortalidade (cálculo)', 'poultry_us', 'frango_us_daily', ['mortality'], { lagDias: 1 }),
   'bbg:frango_us_prod':   bbg('Produção (cálculo)', 'poultry_us', 'frango_us_daily', ['producao'], { lagDias: 1 }),
   'col:frangous_usda':    col('USDA ERS (wholesale/feed)', 'FrangoUS', 'USDA FrangoUS', 'poultry_us', 'frango_us_monthly', ['usda_wholesale_price', 'usda_feed_cost']),

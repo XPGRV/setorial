@@ -97,7 +97,7 @@ export function useDestaque(aba) {
       copia.querySelectorAll('[data-desliza]').forEach(e => e.removeAttribute('data-desliza'))
       copia.querySelectorAll('[data-rola]').forEach(e => e.removeAttribute('data-rola'))
       copia.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'))
-      copia.querySelectorAll('button, a, input, select').forEach(e => { e.tabIndex = -1 })
+      copia.querySelectorAll('button, a, input, select, [tabindex]').forEach(e => { e.tabIndex = -1 })
       it.tinta = document.createElement('div')
       it.tinta.className = 'ms-tinta'
       it.tinta.setAttribute('aria-hidden', 'true')

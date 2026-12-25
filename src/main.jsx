@@ -10,6 +10,7 @@ import { MenuLateral, Carregando, Casca, FalhaPagina, Protecao, useModo } from '
 import { DATASETS, SETORES, aplicarSetor, guardarDestino, nomeSetor, rotaDe, setorDe } from './setores.js'
 import { chegar, fotografarEspera } from './chegada.js'
 import { runRouteTransition } from './route-transition.js'
+import { FichaDaSerie } from './ficha.jsx'
 
 // ============================================================================
 // Store global de dados — mesclado por dataset (network-first).
@@ -291,6 +292,7 @@ root.render(
         ))}
         <Route path="*"          element={<Navigate to="/home" replace />} />
       </Routes>
+      <FichaDaSerie/>
     </div>
   </BrowserRouter>
 )

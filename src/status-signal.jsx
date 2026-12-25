@@ -39,7 +39,7 @@ async function refresh() {
   }
 }
 
-function useDataStatus() {
+export function useDataStatus() {
   const [s, setS] = React.useState(state)
   React.useEffect(() => {
     listeners.add(setS)
@@ -58,7 +58,7 @@ function useDataStatus() {
 // ── Formatação ──────────────────────────────────────────────────────────────
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
-function fmtDataDate(d) {
+export function fmtDataDate(d) {
   if (!d) return '—'
   let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d)
   if (m) return `${m[3]}/${m[2]}/${m[1]}`
@@ -69,7 +69,7 @@ function fmtDataDate(d) {
   return d // snapshot ("out-26")
 }
 
-function fmtWhen(iso) {
+export function fmtWhen(iso) {
   if (!iso) return '—'
   const d = new Date(iso)
   return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
@@ -137,7 +137,7 @@ function SourceRow({ id, s }) {
 // Mantém o elemento montado durante a animação de saída: open=false troca a
 // classe para "is-out" e só desmonta depois de `ms`. Reabrir no meio da saída
 // cancela a desmontagem e volta para "is-in".
-function usePresence(open, ms = 140) {
+export function usePresence(open, ms = 140) {
   const [mounted, setMounted] = React.useState(open)
   React.useEffect(() => {
     if (open) { setMounted(true); return }

@@ -1,21 +1,17 @@
 import React from 'react'
 import { calmo } from './grafico.jsx'
 
-// Esteira 3D dos dados mais recentes: os cartões dão a volta completa numa roda
-// vista um pouco de cima. Na frente ficam grandes; nas pontas fazem a curva e
-// voltam por trás, menores e mais apagados, sempre voltados para quem olha.
-// Com o cursor (ou o foco) em um deles, a esteira freia. Dá para arrastar.
+// Esteira 3D dos dados mais recentes: uma roda da qual só se vê a frente. Os
+// cartões passam grandes no meio, fazem a curva na ponta, por trás do vizinho, e
+// somem ali; quem está atrás não aparece. O giro é leve, para o texto seguir
+// legível. Com o cursor (ou o foco) em um deles, a esteira freia. Dá para arrastar.
 
-const LARGO = 244, PASSO = 256 // largura do cartão, e com o vão
-const RITMO = 52 // px por segundo, medidos na frente da roda
-const GIRO = 13 // graus que o cartão acompanha a curva
-const MENOR = .6, SOBE = 58 // atrás: tamanho e quantos px acima da frente
-const APAGA = .66 // quanto o fundo cobre quem está lá atrás
+const LARGO = 244, PASSO = 258 // largura do cartão, e com o vão
+const RITMO = 38 // px por segundo
+const GIRO = 17 // graus que o cartão acompanha a curva
+const RECUO = .24 // quanto encolhe até sumir na ponta
+const SOME = [.95, 1.5] // ângulo (radianos) em que começa a sumir e já sumiu
 const EMBALO = 560 // entra correndo e assenta com o primeiro cartão no centro
-
-// passa mais devagar na frente e mais rápido nas pontas, onde os cartões se amontoariam
-const CURVA = .15, NA_FRENTE = 1 - 2 * CURVA
-const angulo = a => a - CURVA * Math.sin(2 * a)
 
 const volta = (v, t) => ((v % t) + t) % t
 
@@ -34,15 +30,16 @@ export function useEsteira(n, tudo) {
     return () => ro.disconnect()
   }, [n > 0])
   const modo = tudo ? 'tudo' : quieto ? 'lista' : n * PASSO - 12 <= larg ? 'parada' : 'gira'
-  const copias = modo === 'gira' && larg ? (n < 3 ? 2 : 1) : 1
+  const copias = modo === 'gira' && larg ? (n < 4 ? 2 : 1) : 1
   const total = n * copias
 
   React.useLayoutEffect(() => {
     if (modo !== 'gira' || !larg) return
     const lista = ref.current, itens = [...lista.children]
-    // raio que encosta nas bordas; com muitos cartões cresce, para não se cobrirem na frente
-    const raio = Math.max((larg - LARGO * (1 + MENOR) / 2) / 2, PASSO / Math.sin(angulo(2 * Math.PI / Math.max(5, total))))
-    const T = 2 * Math.PI * raio, vao = T / total
+    // a curva termina rente às bordas; os cartões não se cobrem no meio e a roda
+    // é grande o bastante para cada um sumir de um lado antes de entrar do outro
+    const raio = Math.max((larg - LARGO * (1 - RECUO)) / 2, 330)
+    const vao = raio * Math.max(Math.asin(PASSO / raio), 2 * SOME[1] / total), T = vao * total
     lista.toggleAttribute('data-vaza', raio > larg / 2 - 60)
     let pos = lista._pos ?? -EMBALO * .52, vel = lista._pos == null ? EMBALO : 0
     let quadro = 0, antes = 0, visivel = false, sobre = null, foco = null, arrasto = null, alvo = null, solto = 0
@@ -51,12 +48,14 @@ export function useEsteira(n, tudo) {
     const pintar = () => {
       lista._pos = pos
       itens.forEach((li, k) => {
-        const a = angulo((k * vao - pos) / raio), seno = Math.sin(a), d = (1 - Math.cos(a)) / 2, f = frente[k]
-        const x = larg / 2 - LARGO / 2 + raio * seno, t = 1 - (1 - MENOR) * d
-        li._longe = d
-        li.style.transform = `translate3d(${x.toFixed(2)}px, ${(-SOBE * d).toFixed(2)}px, 0) scale(${(t + .03 * f).toFixed(4)}) perspective(900px) rotateY(${(seno * GIRO * (1 - f)).toFixed(2)}deg)`
-        li.style.zIndex = Math.round(100 - 90 * d)
-        li.style.setProperty('--longe', (APAGA * d * (1 - f * .8)).toFixed(3))
+        const a = (volta(k * vao - pos + T / 2, T) - T / 2) / raio, f = frente[k]
+        const some = Math.min(1, Math.max(0, (SOME[1] - Math.abs(a)) / (SOME[1] - SOME[0])))
+        li.style.opacity = some.toFixed(3)
+        li.style.pointerEvents = some < .3 ? 'none' : ''
+        if (!some) return
+        const seno = Math.sin(a), x = larg / 2 - LARGO / 2 + raio * seno
+        li.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) scale(${(1 - RECUO * (1 - Math.cos(a)) + .03 * f).toFixed(4)}) perspective(900px) rotateY(${(seno * GIRO * (1 - f)).toFixed(2)}deg)`
+        li.style.zIndex = Math.round(100 - 60 * Math.abs(a))
       })
     }
     const passo = agora => {
@@ -110,7 +109,7 @@ export function useEsteira(n, tudo) {
         vel = 0
         return
       }
-      const d = (arrasto.x - e.clientX) / NA_FRENTE, dt = Math.max(1, e.timeStamp - arrasto.t)
+      const d = arrasto.x - e.clientX, dt = Math.max(1, e.timeStamp - arrasto.t)
       pos += d
       vel += (Math.max(-2600, Math.min(2600, d / dt * 1000)) - vel) * .4
       arrasto.x = e.clientX; arrasto.t = e.timeStamp
@@ -123,10 +122,7 @@ export function useEsteira(n, tudo) {
     }
     // o fim de um arrasto não é um clique
     const clicar = e => {
-      if (solto && e.timeStamp - solto < 60) { e.preventDefault(); e.stopPropagation(); return }
-      // quem está atrás vem para a frente antes de abrir
-      const li = cartao(e)
-      if (li && li._longe > .6) { e.preventDefault(); e.stopPropagation(); trazer(li) }
+      if (solto && e.timeStamp - solto < 60) { e.preventDefault(); e.stopPropagation() }
     }
     const rodar = e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); alvo = null; pos += e.deltaX } }
     const ouvir = [['pointerover', entrar], ['pointerleave', sair], ['focusin', focar], ['focusout', desfocar], ['pointerdown', pegar],
@@ -137,13 +133,13 @@ export function useEsteira(n, tudo) {
       io.disconnect()
       document.removeEventListener('visibilitychange', ligar)
       ouvir.forEach(([t, f, o]) => lista.removeEventListener(t, f, o))
-      itens.forEach(li => { li.style.transform = li.style.zIndex = ''; li.style.removeProperty('--longe') })
+      itens.forEach(li => { li.style.transform = li.style.zIndex = li.style.opacity = li.style.pointerEvents = '' })
     }
   }, [modo, larg, total])
 
   // entre a esteira e a grade, cada cartão vai de um lugar ao outro
   const fotos = React.useRef(null)
-  const fotografar = () => { fotos.current = calmo() ? null : new Map([...ref.current.children].filter(li => !li.ariaHidden).map(li => [li.dataset.id, li.getBoundingClientRect()])) }
+  const fotografar = () => { fotos.current = calmo() ? null : new Map([...ref.current.children].filter(li => !li.ariaHidden && li.style.opacity !== '0.000').map(li => [li.dataset.id, li.getBoundingClientRect()])) }
   React.useLayoutEffect(() => {
     const f = fotos.current
     fotos.current = null

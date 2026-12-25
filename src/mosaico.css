@@ -916,9 +916,8 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 /* esteira 3D (esteira.js): os cartões ficam todos na mesma célula e o movimento os espalha */
 .ms-novas-lista { list-style: none; margin: 0 -8px; padding: 6px 8px 20px; display: flex; gap: 12px; }
 .ms-novas-lista[data-modo=lista] { overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 8px; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
-.ms-novas-lista[data-modo=gira] { display: grid; margin: 0; padding: 40px 0 26px; touch-action: pan-y; cursor: grab; user-select: none; }
+.ms-novas-lista[data-modo=gira] { display: grid; margin: 0; padding: 12px 0 26px; touch-action: pan-y; cursor: grab; user-select: none; }
 .ms-novas-lista[data-vaza] { overflow-x: clip; mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
-.ms-novas-lista[data-modo=gira] a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--chao-base); opacity: var(--longe, 0); pointer-events: none; }
 .ms-novas-lista[data-voando] { mask-image: none !important; overflow: visible !important; }
 @media (max-width: 719px) { .ms-novas-lista[data-voando] { overflow-x: clip !important; } }
 .ms-novas-lista[data-puxando], .ms-novas-lista[data-puxando] a { cursor: grabbing; }

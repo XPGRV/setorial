@@ -20,16 +20,31 @@ function lerCartao(svg) {
   const risco = svg.querySelector('.ms-cursor line')
   return linhas.length && risco ? { data: limpo(cartao.querySelector('.hover-month')), linhas, x: risco.getBoundingClientRect().left } : null
 }
-const numero = (v, casas) => Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
-// Percentuais e séries que passam pelo zero: diferença, não variação relativa
-export function variacao(a, b, unidade) {
-  const d = b - a, sinal = v => (Math.abs(v) < .05 ? '' : v > 0 ? '+' : '−')
-  if (unidade.startsWith('%')) return { d, texto: `${sinal(d)}${numero(d, 1)} p.p.` }
-  if (a <= 0 || b <= 0) return { d, texto: `${d > 0 ? '+' : d < 0 ? '−' : ''}${numero(d, Math.abs(d) < 10 ? 2 : 1)}${unidade ? ` ${unidade}` : ''}` }
-  const p = (b / a - 1) * 100
-  return { d: p, texto: `${sinal(p)}${numero(p, 1)}%` }
+const numero = (v, casas) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })}`
+const comSinal = (v, casas) => `${v > 0 ? '+' : ''}${numero(v, casas)}`
+const digitos = s => s.replace(/\D/g, '')
+// Quantas casas o gráfico mostrou, para a diferença bater com os dois valores à
+// vista, e o sufixo dele ("x", "%"). Sem reconhecer o formato, fica o texto dele.
+function formato({ v, texto }) {
+  const casas = [0, 1, 2, 3, 4].find(n => digitos(Math.abs(v).toFixed(n)) === digitos(texto))
+  return casas == null ? null : { casas, v: +v.toFixed(casas), fim: texto.match(/[^\d.,]*$/)[0] }
 }
-
+// Diferença sempre; variação em % só quando os dois valores são positivos: com
+// negativo ou zero no meio, o percentual sairia com sinal trocado ou sem sentido
+export function comparar(a, b) {
+  const fa = formato(a), fb = formato(b), certo = fa && fb
+  const casas = certo ? Math.max(fa.casas, fb.casas) : Math.abs(b.v - a.v) < 10 ? 2 : 1
+  const d = +(certo ? fb.v - fa.v : b.v - a.v).toFixed(casas)
+  const emPct = b.unidade.startsWith('%')
+  const p = +((b.v / a.v - 1) * 100).toFixed(1)
+  return {
+    d,
+    de: certo ? numero(fa.v, fa.casas) + fa.fim : a.texto,
+    ate: certo ? numero(fb.v, fb.casas) + fb.fim : b.texto,
+    dif: comSinal(d, casas) + (emPct ? ' p.p.' : certo ? fb.fim : ''),
+    pct: emPct ? '' : a.v > 0 && b.v > 0 ? `${comSinal(p, 1)}%` : 'n.s.',
+  }
+}
 
 function regua() {
   const toque = window.matchMedia('(hover: none)').matches
@@ -82,22 +97,30 @@ function regua() {
     const c = caixa.getBoundingClientRect(), s = m.svg.getBoundingClientRect()
     Object.assign(m.faixa.style, { left: `${a.x - c.left}px`, width: `${b.x - a.x}px`, top: `${s.top - c.top}px`, height: `${s.height}px` })
     const mesmo = a.data === b.data
+    const pcts = []
     const linhas = mesmo ? [] : b.linhas.flatMap(l => {
       const antes = a.linhas.find(o => o.nome === l.nome)
       if (!antes || !Number.isFinite(l.v) || !Number.isFinite(antes.v)) return []
-      const { d, texto } = variacao(antes.v, l.v, l.unidade)
-      const nome = criar('i', '', l.nome), val = criar('em', '', texto)
+      const r = comparar(antes, l), linha = criar('span')
+      const nome = criar('i', '', l.nome), dif = criar('em', '', r.dif), pct = criar('em', '', r.pct || '–')
       nome.style.color = l.cor
-      val.dataset.sinal = d > 0 ? 'up' : d < 0 ? 'down' : ''
-      const linha = criar('span')
-      linha.append(nome, criar('small', '', `${antes.texto} → ${l.texto}`), val)
+      dif.dataset.sinal = r.d > 0 ? 'up' : r.d < 0 ? 'down' : ''
+      if (/\d/.test(r.pct)) pct.dataset.sinal = dif.dataset.sinal
+      linha.append(nome, criar('small', '', `${r.de} → ${r.ate}`), dif, pct)
+      pcts.push(r.pct)
       return [linha]
     })
+    // só percentuais (Selic, spreads): a segunda coluna não teria o que dizer
+    if (pcts.every(x => !x)) linhas.forEach(l => l.lastChild.remove())
+    m.painel.toggleAttribute('data-so-dif', pcts.every(x => !x))
+    const unidades = new Set(b.linhas.map(l => l.unidade).filter(u => u && !u.startsWith('%')))
     const ato = toque ? 'Toque' : 'Clique'
-    m.painel.replaceChildren(criar('b', '', mesmo ? a.data : `${a.data} → ${b.data}`), ...linhas,
+    m.painel.replaceChildren(criar('b', '', `${mesmo ? a.data : `${a.data} → ${b.data}`}${unidades.size === 1 ? ` · ${[...unidades][0]}` : ''}`), ...linhas,
+      ...(pcts.includes('n.s.') ? [criar('p', '', 'n.s.: % sem sentido com valor negativo ou zero')] : []),
       criar('p', '', m.preso ? `${ato} para medir de novo` : `${ato} no ponto final`))
     m.painel.toggleAttribute('data-preso', !!m.preso)
     // ao lado do trecho medido, para não cobrir as linhas dele
+    m.painel.style.left = '0' // mede com a largura toda disponível
     const larg = m.painel.offsetWidth, ini = a.x - c.left, fim = b.x - c.left
     const x = fim + 12 + larg <= c.width ? fim + 12 : ini - 12 - larg >= 0 ? ini - 12 - larg : (ini + fim - larg) / 2
     m.painel.style.left = `${entre(x, 0, Math.max(0, c.width - larg))}px`

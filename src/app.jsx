@@ -9,7 +9,6 @@ import { fecharNoBloco } from './abertura.js'
 import { topoDoCartao, useDestaque } from './destaque.js'
 import { useTrechoNovo } from './trecho-novo.js'
 import { THEMES, ThemePicker } from './reactive.js'
-import { SidebarRefresh } from './upload.jsx'
 import { DataStatusCards } from './status-signal.jsx'
 import { BeefUSTab, EdgebeeefChart, EdgebeeefControls } from './beef-us-tab.jsx'
 import { PoultryBRTab } from './poultry-br-tab.jsx'
@@ -222,7 +221,6 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
     modo: colorMode, alternarModo: cycleMode,
     planilha: { onLoad: onUpload, dataset: activeDataset,
       lastUpdate: metaDoDataset(meta, activeDataset)?.updated, currentSource: metaDoDataset(meta, activeDataset)?.source },
-    rodape: <SidebarRefresh onLoad={onUpload} dataset={activeDataset}/>,
   };
 
   if (!data) {

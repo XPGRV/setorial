@@ -59,7 +59,7 @@ function RentalPriceChart({ rows, mode }) {
   }
 
   return <div className="rental-chart-wrap">
-    <svg {...cursor.svg(rows.length > 0)} data-area={`${pad.l} ${pad.t} ${W - pad.r} ${H - pad.b}`} className="rental-chart" viewBox={`0 0 ${W} ${H}`} role="img"
+    <svg {...cursor.svg(rows.length > 0)} data-area={`${pad.l} ${pad.t} ${W - pad.r} ${H - pad.b}`} className="chart-svg rental-chart" viewBox={`0 0 ${W} ${H}`} role="img"
       aria-label="Preço de automóveis novos e usados e spread usado sobre novo"
       onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
       {priceTicks.map((v, i) => {

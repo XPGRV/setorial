@@ -127,24 +127,32 @@ const ALL_DATASETS = [
   { key: 'tupy',      label: 'Tupy'     },
 ];
 
-const SidebarRefresh = ({ onLoad }) => {
-  const [status, setStatus] = React.useState(null);
+// O andamento fica fora do componente: trocar de página no meio não perde a
+// mensagem nem deixa começar outra atualização por cima.
+let andamentoGeral = null;
+const ouvintes = new Set();
+const setStatus = s => { andamentoGeral = s; ouvintes.forEach(f => f()); };
+const ouvir = f => { ouvintes.add(f); return () => ouvintes.delete(f); };
+
+// "Atualizar tudo", sempre no pé do menu. Cada planilha que chega já avisa a página
+// aberta (evento dashboard-data-updated); no fim, dashboard-refresh-success.
+const SidebarRefresh = () => {
+  const status = React.useSyncExternalStore(ouvir, () => andamentoGeral);
 
   const handleRefresh = async () => {
-    let lastData = null, lastMeta = null, failed = [];
+    if (andamentoGeral?.kind === 'loading') return;
+    let chegou = false, failed = [];
     for (let i = 0; i < ALL_DATASETS.length; i++) {
       const { key, label } = ALL_DATASETS[i];
       setStatus({ kind: 'loading', msg: `${label} (${i + 1}/${ALL_DATASETS.length})…` });
       try {
-        const result = await refreshDashboard(null, key);
-        lastData = result.data;
-        lastMeta = result.meta;
+        await refreshDashboard(null, key);
+        chegou = true;
       } catch (e) {
         failed.push({ label, reason: e?.message || 'falhou' });
       }
     }
-    if (lastData && onLoad) onLoad(lastData, lastMeta);
-    if (lastData) window.dispatchEvent(new CustomEvent('dashboard-refresh-success'));
+    if (chegou) window.dispatchEvent(new CustomEvent('dashboard-refresh-success'));
     if (failed.length) {
       // Com uma so' falhando, cabe o motivo na linha; com varias, os nomes.
       // O title leva a lista completa com os motivos nos dois casos.
@@ -165,12 +173,13 @@ const SidebarRefresh = ({ onLoad }) => {
 
   return (
     <div className="sidebar-upload-zone">
-      <button className="sidebar-upload-btn" onClick={handleRefresh} disabled={status?.kind === 'loading'}>
+      <button type="button" className="sidebar-upload-btn" onClick={handleRefresh} disabled={status?.kind === 'loading'} data-andamento={status?.kind}
+        aria-label="Atualizar tudo" title={status?.detail || status?.msg || 'Atualizar todas as planilhas'}>
         <RefreshIcon size={15}/>
         <span>Atualizar tudo</span>
       </button>
       {status && (
-        <div className="sidebar-upload-hint">
+        <div className="sidebar-upload-hint" role="status">
           <span className={`upload-status is-${status.kind}`} title={status.detail || status.msg}>{status.msg}</span>
         </div>
       )}

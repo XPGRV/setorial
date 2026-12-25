@@ -198,6 +198,9 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .sidebar-upload-zone { margin: 0; padding: 0; border: 0; }
 .sidebar-upload-btn { justify-content: center; min-height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: var(--bloco); box-shadow: var(--sombra); color: var(--tinta); font: 600 14px var(--font-sans); }
 .sidebar-upload-btn:hover { background: var(--cs); color: var(--ct); box-shadow: none; transform: none; }
+.sidebar-upload-btn[data-andamento=loading] svg { animation: ms-gira 1.1s linear infinite; }
+.sidebar-upload-btn[data-andamento=err] { color: var(--ds-red, #d6264a); }
+@keyframes ms-gira { to { transform: rotate(360deg); } }
 .sidebar-upload-hint, .sidebar-upload-hint .upload-status { font-size: 12px; letter-spacing: 0; text-transform: none; padding-top: 6px; }
 
 /* fita de cotações */
@@ -668,7 +671,9 @@ svg [data-apagado] { opacity: .1 !important; }
   .ms-marca { padding: 0 0 18px; width: 46px; overflow: hidden; }
   .ms-marca img { width: 131px; max-width: none; }
   .ms-menu .ms-item { padding: 5px; width: 46px; justify-content: center; }
-  .ms-menu :is(.ms-item-nome, .ms-item-seta, .ms-menu-rodape) { display: none; }
+  .ms-menu :is(.ms-item-nome, .ms-item-seta, .sidebar-upload-btn span, .sidebar-upload-hint) { display: none; }
+  .ms-menu .ms-menu-rodape { padding-inline: 0; }
+  .ms-menu .sidebar-upload-btn { width: 46px; min-height: 46px; padding: 0; }
   /* só os ícones: a lista do setor abre num painel ao lado */
   .ms-menu .ms-submarca { display: none; }
   .ms-menu:has(.ms-dobra[data-flutua][data-aberta]) { z-index: 450; }

@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { FOLHAS, SETORES, folhaAtual, nomeSetor, rotaDe, setorDe } from './setores.js'
 import { graficosDaAba, searchDestinations } from './search-catalog.js'
 import { DataStatusBadge, useAvisosDoMenu } from './status-signal.jsx'
+import { SidebarRefresh } from './upload.jsx'
 import { ligarAcoes } from './acoes.js'
 import { ligarInteracoes } from './interacao.js'
 import { ligarPilulas } from './pilulas.js'
@@ -345,7 +346,7 @@ export function MenuLateral() {
   return pagina ? <Menu {...pagina}/> : <nav className="ms-menu"/>
 }
 
-function Menu({ setor, atual, irPara, irInicio, rodape, carregando }) {
+function Menu({ setor, atual, irPara, irInicio, carregando }) {
   const compacto = useMenuCompacto()
   const trilho = useTrilho(setor, `${atual?.ds}/${atual?.tab}/${compacto}`)
   useDock(trilho.menu)
@@ -358,7 +359,7 @@ function Menu({ setor, atual, irPara, irInicio, rodape, carregando }) {
           <img src="/xp-asset-logo.svg" alt="XP Asset Management, início" width="142" height="45"/>
         </a>
         <ListaSetores setor={setor} atual={atual} irPara={irPara} irInicio={irInicio} compacto={compacto}/>
-        {rodape && <div className="ms-menu-rodape">{rodape}</div>}
+        <div className="ms-menu-rodape"><SidebarRefresh/></div>
       </nav>
       <Ambiente setor={setor} menu={trilho.menu}/>
     </>
@@ -366,7 +367,7 @@ function Menu({ setor, atual, irPara, irInicio, rodape, carregando }) {
 }
 
 // ── Casca ────────────────────────────────────────────────────────────────────
-export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarModo, planilha, rodape, carregando, children }) {
+export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarModo, planilha, carregando, children }) {
   const atual = dataset ? folhaAtual(dataset, tab) : null
   const [buscando, setBuscando] = React.useState(false)
   const folhaRef = React.useRef(null)
@@ -394,7 +395,7 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
   React.useEffect(() => { if (atual) anotarAba(atual) }, [atual?.ds, atual?.tab])
 
   const nav = { setor, atual, irPara, irInicio }
-  React.useLayoutEffect(() => { avisarMenu({ ...nav, rodape, carregando }) })
+  React.useLayoutEffect(() => { avisarMenu({ ...nav, carregando }) })
   const fechando = fn => (...a) => { fecharSetores(); fn(...a) }
   const rotuloModo = modo === 'dark' ? 'Usar modo claro' : 'Usar modo escuro'
 
@@ -436,7 +437,7 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
           <button type="button" className="ms-fechar" onClick={fecharSetores} aria-label="Fechar"><Icone nome="x"/></button>
         </div>
         <ListaSetores {...nav} irPara={fechando(irPara)} irInicio={fechando(irInicio)}/>
-        {rodape && <div className="ms-menu-rodape">{rodape}</div>}
+        <div className="ms-menu-rodape"><SidebarRefresh/></div>
       </dialog>
 
       <Busca aberta={buscando} fechar={fecharBusca} irPara={irPara} atual={atual}/>

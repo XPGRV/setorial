@@ -17,18 +17,24 @@ import { area, calendario, degraus, duasLinhas, faixaMensal, faixas, janelaLocad
 // ── Dados: um resumo por planilha, buscado em paralelo e sempre na rede ──────
 function useResumos() {
   const [estado, setEstado] = React.useState({ series: {}, situacao: {}, recentes: {} })
-  const buscar = React.useCallback(async ds => {
-    setEstado(e => ({ ...e, situacao: { ...e.situacao, [ds]: 'carregando' } }))
+  const buscar = React.useCallback(async (ds, atualizando) => {
+    // atualizando: o que está na tela fica até o novo chegar
+    if (!atualizando) setEstado(e => ({ ...e, situacao: { ...e.situacao, [ds]: 'carregando' } }))
     try {
       const r = await fetch(`/api/resumo-home?dataset=${ds}`, { cache: 'no-store', signal: AbortSignal.timeout(30000) })
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
       const { series, recentes = [] } = await r.json()
       setEstado(e => ({ series: { ...e.series, ...series }, recentes: { ...e.recentes, [ds]: recentes }, situacao: { ...e.situacao, [ds]: 'pronto' } }))
     } catch {
-      setEstado(e => ({ ...e, situacao: { ...e.situacao, [ds]: 'erro' } }))
+      if (!atualizando) setEstado(e => ({ ...e, situacao: { ...e.situacao, [ds]: 'erro' } }))
     }
   }, [])
-  React.useEffect(() => { DATASETS_HOME.forEach(buscar) }, [buscar])
+  React.useEffect(() => {
+    DATASETS_HOME.forEach(ds => buscar(ds))
+    const denovo = () => DATASETS_HOME.forEach(ds => buscar(ds, true))
+    window.addEventListener('dashboard-refresh-success', denovo)
+    return () => window.removeEventListener('dashboard-refresh-success', denovo)
+  }, [buscar])
   return { ...estado, buscar }
 }
 

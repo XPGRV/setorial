@@ -542,7 +542,7 @@ const ralear = d => {
   return p.filter((q, i) => q[0] === 'M' || i % k === 0 || i === p.length - 1 || p[i + 1][0] === 'M').join('')
 }
 
-function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 260, chartId = 'mc', chartStyle = 'line', pinnedSeries, setPinnedSeries, highlightZero = false, zeroBaseline = false, domainStart = null, showDots = false, monthlyTicks = false, hiddenSeries = [], drawIn = false, onZoom = null, onResetZoom = null }) {
+function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 260, chartId = 'mc', chartStyle = 'line', pinnedSeries, setPinnedSeries, highlightZero = false, zeroBaseline = false, domainStart = null, showDots = false, monthlyTicks = false, hiddenSeries = [], drawIn = true, onZoom = null, onResetZoom = null }) {
   const cursor = useCursor();
   const svgRef = React.useRef(null);
   const setHovered = cursor.definir;
@@ -824,7 +824,9 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
                 strokeWidth={lineWidth(f.key)} strokeLinejoin="round"
                 strokeDasharray={f.dash || undefined} strokeLinecap="round"
                 strokeOpacity={lineOpacity(f.key)}
-                style={{transition:'stroke-opacity 0.4s ease, fill-opacity 0.4s ease, stroke-width 0.4s ease'}}
+                style={{transition:'stroke-opacity 0.4s ease, fill-opacity 0.4s ease, stroke-width 0.4s ease',
+                  // com falhas na série, o traço começaria em cada pedaço: entra por recorte
+                  ...(drawIn && !f.dash && linePath.lastIndexOf('M') > 0 && {animation: 'bm-line-draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) backwards'})}}
                 clipPath={`url(#${clipId})`}/>
               {/* transparent hit area */}
               <path d={alvo} fill="none" stroke="transparent" strokeWidth={12}

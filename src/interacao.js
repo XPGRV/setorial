@@ -74,6 +74,7 @@ function regua() {
     const so = `.card[data-regua] [data-ano="${ano}"]`, fora = `[data-ano]:not([data-ano="${ano}"])`
     estilo.textContent = !ano ? '' : `.card[data-regua] svg ${fora} { opacity: .13 !important; }
 .card[data-regua] :is(.legend-year, .hover-row)${fora} { opacity: .4 !important; }
+.card[data-regua][data-copiando] :is(svg, .ciclo-legend) ${fora} { opacity: .5 !important; transition: none !important; }
 ${so}.legend-year { opacity: 1 !important; box-shadow: 0 0 0 1.5px var(--accent); border-radius: 7px; }
 .card[data-regua] svg [data-ano="${ano}"] > path[fill=none]:not([stroke=transparent]) { opacity: 1 !important; stroke-width: 2.6; }`
   }
@@ -163,7 +164,7 @@ ${so}.legend-year { opacity: 1 !important; box-shadow: 0 0 0 1.5px var(--accent)
     datas.append(`${mesmo ? a.data : `${a.data} → ${b.data}`}${unidades.size === 1 ? ` · ${[...unidades][0]}` : ''}`)
     const notas = !mesmo && !linhas.length ? [`Sem dado de ${ano || 'todas as séries'} nesse período`]
       : pcts.includes('n.s.') ? [semPct ? '% não se aplica com valor negativo ou zero' : 'n.s.: % sem sentido com valor negativo ou zero'] : []
-    m.painel.replaceChildren(datas, ...linhas, ...notas.map(t => criar('p', '', t)), criar('p', '', m.preso ? `${ato} para limpar` : `${ato} no ponto final`))
+    m.painel.replaceChildren(datas, ...linhas, ...notas.map(t => criar('p', '', t)), Object.assign(criar('p', 'ms-medida-ato'), { textContent: m.preso ? `${ato} para limpar` : `${ato} no ponto final` }))
     m.painel.toggleAttribute('data-preso', !!m.preso)
     // ao lado do trecho medido, para não cobrir as linhas dele
     m.painel.style.left = '0' // mede com a largura toda disponível

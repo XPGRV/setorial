@@ -170,10 +170,51 @@ function copiarDesenho(svg, x, y, larg, alt) {
   return new XMLSerializer().serializeToString(c)
 }
 
+// quadro da régua redesenhado em SVG, sem a instrução de clique; dx e dy levam da tela à imagem
+// sem espaço ao lado do trecho (celular), o quadro vai para cima do gráfico, na folga `alto`
+function copiarMedida(card, dx, dy) {
+  const painel = card.querySelector('.ms-medida'), trecho = card.querySelector('.ms-medida-faixa')
+  const cobre = (a, b) => a.left < b.right && b.left < a.right
+  const alto = cobre(painel.getBoundingClientRect(), trecho.getBoundingClientRect()) ? painel.offsetHeight + 4 : 0
+  const f = trecho.getBoundingClientRect(), ef = getComputedStyle(trecho), acento = getComputedStyle(card).getPropertyValue('--accent').trim()
+  const antes = `<rect x="${f.left + dx}" y="${f.top + dy + alto}" width="${f.width}" height="${f.height}" fill="${ef.backgroundColor}"/>`
+    + [f.left, f.right].map(x => `<rect x="${x + dx - .5}" y="${f.top + dy + alto}" width="1" height="${f.height}" fill="${acento}" opacity=".7"/>`).join('')
+  const pontos = [...card.querySelectorAll('.ms-medida-ponto:not([hidden])')].map(p => {
+    const r = p.getBoundingClientRect(), e = getComputedStyle(p)
+    return `<circle cx="${r.left + r.width / 2 + dx}" cy="${r.top + r.height / 2 + dy + alto}" r="4.5" fill="${e.backgroundColor}" stroke="${e.borderTopColor}" stroke-width="2.5"/>`
+  })
+  if (alto) dy -= painel.getBoundingClientRect().top - card.querySelector('svg[data-mede]').getBoundingClientRect().top
+  const lapis = document.createElement('canvas').getContext('2d'), nos = document.createTreeWalker(painel, NodeFilter.SHOW_TEXT), letras = []
+  let base = -Infinity
+  while (nos.nextNode()) {
+    const no = nos.currentNode, e = getComputedStyle(no.parentElement)
+    if (no.parentElement.closest('.ms-medida-ato')) continue
+    // uma entrada por linha de texto, para respeitar as quebras da tela
+    const linhas = []
+    for (const p of no.data.matchAll(/\S+\s*/g)) {
+      const trecho = document.createRange()
+      trecho.setStart(no, p.index); trecho.setEnd(no, p.index + p[0].length)
+      const r = trecho.getClientRects()[0], ult = linhas.at(-1)
+      if (!r) continue
+      if (ult && Math.abs(ult.r.top - r.top) < 3) ult.s += p[0]; else linhas.push({ s: p[0], r })
+    }
+    lapis.font = `${e.fontWeight} ${e.fontSize} ${e.fontFamily}`
+    const sobe = lapis.measureText('0').fontBoundingBoxAscent
+    for (const { s, r } of linhas) {
+      base = Math.max(base, r.bottom)
+      letras.push(`<text x="${r.left + dx}" y="${r.top + sobe + dy}" font-family="${e.fontFamily.replace(/"/g, "'")}" font-size="${e.fontSize}" font-weight="${e.fontWeight}" fill="${e.color}" style="font-variant-numeric:${e.fontVariantNumeric}">${xml(s.trimEnd())}</text>`)
+    }
+  }
+  const q = painel.getBoundingClientRect(), e = getComputedStyle(painel)
+  const caixa = `<rect x="${q.left + dx}" y="${q.top + dy}" width="${q.width}" height="${base - q.top + parseFloat(e.paddingBottom)}" rx="${parseFloat(e.borderTopLeftRadius)}" fill="${e.backgroundColor}" stroke="${getComputedStyle(card).color}" stroke-opacity=".12" style="filter:drop-shadow(0 6px 14px rgb(0 0 0 / .18))"/>`
+  return { alto, antes, depois: pontos.join('') + caixa + letras.join('') }
+}
+
 async function imagem(card) {
-  // com a régua ligada só um ano fica aceso; a imagem leva o gráfico inteiro
-  const regua = card.hasAttribute('data-regua')
-  card.removeAttribute('data-regua')
+  // com uma medida pronta, a imagem leva o quadro da régua e os outros anos mais claros;
+  // só com a régua ligada, sem medida, leva o gráfico normal
+  const regua = card.hasAttribute('data-regua'), medida = regua && !!card.querySelector('.ms-medida[data-preso]')
+  if (medida) card.setAttribute('data-copiando', ''); else card.removeAttribute('data-regua')
   // termina as animações em curso para não fotografar uma linha pela metade
   card.getAnimations({ subtree: true }).forEach(a => { if (a.effect.getComputedTiming().endTime !== Infinity) try { a.finish() } catch { /* segue */ } })
   const cor = n => getComputedStyle(card).getPropertyValue(n).trim()
@@ -219,7 +260,10 @@ async function imagem(card) {
   partes.unshift(`<path d="M0 0H${L}V${y - 22}a22 22 0 0 1-22 22H22a22 22 0 0 1-22-22Z" fill="${faixa}"/>`)
   y += 20
   const topo = Math.min(...caixas.map(r => r.top))
+  const quadro = medida ? copiarMedida(card, M - x0, y - topo) : null
+  if (quadro) { partes.push(quadro.antes); y += quadro.alto }
   svgs.forEach((s, i) => { const r = caixas[i]; partes.push(copiarDesenho(s, M + r.left - x0, y + r.top - topo, r.width, r.height)) })
+  if (quadro) partes.push(quadro.depois)
   y += Math.max(...caixas.map(r => r.bottom)) - topo + 30
 
   // legenda: o que está visível, com a cor de cada série
@@ -227,19 +271,26 @@ async function imagem(card) {
   for (const el of card.querySelectorAll('.ciclo-legend .legend-year, [data-legenda]')) {
     const s = texto(el), risco = el.querySelector('.legend-line, .legend-dot, line, rect') || el.firstElementChild
     if (!s || el.closest('.ms-tinta') || +getComputedStyle(el).opacity < .5) continue
+    const forca = medida ? getComputedStyle(el).opacity : 1
     const e = risco && getComputedStyle(risco), c = !e ? fraca : risco.namespaceURI.endsWith('svg') ? (e.stroke !== 'none' ? e.stroke : e.fill) : e.backgroundColor, w = 24 + mede(s, 13, 600)
+    // séries tracejadas são desenhadas com a borda
+    const traco = e && parseFloat(e.borderTopWidth) && e.borderTopStyle === 'dashed' ? e.borderTopColor : null
     if (x + w > L - M && x > M) { x = M; y += 22 }
-    partes.push(`<rect x="${x}" y="${y - 6}" width="18" height="4" rx="2" fill="${c}"/>`)
+    partes.push(`<g opacity="${forca}">${traco ? `<path d="M${x} ${y - 4}h18" stroke="${traco}" stroke-width="3" stroke-dasharray="5 3"/>` : `<rect x="${x}" y="${y - 6}" width="18" height="4" rx="2" fill="${e && parseFloat(e.borderTopWidth) && !e.height.replace(/^0px$/, '') ? e.borderTopColor : c}"/>`}`)
     escrever(s, x + 24, 13, 600, tinta)
+    partes.push('</g>')
     x += w + 18
   }
   if (x > M) y += 30
   partes.push(`<rect x="${M}" y="${y - 18}" width="${L - 2 * M}" height="1" fill="${fraca}" opacity=".25"/>`)
   y += 6
   const hoje = new Date().toLocaleDateString('pt-BR')
-  escrever(`${sobre ? `Fonte: ${sobre} · ` : ''}Dashboard Setorial · copiado em ${hoje}`, M, 12, 500, fraca)
+  const pe = [sobre && `Fonte: ${sobre}`, `Dashboard Setorial · copiado em ${hoje}`].filter(Boolean)
+  if (mede(pe.join(' · '), 12, 500) <= L - 2 * M) escrever(pe.join(' · '), M, 12, 500, fraca)
+  else pe.forEach((s, i) => { if (i) y += 18; escrever(s, M, 12, 500, fraca) })
   const A = Math.ceil(y + M - 8)
 
+  card.removeAttribute('data-copiando')
   if (regua) card.setAttribute('data-regua', '')
   const css = await buscarFontes()
   const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${A}"><style>${css}</style><rect width="100%" height="100%" fill="${fundo}"/>${partes.join('')}</svg>`

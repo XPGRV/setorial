@@ -799,12 +799,22 @@ svg[data-graf] { user-select: none; -webkit-user-select: none; }
 .ms-medida i { font-style: normal; }
 .ms-medida small { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--tinta2); text-align: right; }
 .ms-medida em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.ms-medida-ponto { position: absolute; z-index: 7; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; border: 2.5px solid var(--bloco); box-sizing: border-box; pointer-events: none; }
+.ms-medida-ponto[hidden] { display: none; }
+[data-regua] svg g[data-ano] { transition: opacity .18s ease-out; }
+/* uma linha só: o valor da variação é o que se quer ler */
+.ms-medida[data-um] { grid-template-columns: auto auto 1fr; gap: 6px 10px; }
+.ms-medida[data-um] > span > i { display: none; }
+.ms-medida[data-um] > span > small { grid-column: 1 / -1; text-align: left; font-size: 14px; }
+.ms-medida[data-um] em { font-size: 21px; line-height: 1.1; text-align: left; }
 .ms-medida em:not([data-sinal]) { font-weight: 500; color: var(--tinta2); }
 .ms-medida em[data-sinal=up] { color: var(--up); }
 .ms-medida em[data-sinal=down] { color: var(--down); }
 [data-regua] svg[data-mede] { cursor: crosshair; }
 [data-medindo]:has(> .ms-medida[data-preso]) .ms-cursor { visibility: hidden; }
 .ms-dica { position: absolute; z-index: 8; top: 6px; left: 50%; translate: -50% 0; pointer-events: none; padding: 9px 14px; border-radius: 12px; background: var(--tinta); color: var(--bloco); font: 600 13px/1 var(--font-sans); white-space: nowrap; animation: ms-medida .2s ease-out; }
+/* sem espaço para os dois, o aviso cede lugar ao balão */
+@media (max-width: 719px) { .hover-card ~ .ms-dica { display: none; } }
 .ms-acoes button[hidden] { display: none; }
 .ms-acoes button[aria-pressed=true] { background: var(--accent); color: var(--bloco); }
 @keyframes ms-medida { from { opacity: 0; transform: translateY(4px); } }

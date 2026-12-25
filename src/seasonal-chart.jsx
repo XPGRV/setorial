@@ -153,7 +153,7 @@ const SeasonalChart = ({
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, pinnedYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {sortedAsc.map(yr => (
@@ -217,7 +217,7 @@ const SeasonalChart = ({
         {showBarsRender && (
           <g clipPath={`url(#clip-${gradId})`}>
             {sortedAsc.map((yr, idx) => (
-              <g key={yr}>
+              <g key={yr} data-ano={yr}>
                 {seasonal[yr] && seasonal[yr].map((v, mi) => v != null && (
                   <rect key={mi}
                     x={xBar(mi) - (selectedYears.length * barW)/2 + idx * barW}
@@ -246,7 +246,7 @@ const SeasonalChart = ({
               const stroke = yearColor(yr);
               const leaving = isLeaving(yr);
               return (
-                <g key={yr}>
+                <g key={yr} data-ano={yr}>
                   {showAreaRender && (
                     <path d={buildAreaPath(values)} fill={`url(#${gradId}-${yr})`}
                       style={{'--rx-area-op': seriesOpacity(yr)}}
@@ -334,7 +334,7 @@ const SeasonalChart = ({
             const labelY = padT + 2 + row * 13;
 
             return (
-              <g key={`ev-${yr}-${i}-${chartStyle === 'bars' ? 'bars' : 'line'}`}
+              <g key={`ev-${yr}-${i}-${chartStyle === 'bars' ? 'bars' : 'line'}`} data-ano={yr}
                  className={eventsLeaving ? 'rx-events-leaving' : ''}>
                 <EventDot cx={cx} cy={cy}
                   r={isPinned ? 5 : 3}
@@ -416,7 +416,7 @@ const SeasonalChart = ({
                 const v = seasonal[yr]?.[hover];
                 if (v == null) return null;
                 return (
-                  <rect key={yr}
+                  <rect key={yr} data-ano={yr}
                     x={xBar(hover) - (selectedYears.length * barW)/2 + idx * barW}
                     y={y(v)} width={barW - 1} height={y(yMin) - y(v)}
                     fill="none" stroke={yearColor(yr)} strokeWidth={2} rx={1}
@@ -432,7 +432,7 @@ const SeasonalChart = ({
                 const isCurrent = yr === latestYear;
                 const isPinned = yr === pinnedYear;
                 return (
-                  <circle key={yr} cx={x(hover)} cy={y(v)}
+                  <circle key={yr} data-ano={yr} cx={x(hover)} cy={y(v)}
                     r={isPinned ? 5 : isCurrent ? 4 : 3}
                     fill="var(--bg)" stroke={yearColor(yr)}
                     strokeWidth={isPinned ? 2.5 : isCurrent ? 2 : 1.25}
@@ -470,7 +470,7 @@ const SeasonalChart = ({
 
       <div className="ciclo-legend">
         {[...selectedYears].sort((a,b) => b-a).map(yr => (
-          <span key={yr} className="legend-year"
+          <span key={yr} data-ano={yr} className="legend-year"
             onClick={() => setPinnedYear(p => p === yr ? null : yr)}
             style={{
               opacity: pinnedYear && pinnedYear !== yr ? 0.3 : 1,
@@ -531,7 +531,7 @@ const HoverCard = ({ month, years, seasonal, stats, events, fmtOpts, unit, xPos,
           const v = seasonal[yr]?.[month];
           const color = yearColor ? yearColor(yr) : undefined;
           return (
-            <div key={yr} className="hover-row">
+            <div key={yr} data-ano={yr} className="hover-row">
               <span className="hover-year" style={{color}}>{yr}</span>
               <span className="hover-val" data-v={v}>{fmt(v, fmtOpts)}<span className="hover-unit"> {unit}</span></span>
             </div>

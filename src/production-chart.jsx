@@ -320,7 +320,7 @@ function ProductionChart({
   return (
     <div className="chart-wrap">
 
-      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, selYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}
         onClick={onSvgClick} style={{cursor:'default'}}>
 
@@ -389,7 +389,7 @@ function ProductionChart({
           const dashedDelay    = `${(splitFraction * 1.2).toFixed(3)}s`;
           const dashedDuration = `${((1 - splitFraction) * 1.2).toFixed(3)}s`;
           return (
-            <g key={yr}>
+            <g key={yr} data-ano={yr}>
               {showAreaRender && (
                 <path d={buildAreaPath(vals.values)} fill={`url(#${gradId}-${yr})`}
                   pointerEvents="none"
@@ -446,7 +446,7 @@ function ProductionChart({
           const dashedStyle = f => f != null ? { animationDelay: `${(f * 1.2).toFixed(3)}s`, animationDuration: `${((1 - f) * 1.2).toFixed(3)}s` } : {};
           // no bFullPath needed — click targets built individually below
           return (
-            <g key={yr}>
+            <g key={yr} data-ano={yr}>
               {/* Line A — older snapshot, muted */}
               {a && (
                 <g opacity={dimmed ? 0.08 : 0.38}>
@@ -537,7 +537,7 @@ function ProductionChart({
               // delay synced with line draw (1.2s over 4 quarters)
               const dotDelay = `${(qi / 3 * 1.1).toFixed(2)}s`;
               return [(
-                <g key={`ev-${yr}-${i}`} className={eventsLeaving ? 'rx-events-leaving' : ''}>
+                <g key={`ev-${yr}-${i}`} data-ano={yr} className={eventsLeaving ? 'rx-events-leaving' : ''}>
                   <EventDot cx={cx} cy={cy}
                     r={isPinned ? 5 : 3}
                     fill={isPinned ? 'none' : EVENT_COLOR}
@@ -568,7 +568,7 @@ function ProductionChart({
               if (v == null) return null;
               const isFC = histSeries[yr]?.forecast[hover];
               return (
-                <circle key={yr} cx={x(hover)} cy={y(v)} 
+                <circle key={yr} data-ano={yr} cx={x(hover)} cy={y(v)} 
                   r={3.5} 
                   fill={isFC ? 'transparent' : 'var(--bg)'} 
                   stroke={yearColor(yr)} 
@@ -583,7 +583,7 @@ function ProductionChart({
               const fcA = indexedA[yr]?.forecast[hover];
               const fcB = indexedB[yr]?.forecast[hover];
               return (
-                <g key={yr}>
+                <g key={yr} data-ano={yr}>
                   {va != null && (showForecast || !fcA) && (
                     <circle cx={x(hover)} cy={y(va)} r={4} 
                       fill={fcA ? 'transparent' : 'var(--bg)'} 
@@ -634,7 +634,7 @@ function ProductionChart({
             <div className="hover-month">{QUARTERS[hover]}</div>
             <div className="hover-rows">
               {rows.map((r, i) => (
-                <div key={i} className="hover-row" style={r.muted ? {opacity:0.5} : {}}>
+                <div key={i} data-ano={r.label.slice(0, 4)} className="hover-row" style={r.muted ? {opacity:0.5} : {}}>
                   <span className="hover-year" style={{color: r.color}}>{r.label}</span>
                   <span className="hover-val" data-v={r.val}>{fmtVal(r.val)}<span className="hover-unit"> 000 lb</span></span>
                 </div>
@@ -660,7 +660,7 @@ function ProductionChart({
           const isSel  = selYear === yr;
           const dimmed = selYear != null && !isSel;
           return (
-            <span key={yr} className="legend-year"
+            <span key={yr} data-ano={yr} className="legend-year"
               style={{
                 padding:'2px 6px',
                 opacity: dimmed ? 0.25 : 1,
@@ -682,7 +682,7 @@ function ProductionChart({
           const hasFcB = indexedB[yr]?.forecast.some(f => f);
           return (
             <React.Fragment key={yr}>
-              <span className="legend-year"
+              <span data-ano={yr} className="legend-year"
                 style={{padding:'2px 6px', opacity: dimmed ? 0.1 : 1, cursor:'pointer', userSelect:'none',
                   outline: isSel ? `1px solid ${clr}` : 'none', borderRadius: 4}}
                 onClick={() => toggleSelYear(yr)}>
@@ -693,7 +693,7 @@ function ProductionChart({
                 }}/>
                 {yr} {fmtSnap(pair?.b)}
               </span>
-              <span className="legend-year"
+              <span data-ano={yr} className="legend-year"
                 style={{padding:'2px 6px', opacity: dimmed ? 0.05 : 0.7, cursor:'pointer', userSelect:'none',
                   outline: isSel ? `1px solid ${clr}` : 'none', borderRadius: 4}}
                 onClick={() => toggleSelYear(yr)}>

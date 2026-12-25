@@ -162,7 +162,7 @@ const EdgebeeefChart = ({
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, pinnedYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {sortedAsc.map(yr => {
@@ -219,7 +219,7 @@ const EdgebeeefChart = ({
           const pts = byYear[yr] || [];
           if (!pts.length) return null;
           const leaving = isLeaving(yr);
-          return <path key={yr} d={buildArea(pts)} fill={`url(#${gradId}-${yr})`}
+          return <path key={yr} data-ano={yr} d={buildArea(pts)} fill={`url(#${gradId}-${yr})`}
             style={{'--rx-area-op': seriesOpacity(yr)}}
             className={`rx-area ${leaving ? 'rx-leaving' : ''} ${areaLeaving ? 'rx-area-leaving' : ''}`}/>;
         })}
@@ -231,7 +231,7 @@ const EdgebeeefChart = ({
           const stroke = yearColor(yr);
           const leaving = isLeaving(yr);
           return (
-            <g key={yr}>
+            <g key={yr} data-ano={yr}>
               <path
                 d={buildPath(pts)} fill="none" stroke={stroke}
                 strokeWidth={seriesWidth(yr)} strokeLinejoin="round" strokeLinecap="round"
@@ -265,7 +265,7 @@ const EdgebeeefChart = ({
           // delay synced with line draw (1.2s over 365 days)
           const dotDelay = `${((best.doy - 1) / 364 * 1.1).toFixed(2)}s`;
           return (
-            <g key={`ev-${ev.year}-${ev.month}`} className={eventsLeaving ? 'rx-events-leaving' : ''}>
+            <g key={`ev-${ev.year}-${ev.month}`} data-ano={ev.year} className={eventsLeaving ? 'rx-events-leaving' : ''}>
               <EventDot cx={cx} cy={cy} r={isPinned ? 5 : 3}
                 fill={isPinned ? 'var(--bg)' : EVENT_COLOR} stroke={EVENT_COLOR} strokeWidth={1.5}
                 delaySec={parseFloat(dotDelay)}/>
@@ -290,7 +290,7 @@ const EdgebeeefChart = ({
               if (!pt) return null;
               const isPinned = yr === pinnedYear, isCurrent = yr === latestYear;
               return (
-                <circle key={yr} cx={x(pt.doy)} cy={y(pt.value)}
+                <circle key={yr} data-ano={yr} cx={x(pt.doy)} cy={y(pt.value)}
                   r={isPinned ? 5 : isCurrent ? 4 : 3}
                   fill="var(--bg)" stroke={yearColor(yr)}
                   strokeWidth={isPinned ? 2.5 : isCurrent ? 2 : 1.25}
@@ -329,7 +329,7 @@ const EdgebeeefChart = ({
             <div className="hover-month">{doyToLabel(hover)}</div>
             <div className="hover-rows">
               {rows.map(({yr, pt}) => (
-                <div key={yr} className="hover-row">
+                <div key={yr} data-ano={yr} className="hover-row">
                   <span className="hover-year" style={{color: yearColor(yr)}}>{yr}</span>
                   <span className="hover-val" data-v={pt.value}>{pt.value.toFixed(decimals)}<span className="hover-unit"> {unit}</span></span>
                 </div>
@@ -358,7 +358,7 @@ const EdgebeeefChart = ({
       {/* Legend */}
       <div className="ciclo-legend">
         {[...selectedYears].sort((a,b)=>b-a).map(yr => (
-          <span key={yr} className="legend-year"
+          <span key={yr} data-ano={yr} className="legend-year"
             onClick={() => setPinnedYear(p => p === yr ? null : yr)}
             style={{
               cursor:'pointer', userSelect:'none', padding:'2px 6px',

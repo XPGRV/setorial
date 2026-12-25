@@ -28,8 +28,10 @@ function criar() {
     },
     ouvir: f => { ouvintes.add(f); return () => ouvintes.delete(f) },
     versao: () => versao,
-    // propriedades do <svg>; `mede` libera a régua, para gráficos com eixo de datas
-    svg: mede => ({ 'data-graf': c.id, 'data-mede': mede ? '' : undefined }),
+    // propriedades do <svg>; `mede` libera a régua, para gráficos com eixo de datas.
+    // Com um ano por linha, `fixo` é o ano isolado pela legenda (ou null): a régua
+    // mede um ano só, e os desenhos de cada ano levam data-ano
+    svg: (mede, fixo) => ({ 'data-graf': c.id, 'data-mede': mede ? '' : undefined, 'data-anos': fixo === undefined ? undefined : fixo ?? '' }),
   }
   return c
 }

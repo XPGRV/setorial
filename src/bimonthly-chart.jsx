@@ -142,7 +142,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
 
   return (
     <div className="chart-wrap" style={{animation:'rx-fade-in 0.5s ease-out'}}>
-      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, pinnedYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMouseMove} onMouseLeave={() => setHoverBm(null)}>
         <defs>
           <clipPath id={`bm-sea-clip-${chartId}`}>
@@ -218,7 +218,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
             {displayYears.map((yr, idx) => {
               const leaving = isLeaving(yr);
               return (
-                <g key={yr}>
+                <g key={yr} data-ano={yr}>
                   {[1,2,3,4,5,6].map(bm => {
                     const v = seasonal[yr]?.[bm];
                     if (v == null) return null;
@@ -262,7 +262,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
                 const v = seasonal[yr]?.[bm];
                 const color = yearColor(yr, selectedYears);
                 return (
-                  <circle key={yr} cx={x(bm)} cy={y(v)} r={4}
+                  <circle key={yr} data-ano={yr} cx={x(bm)} cy={y(v)} r={4}
                     fill={color} opacity={seriesOpacity(yr)}
                     clipPath={`url(#bm-sea-clip-${chartId})`}/>
                 );
@@ -271,7 +271,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
               const leaving = isLeaving(yr);
               const isPinned = yr === pinnedYear;
               return (
-                <g key={yr}>
+                <g key={yr} data-ano={yr}>
                   {(showAreaRender || isPinned) && !leaving && (
                     <path d={buildAreaPath(yr)}
                       fill={`url(#grad-bm-${chartId}-${yr})`}
@@ -331,7 +331,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
                 const v = seasonal[yr]?.[hoverBm];
                 if (v == null) return null;
                 return (
-                  <rect key={yr}
+                  <rect key={yr} data-ano={yr}
                     x={xBar(hoverBm, idx) - barW/2}
                     y={Math.min(y(0), y(v))} width={barW - 1} height={Math.abs(y(0) - y(v))}
                     fill="none" stroke={yearColor(yr, selectedYears)} strokeWidth={2} rx={1}
@@ -347,7 +347,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
                 const isPinned = yr === pinnedYear;
                 const isCurrent = yr === latestYear;
                 return (
-                  <circle key={yr} cx={x(hoverBm)} cy={y(v)}
+                  <circle key={yr} data-ano={yr} cx={x(hoverBm)} cy={y(v)}
                     r={isPinned ? 6 : isCurrent ? 5 : 4}
                     fill="var(--bg)" stroke={yearColor(yr, selectedYears)}
                     strokeWidth={isPinned ? 3 : isCurrent ? 2.5 : 1.5}
@@ -375,7 +375,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
             {[...displayYears].sort((a, b) => b - a).map(yr => {
               const v = seasonal[yr]?.[hoverBm];
               return (
-                <div key={yr} className="hover-row">
+                <div key={yr} data-ano={yr} className="hover-row">
                   <span className="hover-year" style={{color: yearColor(yr, selectedYears)}}>{yr}</span>
                   <span className="hover-val" data-v={v}>{fmt(v)}</span>
                 </div>
@@ -394,7 +394,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
       {/* Legenda de anos */}
       <div className="ciclo-legend">
         {[...selectedYears].sort((a, b) => b - a).map(yr => (
-          <span key={yr} className="legend-year"
+          <span key={yr} data-ano={yr} className="legend-year"
             style={{
               userSelect:'none', padding:'2px 6px', cursor:'pointer',
               opacity: pinnedYear && pinnedYear !== yr ? 0.3 : 1,

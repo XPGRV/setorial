@@ -190,7 +190,7 @@ const FrangoUSChart = ({
 
   return (
     <div className="chart-wrap">
-      <svg {...cursor.svg(true)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, pinnedYear)} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {sortedAsc.map(yr => {
@@ -242,7 +242,7 @@ const FrangoUSChart = ({
             const pts = byYear[yr] || [];
             if (!pts.length) return null;
             const leaving = isLeaving(yr);
-            return <path key={yr} d={buildArea(pts)} fill={`url(#${gradId}-${yr})`}
+            return <path key={yr} data-ano={yr} d={buildArea(pts)} fill={`url(#${gradId}-${yr})`}
               style={{'--rx-area-op': seriesOpacity(yr)}}
               className={`rx-area ${leaving ? 'rx-leaving' : ''} ${areaLeaving ? 'rx-area-leaving' : ''}`}/>;
           })}
@@ -251,7 +251,7 @@ const FrangoUSChart = ({
             if (!pts.length) return null;
             const leaving = isLeaving(yr);
             return (
-              <g key={yr}>
+              <g key={yr} data-ano={yr}>
                 <path
                   d={buildPath(pts)} fill="none" stroke={yearColor(yr)}
                   strokeWidth={seriesWidth(yr)} strokeLinejoin="round" strokeLinecap="round"
@@ -297,7 +297,7 @@ const FrangoUSChart = ({
           })();
 
           return (
-            <g key={i} className={eventsLeaving ? 'rx-events-leaving' : ''}>
+            <g key={i} data-ano={ev.year} className={eventsLeaving ? 'rx-events-leaving' : ''}>
               <EventDot cx={cx} cy={cy} r={isPinned ? 5 : 3}
                 fill={isPinned ? 'var(--bg)' : EVENT_COLOR} stroke={EVENT_COLOR} strokeWidth={1.5}
                 delaySec={0}/>
@@ -321,7 +321,7 @@ const FrangoUSChart = ({
               const pt = getHoverPoint(yr, hover);
               if (!pt) return null;
               return (
-                <circle key={yr} cx={xFn(pt.doy)} cy={yFn(pt.value)}
+                <circle key={yr} data-ano={yr} cx={xFn(pt.doy)} cy={yFn(pt.value)}
                   r={yr === pinnedYear ? 5 : yr === latestYear ? 4 : 3}
                   fill="var(--bg)" stroke={yearColor(yr)}
                   strokeWidth={yr === pinnedYear ? 2.5 : yr === latestYear ? 2 : 1.25}
@@ -354,7 +354,7 @@ const FrangoUSChart = ({
             <div className="hover-month">{doyToLabel(hover)}</div>
             <div className="hover-rows">
               {rows.map(({yr, pt}) => (
-                <div key={yr} className="hover-row">
+                <div key={yr} data-ano={yr} className="hover-row">
                   <span className="hover-year" style={{color: yearColor(yr)}}>{yr}</span>
                   <span className="hover-val" data-v={pt.value}>{fmt(pt.value, {decimals})}<span className="hover-unit"> {unit}</span></span>
                 </div>
@@ -372,7 +372,7 @@ const FrangoUSChart = ({
 
       <div className="ciclo-legend">
         {[...selectedYears].sort((a,b)=>b-a).map(yr => (
-          <span key={yr} className="legend-year"
+          <span key={yr} data-ano={yr} className="legend-year"
             onClick={() => setPinnedYear(p => p === yr ? null : yr)}
             style={{
               cursor:'pointer', userSelect:'none', padding:'2px 6px',

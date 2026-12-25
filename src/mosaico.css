@@ -368,7 +368,7 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .forecast-summary-label, .forecast-summary-link { font: 600 14px var(--font-sans); letter-spacing: 0; text-transform: none; opacity: 1; }
 .forecast-summary-label { color: var(--fg); }
 .forecast-summary-link, .ms-app .forecast-summary-link { color: var(--ct); text-decoration: underline; text-underline-offset: 3px; }
-.forecast-summary-text { font-size: 15px; font-weight: 400; opacity: 1; max-width: 125ch; }
+.forecast-summary-text { font-size: 15px; font-weight: 400; opacity: 1; max-width: none; }
 .metric-dropdown { min-height: 42px; border: 0; border-radius: 14px; font: 600 14px var(--font-sans); letter-spacing: 0; }
 .freight-map-panel { border: 0; border-radius: 22px; background: var(--poco); padding: 18px 20px; }
 .freight-map-title, .freight-route-chip strong, .freight-map-point text { font-family: var(--font-sans); letter-spacing: 0; text-transform: none; }

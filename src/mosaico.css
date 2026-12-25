@@ -916,8 +916,11 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 /* esteira 3D (esteira.js): os cartões ficam todos na mesma célula e o movimento os espalha */
 .ms-novas-lista { list-style: none; margin: 0 -8px; padding: 6px 8px 20px; display: flex; gap: 12px; }
 .ms-novas-lista[data-modo=lista] { overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 8px; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
-.ms-novas-lista[data-modo=gira] { display: grid; margin: 0; padding: 14px 0 28px; overflow-x: clip; perspective: 1100px; touch-action: pan-y; cursor: grab; user-select: none; mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.ms-novas-lista[data-modo=gira] { display: grid; margin: 0; padding: 40px 0 26px; touch-action: pan-y; cursor: grab; user-select: none; }
+.ms-novas-lista[data-vaza] { overflow-x: clip; mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.ms-novas-lista[data-modo=gira] a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--chao-base); opacity: var(--longe, 0); pointer-events: none; }
 .ms-novas-lista[data-voando] { mask-image: none !important; overflow: visible !important; }
+@media (max-width: 719px) { .ms-novas-lista[data-voando] { overflow-x: clip !important; } }
 .ms-novas-lista[data-puxando], .ms-novas-lista[data-puxando] a { cursor: grabbing; }
 .ms-novas-lista[data-modo=gira] li { grid-area: 1 / 1; width: 244px; will-change: transform; }
 .ms-novas-lista[data-modo=lista]:not(:has(li:nth-child(5))) { mask-image: none; }
@@ -1019,10 +1022,10 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 @media (max-width: 719px) { .weg-dd { position: static; } .weg-dd-panel { top: auto; left: 0; right: auto; margin-top: 4px; max-width: calc(100vw - 56px); } }
 
 /* a tela de carregamento vira a página (chegada.js): peças soltas por cima, só durante a troca */
-.ms-chegada { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 5; pointer-events: none; }
+.ms-chegada { position: absolute; left: 0; top: 0; width: 100%; overflow: clip; z-index: 5; pointer-events: none; }
 .ms-chegada > .ms-peca { position: absolute; margin: 0; transform-origin: 0 0; }
 .ms-chegada > p.ms-peca, .ms-chegada > h1.ms-peca { white-space: nowrap; }
 .ms-cursor-texto { border-radius: 2px; background: var(--ct); }
 .ms-cartao-voo { border-radius: var(--r-bloco); background: var(--bloco); box-shadow: var(--sombra); }
 .ms-barra-voo { border-radius: 9px; background: currentColor; color: var(--tinta); overflow: hidden; }
-.ms-barra-voo b { position: absolute; inset: 0; background: var(--accent); opacity: 0; }
+.ms-chegada > .ms-molde { width: 1px; height: 1px; overflow: visible; }

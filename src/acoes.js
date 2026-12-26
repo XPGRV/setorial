@@ -190,13 +190,20 @@ let fontes = null
 const buscarFontes = () => fontes ||= (async () => {
   const css = await (await fetch(FONTES)).text()
   const partes = css.split('/*').filter(b => /^ latin \*\//.test(b)).map(b => b.slice(b.indexOf('@font-face')))
-  return (await Promise.all(partes.map(async b => {
-    const url = b.match(/url\(([^)]+)\)/)?.[1]
+  // os pesos de uma família costumam vir no mesmo arquivo: cada arquivo entra uma vez só
+  const arquivos = new Map()
+  for (const b of partes) {
+    const url = b.match(/url\(([^)]+)\)/)[1], peso = +b.match(/font-weight:\s*(\d+)/)[1]
+    const a = arquivos.get(url) || arquivos.set(url, { b, familia: b.match(/font-family:\s*'([^']+)'/)[1], pesos: [] }).get(url)
+    a.pesos.push(peso)
+  }
+  const css2 = await Promise.all([...arquivos].map(async ([url, { b, pesos }]) => {
     const blob = await (await fetch(url)).blob()
     const dado = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob) })
-    return b.replace(url, dado)
-  }))).join('\n')
-})().catch(() => { fontes = null; return '' }) // sem rede, sai com a fonte do sistema
+    return b.replace(url, dado).replace(/font-weight:\s*\d+/, `font-weight: ${[...new Set([Math.min(...pesos), Math.max(...pesos)])].join(' ')}`)
+  }))
+  return { css: css2.join('\n'), provas: [...arquivos.values()].map(a => ({ familia: a.familia, peso: a.pesos[0] })) }
+})().catch(() => { fontes = null; return { css: '', provas: [] } }) // sem rede, sai com a fonte do sistema
 
 const ESTILOS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'visibility', 'display', 'font-family', 'font-size', 'font-weight', 'letter-spacing', 'text-anchor', 'dominant-baseline', 'stop-color', 'stop-opacity', 'paint-order']
 const texto = el => (el ? [...el.childNodes].filter(n => !n.classList?.contains('ms-rola')).map(n => n.textContent).join('') : '').replace(/\s+/g, ' ').trim()
@@ -369,17 +376,33 @@ async function imagem(card) {
 
   card.removeAttribute('data-copiando')
   if (regua) card.setAttribute('data-regua', '')
-  const [css, logo] = await Promise.all([buscarFontes(), buscarLogo()])
-  const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${A}"><style>${css}</style><rect width="100%" height="100%" fill="${fundo}"/>${partes.join('')}</svg>`
+  const [{ css, provas }, logo] = await Promise.all([buscarFontes(), buscarLogo()])
+  // desenhada já no tamanho final, com sobra para ampliar no e-mail ou no slide
+  const N = Math.min(4, Math.max(3, 3600 / L))
+  // As fontes embutidas assentam depois do carregamento. Uma linha de prova por fonte,
+  // abaixo do que é copiado, diz quando a letra certa já está no desenho.
+  const PROVA = 'WiWiWimmmll', AT = A + 40 * provas.length
+  const linhasProva = provas.map((p, i) => `<text x="0" y="${A + 40 * i + 28}" font-family="${p.familia}, monospace" font-weight="${p.peso}" font-size="24" fill="#000">${PROVA}</text>`).join('')
+  const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${L * N}" height="${AT * N}" viewBox="0 0 ${L} ${AT}"><style>${css}</style><rect width="100%" height="${A}" fill="${fundo}"/>${partes.join('')}${linhasProva}</svg>`
   const img = new Image()
   await new Promise((ok, erro) => { img.onload = ok; img.onerror = erro; img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc)}` })
   await img.decode?.().catch(() => {})
-  await esperar(60) // as fontes embutidas assentam depois do carregamento
+  const p = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  p.canvas.width = 400; p.canvas.height = 40
+  const assentou = ({ familia, peso }, i) => {
+    p.clearRect(0, 0, 400, 40)
+    p.drawImage(img, 0, (A + 40 * i) * N, 400 * N, 40 * N, 0, 0, 400, 40)
+    const d = p.getImageData(0, 0, 400, 40).data
+    let fim = 0
+    for (let k = 3; k < d.length; k += 4) if (d[k] > 60) fim = Math.max(fim, (k >> 2) % 400)
+    return Math.abs(fim - mede(PROVA, 24, peso, familia)) < 5
+  }
+  for (let t = 0; t < 40 && !provas.every(assentou); t++) await esperar(50)
   const tela = document.createElement('canvas')
-  tela.width = Math.round(L * 2); tela.height = A * 2
+  tela.width = Math.round(L * N); tela.height = Math.round(A * N)
   const ctx = tela.getContext('2d')
-  ctx.scale(2, 2)
   ctx.drawImage(img, 0, 0)
+  ctx.scale(N, N)
   if (logo) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(logo, L - M - LOGO[0], M - 8, ...LOGO) }
   return new Promise((ok, erro) => tela.toBlob(b => (b ? ok(b) : erro(new Error('imagem vazia'))), 'image/png'))
 }
@@ -480,3 +503,6 @@ export function ligarAcoes() {
     window.removeEventListener('resize', tamanho)
   }
 }
+
+// O cursor chegou no botão de copiar: já busca as fontes e o logo, para o clique sair na hora
+document.addEventListener('pointerover', e => { if (e.target.closest?.('[data-acao=copiar]')) { buscarFontes(); buscarLogo() } }, { passive: true })

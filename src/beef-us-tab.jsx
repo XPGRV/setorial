@@ -1,4 +1,5 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
+import { Lapis, Notas, escalaAnual } from './notas-grafico.jsx'
 import React from 'react'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { EVENTS_US, EventDot, MONTHS_PT, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
@@ -36,7 +37,7 @@ function buildDailyStats(byYear, histYears) {
 const EdgebeeefChart = ({
   byYear, allYears, selectedYears, pinnedYear, setPinnedYear,
   chartStyle, showStats, showEvents, events, accent, chartId = 'edgebeef',
-  unit = 'US$/cwt', decimals = 1,
+  unit = 'US$/cwt', decimals = 1, notas = null, // notas: nome do gráfico, se ele aceita anotações
 }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
@@ -159,6 +160,13 @@ const EdgebeeefChart = ({
   };
 
   const gradId = `edge-grad-${chartId}`;
+  const escala = notas && escalaAnual({
+    porAno: byYear, anos: sortedAsc, corDe: yearColor, foco: pinnedYear ? String(pinnedYear) : null,
+    area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: unit, casas: decimals,
+    fmt: v => v.toFixed(decimals).replace('.', ','),
+    xDe: x, doyEm: px => 1 + ((px - padL) / chartW) * 364,
+    y, valorEm: py => vMin + (1 - (py - padT) / chartH) * (vMax - vMin),
+  });
 
   return (
     <div className="chart-wrap">
@@ -279,6 +287,8 @@ const EdgebeeefChart = ({
           );
         })}
 
+        {notas && <Notas graf={notas} escala={escala}/>}
+
         {/* Hover */}
         <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover != null && (
           <g>
@@ -304,6 +314,8 @@ const EdgebeeefChart = ({
         <line x1={padL} x2={W-padR} y1={H-padB} y2={H-padB} className="axis-line"/>
         <line x1={padL} x2={padL} y1={padT} y2={H-padB} className="axis-line"/>
       </svg>
+
+      {notas && <Lapis graf={notas} escala={escala}/>}
 
       {/* Hover card */}
       <Cursor de={cursor}>{(hover, mouseY) => hover != null && (() => {

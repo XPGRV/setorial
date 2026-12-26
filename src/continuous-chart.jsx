@@ -1,5 +1,7 @@
 import { BarraPeriodo } from './barra-periodo.jsx'
 import { ehCelular, rarear } from './tamanho-grafico.js'
+import { Lapis, Notas, escalaContinua } from './notas-grafico.jsx'
+import { aceitaNotas } from './notas.js'
 import React from 'react'
 import { Cursor, useAltura, useCursor } from './cursor.jsx'
 import { useFadeOut, fmt, MARGEM, rotuloEixo } from './data-utils.jsx'
@@ -542,7 +544,7 @@ const ralear = d => {
   return p.filter((q, i) => q[0] === 'M' || i % k === 0 || i === p.length - 1 || p[i + 1][0] === 'M').join('')
 }
 
-function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 260, chartId = 'mc', chartStyle = 'line', pinnedSeries, setPinnedSeries, highlightZero = false, zeroBaseline = false, domainStart = null, showDots = false, monthlyTicks = false, hiddenSeries = [], drawIn = true, onZoom = null, onResetZoom = null }) {
+function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 260, chartId = 'mc', chartStyle = 'line', pinnedSeries, setPinnedSeries, highlightZero = false, zeroBaseline = false, domainStart = null, showDots = false, monthlyTicks = false, hiddenSeries = [], drawIn = true, onZoom = null, onResetZoom = null, notas = null }) {
   const cursor = useCursor();
   const svgRef = React.useRef(null);
   const setHovered = cursor.definir;
@@ -743,6 +745,12 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
     ? `${String(r.day).padStart(2, '0')}/${MONTHS_PT_ABR[r.month - 1]}/${String(r.year).slice(-2)}`
     : `${MONTHS_PT_ABR[r.month - 1]}/${r.year}`;
   const clipId = `mcc-clip-${chartId}`;
+  const escalaNotas = notas && escalaContinua({
+    linhas: valid, campos: fields.filter(f => !isHidden(f.key)), foco: pinnedSeries || null, t: tOf,
+    area: [padL, padT, W - padR, H - padB], W, H, un: unit, casas: decimals, fmt,
+    xDe: t => padL + ((t - firstT) / totalT) * chartW, tEm: px => firstT + ((px - padL) / chartW) * totalT,
+    y: yOf, valorEm: py => yMin + (1 - (py - padT) / chartH) * (yMax - yMin),
+  });
 
   const visFields = (pinnedSeries ? fields.filter(f => f.key === pinnedSeries) : fields)
     .filter(f => !isHidden(f.key));
@@ -903,6 +911,8 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
           fill="var(--accent)" fillOpacity="0.12" stroke="var(--accent)" strokeOpacity="0.5"
           strokeWidth="1" pointerEvents="none" style={{ visibility: 'hidden' }}/>
 
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
+
         {/* Hover crosshair + dots */}
         <g className="ms-cursor"><Cursor de={cursor}>{hovered => hovered && (
           <g>
@@ -926,6 +936,8 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
           </g>
         )}</Cursor></g>
       </svg>
+
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       <Cursor de={cursor}>{hovered => hovered && (() => {
         const r = hovered.row;
@@ -1052,6 +1064,7 @@ function MultiContinuousCard({ cardId, title, sub, rows, fields, unit = '', deci
         domainStart={rangeNum === 'all' && !zoom ? domainStart : null}
         onZoom={enableZoom ? applyZoom : null}
         onResetZoom={enableZoom ? () => setZoom(null) : null}
+        notas={aceitaNotas(cardId) ? cardId : null}
       />
       <BarraPeriodo linhas={rows} vista={filteredRows} campo={fields[0].key} t={tOfRow}
         aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>

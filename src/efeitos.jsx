@@ -428,7 +428,7 @@ export function useLegendaViva() {
       let achou = false
       const apagar = []
       for (const s of lista) for (const el of s.querySelectorAll(TRACO)) {
-        if (el.closest('defs')) continue
+        if (el.closest('defs, .ms-notas')) continue
         const serie = id && el.closest('[data-serie]')?.dataset.serie
         if (serie) { if (serie === id) achou = true; else apagar.push(el); continue }
         const cores = coresDoTraco(el)

@@ -2,6 +2,7 @@ import React from 'react'
 import { EVENTS, MONTHS_PT, availableYears, fmt, latestNonNull } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
 import { EdgebeeefChart, EdgebeeefControls } from './beef-us-tab.jsx'
+import { aceitaNotas } from './notas.js'
 
 // PriceCard / DailySeasonalCard — cards genéricos de série mensal/diária,
 // usados pelo App (Beef BR) e pelos tabs de Poultry. Vivem num módulo próprio
@@ -134,6 +135,7 @@ function DailySeasonalCard({ data, accent, dailyKey, usdDailyKey, cardId, title,
         unit={activeUnit}
         decimals={decimals}
         chartId={`${cardId}-${currency}`}
+        notas={aceitaNotas(cardId) ? cardId : null}
       />
     </section>
   );

@@ -1061,3 +1061,72 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 .ms-ficha a { color: inherit; text-underline-offset: 2px; }
 .ms-ficha footer { margin-top: 12px; font-size: 12.5px; color: var(--tinta2); }
 @media (prefers-reduced-motion: reduce) { .ms-ficha:is(.is-in, .is-out) { animation: none; } }
+
+/* ── Anotações nos gráficos (notas-grafico.jsx) ──────────────────────────────────── */
+:root { --nota-vermelho: #c22a3d; --nota-ambar: #a26400; --nota-azul: #2b62c9; --nota-verde: #0c7a45; }
+:root[data-mode=dark] { --nota-vermelho: #ff9099; --nota-ambar: #ffc766; --nota-azul: #8fb6ff; --nota-verde: #7ee0a9; }
+/* entram depois de as linhas se desenharem; daí em diante, sem as animações do gráfico */
+.ms-notas { animation: rx-fade-in .45s ease-out .75s backwards; }
+.chart-svg .ms-notas *, .ms-notas * { animation: none !important; transition: none !important; }
+.ms-notas text { font-family: var(--font-sans); font-weight: 600; user-select: none; -webkit-user-select: none; }
+.ms-notas .ms-nota-v { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ms-notas .is-fraco { font-weight: 500; }
+.ms-nota-t { paint-order: stroke; stroke: var(--bloco); stroke-width: 4px; stroke-linejoin: round; }
+.ms-nota { cursor: pointer; outline: none; }
+.ms-nota:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* com o lápis fechado, só os textos respondem: o traço não atrapalha as linhas do gráfico */
+.ms-notas:not([data-editando]) .ms-nota-alvo { pointer-events: none; }
+.ms-notas[data-editando] .ms-nota { cursor: grab; }
+.ms-notas[data-editando] .ms-nota, .ms-nota-apoio { touch-action: none; }
+.ms-nota-apoio { cursor: crosshair; }
+[data-arrastando], [data-arrastando] * { cursor: grabbing !important; }
+[data-arrastando] > .hover-card, [data-arrastando] .ms-cursor, .ms-nota-ed ~ .hover-card { visibility: hidden; }
+[data-regua] .ms-notas { pointer-events: none; }
+/* a linha do cursor passa por baixo do mouse: não pode ficar com o clique */
+.ms-notas ~ .ms-cursor line, .ms-notas[data-editando] ~ .ms-cursor * { pointer-events: none; }
+.ms-medida-fixar { grid-column: 1 / -1; justify-self: start; pointer-events: auto; margin: 5px 0 2px; padding: 8px 12px; border: 0; border-radius: 10px; background: var(--accent); color: var(--bloco); font: 600 13px/1 var(--font-sans); cursor: pointer; }
+.ms-acoes [data-acao=lapis][data-ocultas]::before { content: ''; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bloco); }
+
+.ms-lapis { container-type: inline-size; position: relative; display: flex; align-items: center; gap: 4px; min-height: 48px; margin: 10px 0 12px; padding: 5px; border-radius: 14px; background: var(--poco); animation: ms-lapis .24s var(--curva); }
+@keyframes ms-lapis { from { opacity: 0; transform: translateY(-6px); } }
+.ms-lapis button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 38px; height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--tinta); font: 600 13px var(--font-sans); white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s; }
+.ms-lapis button:hover:not(:disabled) { background: color-mix(in oklab, var(--tinta) 8%, transparent); }
+.ms-lapis button:disabled { opacity: .35; cursor: default; }
+.ms-lapis-usos { display: flex; gap: 2px; }
+.ms-lapis .ms-lapis-usos button[aria-pressed=true] { background: var(--accent); color: var(--bloco); }
+.ms-lapis p { flex: 1; min-width: 0; margin: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 13px var(--font-sans); color: var(--tinta2); }
+.ms-lapis p[data-erro] { color: var(--down); }
+.ms-lapis .ms-lapis-fim { padding: 0 14px; background: var(--bloco); }
+.ms-lapis-mais { position: relative; }
+.ms-lapis-menu { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 12; display: grid; width: max-content; padding: 6px; border-radius: 14px; background: var(--bloco); box-shadow: var(--sombra-alta); animation: ms-medida .16s ease-out; }
+.ms-lapis-menu button { justify-content: flex-start; padding: 0 12px; }
+@container (max-width: 640px) { .ms-lapis-usos button span { display: none; } }
+@media (max-width: 719px) {
+  .ms-lapis { container-type: normal; flex-wrap: wrap; }
+  .ms-lapis button { min-width: 42px; height: 44px; }
+  .ms-lapis-usos { flex: 1 0 100%; }
+  .ms-lapis-usos button { flex: 1; padding: 0 4px; gap: 5px; }
+  .ms-lapis-usos button svg { flex: none; width: 15px; }
+}
+
+.ms-nota-ed { position: absolute; z-index: 9; display: grid; gap: 8px; width: 264px; max-width: calc(100% - 8px); padding: 12px; border-radius: 16px; background: var(--bloco); box-shadow: var(--sombra-alta); font: 500 13px var(--font-sans); color: var(--tinta); animation: ms-medida .16s ease-out; }
+[data-mode=dark] :is(.ms-nota-ed, .ms-lapis-menu) { background: color-mix(in oklab, var(--bloco) 88%, #fff); }
+.ms-nota-ed :is(input, textarea, select) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--poco); color: var(--tinta); font: 500 14px/1.3 var(--font-sans); resize: none; }
+.ms-nota-ed :is(input, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.ms-nota-ed [aria-invalid] { outline: 2px solid var(--down) !important; }
+.ms-nota-ed ::placeholder { color: var(--tinta2); opacity: 1; }
+.ms-nota-ed label { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.ms-nota-ed label span { white-space: nowrap; color: var(--tinta2); }
+.ms-nota-campos { display: flex; gap: 8px; }
+.ms-nota-campos select { flex: 1.2; }
+.ms-nota-pe { display: flex; align-items: center; gap: 2px; }
+.ms-nota-pe button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--tinta2); cursor: pointer; }
+.ms-nota-pe button:hover { background: var(--poco); color: var(--tinta); }
+.ms-nota-cores { display: flex; flex: 1; margin-left: -5px; }
+.ms-nota-cores button { width: 30px; }
+.ms-nota-cores button::before { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--cor); }
+.ms-nota-cores button[aria-pressed=true]::before { box-shadow: 0 0 0 2px var(--bloco), 0 0 0 4px var(--cor); }
+.ms-nota-pe .ms-nota-ok { background: var(--accent); color: var(--bloco); }
+@media (pointer: coarse) { .ms-nota-ed :is(input, textarea, select) { font-size: 16px; min-height: 44px; } .ms-nota-pe button { height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .ms-notas, .ms-lapis, .ms-lapis-menu, .ms-nota-ed { animation: none; } }
+@media print { .ms-lapis, .ms-nota-ed { display: none; } }

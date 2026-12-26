@@ -1,4 +1,5 @@
 import { mover } from './movimento.js'
+import { fixarRegua } from './notas-grafico.jsx'
 
 // Interações que valem para todos os gráficos, sem mexer em cada um deles:
 //   1. régua: ligada pelo botão do cartão, mostra a variação entre dois pontos;
@@ -59,6 +60,10 @@ export function comparar(a, b) {
   }
 }
 
+// Quem abre outra ferramenta (notas-grafico.jsx) fecha a régua antes
+let fechar = null
+export const desligarRegua = () => fechar?.()
+
 function regua() {
   const toque = window.matchMedia('(hover: none)').matches
   let card = null // cartão com a régua ligada
@@ -100,7 +105,7 @@ ${so}.legend-year { opacity: 1 !important; box-shadow: 0 0 0 1.5px var(--accent)
     dica.setAttribute('role', 'status')
     svg?.parentElement.append(dica)
   }
-  const botao = c => c.querySelector('.ms-acoes [data-acao=medir]')
+  const botao = c => c.querySelector('[data-acao=medir]')
   const desligar = () => {
     apagar()
     dica?.remove(); dica = null
@@ -110,6 +115,7 @@ ${so}.legend-year { opacity: 1 !important; box-shadow: 0 0 0 1.5px var(--accent)
     card.removeAttribute('data-regua')
     card = null
   }
+  const este = fechar = () => desligar()
   const ligar = c => {
     desligar()
     card = c
@@ -167,6 +173,7 @@ ${so}.legend-year { opacity: 1 !important; box-shadow: 0 0 0 1.5px var(--accent)
     const notas = !mesmo && !linhas.length ? [`Sem dado de ${ano || 'todas as séries'} nesse período`]
       : pcts.includes('n.s.') ? [semPct ? '% não se aplica com valor negativo ou zero' : 'n.s.: % sem sentido com valor negativo ou zero'] : []
     m.painel.replaceChildren(datas, ...linhas, ...notas.map(t => criar('p', '', t)), Object.assign(criar('p', 'ms-medida-ato'), { textContent: m.preso ? `${ato} para limpar` : `${ato} no ponto final` }))
+    if (m.preso && linhas.length && m.svg.querySelector('.ms-notas')) m.painel.append(Object.assign(criar('button', 'ms-medida-fixar', 'Fixar no gráfico'), { type: 'button' }))
     m.painel.toggleAttribute('data-preso', !!m.preso)
     // ao lado do trecho medido, para não cobrir as linhas dele
     m.painel.style.left = '0' // mede com a largura toda disponível
@@ -205,7 +212,7 @@ ${so}.legend-year { opacity: 1 !important; box-shadow: 0 0 0 1.5px var(--accent)
     const svg = noGrafico(e)
     if (!svg || !card.contains(svg)) {
       // trocar período ou estilo muda o gráfico: a medida antiga não vale mais
-      if (card.contains(e.target) && !naLegenda(e) && !e.target.closest('.ms-acoes')) { apagar(); preso = null; focar(null); avisar() }
+      if (card.contains(e.target) && !naLegenda(e) && !e.target.closest('.ms-acoes, .ms-lapis, .ms-medida')) { apagar(); preso = null; focar(null); avisar() }
       return
     }
     if (e.button !== 0) return
@@ -236,7 +243,8 @@ ${so}.legend-year { opacity: 1 !important; box-shadow: 0 0 0 1.5px var(--accent)
     else m.soltou = true
   }
   const clique = e => {
-    const b = e.target.closest?.('.ms-acoes [data-acao=medir]')
+    if (m?.preso && e.target.closest?.('.ms-medida-fixar')) { const { svg, de, ate } = m, a = ano; desligar(); fixarRegua(svg, [de.x, ate.x], a); return }
+    const b = e.target.closest?.('[data-acao=medir]')
     if (b) { const c = b.closest('.card'); if (c === card) desligar(); else ligar(c); return }
     if (noGrafico(e)) { e.stopPropagation(); return }
     // legenda: com a medida na tela, mostra o mesmo período em outro ano; sem ela,
@@ -260,7 +268,7 @@ ${so}.legend-year { opacity: 1 !important; box-shadow: 0 0 0 1.5px var(--accent)
   olho.observe(document.getElementById('conteudo'), { childList: true, subtree: true })
   const ouvir = [['mousedown', baixar], ['mousemove', mover], ['mouseup', soltar], ['click', clique], ['dblclick', clique], ['keydown', tecla], ['resize', tamanho]]
   ouvir.forEach(([t, f]) => window.addEventListener(t, f, true))
-  return () => { desligar(); estilo.remove(); olho.disconnect(); ouvir.forEach(([t, f]) => window.removeEventListener(t, f, true)) }
+  return () => { desligar(); if (fechar === este) fechar = null; estilo.remove(); olho.disconnect(); ouvir.forEach(([t, f]) => window.removeEventListener(t, f, true)) }
 }
 
 export function ligarInteracoes() {

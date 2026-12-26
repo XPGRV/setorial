@@ -3,6 +3,7 @@ import { definirCheio, soLeitura } from './cursor.jsx'
 import { telaCelular } from './tamanho-grafico.js'
 import { alternarFavorito, favorito } from './favoritos.js'
 import { transicao, podeAnimar } from './abertura.js'
+import { abrirLapis, aceitaNotas, fecharLapis, ouvirNotas, verNotas } from './notas.js'
 
 // Botões em cada cartão com gráfico, ao lado do selo "Atualizado": medir entre
 // dois pontos (a régua está em interacao.js), copiar como imagem e tela cheia.
@@ -10,6 +11,7 @@ import { transicao, podeAnimar } from './abertura.js'
 const traco = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
 const IC = {
   medir: traco('<path d="M4 5v14M20 5v14M7.500 12h9M10 9l-3 3 3 3M14 9l3 3-3 3"/>'),
+  lapis: traco('<path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19l-4 1zM14.500 6.500l3 3"/>'),
   copiar: traco('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.500 4H15"/>'),
   certo: traco('<path d="M5 12.500l4.500 4.500L19 7.500"/>'),
   abrir: traco('<path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/>'),
@@ -43,6 +45,14 @@ function marcarEstrela(b, sim) {
   rotular(b, sim ? 'Tirar de Meus gráficos' : 'Pôr em Meus gráficos, na página inicial')
 }
 
+// O lápis acompanha a barrinha e avisa quando há anotações escondidas
+function marcarLapis(b) {
+  const { graf, ocultos, notas } = verNotas(), id = b.closest('.card')?.dataset.cardId, some = ocultos.includes(id) && notas.some(n => n.graf === id)
+  b.setAttribute('aria-pressed', graf === id)
+  b.toggleAttribute('data-ocultas', some)
+  rotular(b, some ? 'Anotar no gráfico (há anotações escondidas)' : 'Anotar no gráfico')
+}
+
 function porBotoes() {
   document.querySelectorAll('#conteudo .main .card').forEach(card => {
     const tem = card.querySelector('[data-graf]')
@@ -51,14 +61,16 @@ function porBotoes() {
     if (!caixa) {
       caixa = document.createElement('span')
       caixa.className = 'ms-acoes'
-      const medir = botao('medir', 'Medir entre dois pontos')
+      // onde há anotações, a régua fica dentro da barrinha do lápis
+      const medir = aceitaNotas(card.dataset.cardId) ? botao('lapis', 'Anotar no gráfico') : botao('medir', 'Medir entre dois pontos')
       medir.setAttribute('aria-pressed', 'false')
       caixa.append(botao('estrela', ''), medir, botao('copiar', 'Copiar gráfico como imagem'), botao('abrir', 'Ver em tela cheia'))
     }
     const estrela = caixa.querySelector('[data-acao=estrela]'), ficha = fichaDe(card)
     estrela.hidden = !ficha
     if (ficha) marcarEstrela(estrela, favorito(ficha))
-    caixa.querySelector('[data-acao=medir]').hidden = !card.querySelector('svg[data-mede]')
+    const medir = caixa.querySelector('[data-acao=medir]')
+    if (medir) medir.hidden = !card.querySelector('svg[data-mede]')
     // junto do selo de status; sem ele, no mesmo canto
     const selo = card.querySelector('.ds-card-host')
     if (selo) {
@@ -71,6 +83,8 @@ function porBotoes() {
       canto.append(caixa)
       card.append(canto)
     }
+    const lapis = caixa.querySelector('[data-acao=lapis]')
+    if (lapis) marcarLapis(lapis)
   })
 }
 
@@ -200,7 +214,7 @@ function copiarDesenho(svg, x, y, larg, alt) {
     nov[i].removeAttribute('class')
     nov[i].setAttribute('style', ESTILOS.map(p => `${p}:${e.getPropertyValue(p)}`).join(';').replace(/"/g, "'"))
   })
-  orig.forEach((o, i) => { if (o.matches('.ms-cursor, .ms-fantasma')) nov[i].remove() })
+  orig.forEach((o, i) => { if (o.matches('.ms-cursor, .ms-fantasma, .ms-nota-apoio, .ms-nota-alvo')) nov[i].remove() })
   if (!c.getAttribute('viewBox')) c.setAttribute('viewBox', `0 0 ${larg} ${alt}`)
   for (const [k, v] of Object.entries({ x, y, width: larg, height: alt })) c.setAttribute(k, v)
   c.style.overflow = 'visible'
@@ -382,7 +396,7 @@ export function ligarAcoes() {
   const conteudo = document.getElementById('conteudo')
   let quadro = 0
   const varrer = () => { quadro = 0; if (aberto && !aberto.card.isConnected) limpar(); porBotoes(); porOpcoes() }
-  const olho = new MutationObserver(ms => { if (!quadro && ms.some(m => !soLeitura(m) && !m.target.closest?.('.ms-acoes, .ms-tinta'))) quadro = requestAnimationFrame(varrer) })
+  const olho = new MutationObserver(ms => { if (!quadro && ms.some(m => !soLeitura(m) && !m.target.closest?.('.ms-acoes, .ms-tinta, .ms-lapis, .ms-nota-ed'))) quadro = requestAnimationFrame(varrer) })
   olho.observe(conteudo, { childList: true, subtree: true })
   varrer()
 
@@ -401,7 +415,8 @@ export function ligarAcoes() {
       const sim = favorito(ficha)
       marcarEstrela(b, sim)
       avisar(b, sim ? 'Em Meus gráficos' : 'Tirado de Meus gráficos')
-    } else if (b.dataset.acao === 'copiar') copiar(card, b)
+    } else if (b.dataset.acao === 'lapis') { const id = card.dataset.cardId; if (verNotas().graf === id) fecharLapis(); else abrirLapis(id) }
+    else if (b.dataset.acao === 'copiar') copiar(card, b)
     else if (b.dataset.acao === 'abrir') abrir(card)
     else if (b.dataset.acao === 'fechar') fechar()
   }
@@ -415,12 +430,13 @@ export function ligarAcoes() {
     if (!aberto) return
     if (e.key === 'Escape') { e.preventDefault(); fechar() }
     if (e.key !== 'Tab') return
-    const f = [...aberto.card.querySelectorAll('button, a[href], input, select, [tabindex]')].filter(x => x.tabIndex >= 0 && !x.disabled && x.offsetParent && !x.closest('.ms-tinta'))
+    const f = [...aberto.card.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')].filter(x => x.tabIndex >= 0 && !x.disabled && x.offsetParent && !x.closest('.ms-tinta'))
     const i = f.indexOf(document.activeElement), vai = e.shiftKey ? (i <= 0 ? f.length - 1 : -1) : (i === f.length - 1 || i < 0 ? 0 : -1)
     if (vai >= 0) { e.preventDefault(); f[vai]?.focus() }
   }
   let prazo
   const tamanho = () => { if (aberto) { clearTimeout(prazo); prazo = setTimeout(ajustarCheio, 80) } }
+  const semNotas = ouvirNotas(() => document.querySelectorAll('.ms-acoes [data-acao=lapis]').forEach(marcarLapis))
   document.addEventListener('click', clique)
   document.addEventListener('pointerdown', fora)
   document.addEventListener('keydown', tecla)
@@ -428,6 +444,7 @@ export function ligarAcoes() {
   return () => {
     if (aberto) limpar()
     olho.disconnect()
+    semNotas()
     cancelAnimationFrame(quadro)
     clearTimeout(prazo)
     document.removeEventListener('click', clique)

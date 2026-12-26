@@ -178,7 +178,7 @@ function transicaoDe(a, b, fundo) {
 
 const NS = 'http://www.w3.org/2000/svg'
 const GEO = ['class', 'd', 'x', 'y', 'x1', 'x2', 'y1', 'y2', 'cx', 'cy', 'width', 'height', 'points']
-const FORA = '.ms-cursor, .ms-fantasma, defs, clipPath'
+const FORA = '.ms-cursor, .ms-fantasma, .ms-notas, defs, clipPath' // as anotações andam sozinhas (notas-grafico.jsx)
 const TEMPO = { duration: DURA, easing: CURVA }
 const px = v => `${v}px`
 const num = (el, a) => parseFloat(el.getAttribute(a)) || 0

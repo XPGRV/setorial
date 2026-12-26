@@ -260,7 +260,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
         {faixa && <Cenario setor={dashboardSection} dataset={activeDataset} tab={folha.tab}/>}
         {faixa && <Luz giro={[1.8, 7]}/>}
         {faixa && <b key={`${activeDataset}/${tab}`} className="ms-reflexo" aria-hidden="true"><i/></b>}
-        {faixa && (empresa ? <Logo key={activeDataset} nome={activeDataset}/> : <IconeDesenhado nome={dashboardSection}/>)}
+        {faixa && (empresa ? <Logo key={activeDataset} nome={activeDataset}/> : <IconeDesenhado key={dashboardSection} nome={dashboardSection}/>)}
       </div>
       <div style={empresa?.cabecalho && { '--ancora': empresa.cabecalho }}>
         {offline && (

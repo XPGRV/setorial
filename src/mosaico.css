@@ -1174,14 +1174,11 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: no-preference) {
   .ms-logo-traco { animation: ms-logo-traco var(--dura) cubic-bezier(.5, 0, .2, 1) calc(var(--espera, 0s) + var(--k) * var(--passo)) backwards, ms-logo-some .5s ease-out calc(var(--espera, 0s) + var(--dura) + var(--passo)) backwards; }
   .ms-logo-tinta { animation: ms-logo-tinta .7s ease-out calc(var(--espera, 0s) + var(--dura) * .72 + var(--passo) * .6) backwards; }
-  /* carregando: desenha, segura e recolhe, até os dados chegarem */
-  .ms-logo[data-gira] .ms-logo-tinta { fill-opacity: .1; animation: none; }
-  .ms-logo[data-gira] :is(.ms-logo-traco, path:not(.ms-logo-tinta), circle, rect) { opacity: 1; stroke-dasharray: 1; animation: ms-logo-gira 2.4s cubic-bezier(.5, 0, .3, 1) calc(var(--k, 0) * .4s) infinite backwards; }
 }
 .ms-logo.is-icone { stroke: currentColor; stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
 .ms-cabeca > .ms-logo.is-icone { stroke-width: 1.3; }
 @media (prefers-reduced-motion: no-preference) {
-  .ms-logo.is-icone:not([data-gira]) > * { animation: ms-icone-traco var(--dura) cubic-bezier(.5, 0, .2, 1) calc(var(--espera, 0s) + var(--k, 0) * var(--passo)) backwards; }
+  .ms-logo.is-icone > * { animation: ms-icone-traco var(--dura) cubic-bezier(.5, 0, .2, 1) calc(var(--espera, 0s) + var(--k, 0) * var(--passo)) backwards; }
 }
 @keyframes ms-icone-traco { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
 .ms-desenho { width: 92px; height: 92px; color: var(--ct, var(--tinta2)); }
@@ -1189,7 +1186,6 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 @keyframes ms-logo-traco { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes ms-logo-tinta { from { fill-opacity: 0; } }
 @keyframes ms-logo-some { from { opacity: 1; } }
-@keyframes ms-logo-gira { 0% { stroke-dashoffset: 1; } 45%, 60% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
 
 /* topo das páginas de empresa, na cor dela */
 .ms-cabeca[data-marca] { position: relative; isolation: isolate; align-items: center; flex-wrap: nowrap; padding: 11px 24px 12px; margin: 0 0 var(--vao); min-height: 74px; color: #fff; --ct: var(--marca-tom); }
@@ -1204,6 +1200,7 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 
 /* carregando */
 .ms-espera { position: relative; }
+.ms-espera .ms-cabeca[data-marca] p { margin-top: 0; } /* mesma altura da faixa da página pronta */
 .ms-espera .ms-osso i { opacity: .05; }
 
 /* legenda com o logo de cada empresa */

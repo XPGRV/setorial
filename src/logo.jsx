@@ -30,11 +30,14 @@ export function Logo({ nome, gira, cheia, className = '' }) {
 }
 
 // O mesmo desenho para os ícones de setor, que são só traço
-export function IconeDesenhado({ nome }) {
+export function IconeDesenhado({ nome, gira, className = '' }) {
   const ref = React.useRef(null)
   React.useLayoutEffect(() => {
     const t = ref.current.querySelectorAll('path, circle, rect')
     t.forEach((p, i) => { p.setAttribute('pathLength', 1); p.style.setProperty('--k', i / t.length) })
   }, [nome])
-  return <svg ref={ref} className="ms-logo is-icone" data-gira="" viewBox="0 0 24 24" aria-hidden="true">{DESENHOS[nome]}</svg>
+  return <svg ref={ref} className={`ms-logo is-icone ${className}`.trim()} data-gira={gira ? '' : undefined} viewBox="0 0 24 24" aria-hidden="true">{DESENHOS[nome]}</svg>
 }
+
+// Desenho grande das telas vazias e de erro
+export const Desenho = ({ nome }) => <IconeDesenhado key={nome} nome={nome} className="ms-desenho"/>

@@ -1,9 +1,9 @@
 import React from 'react'
 import { flushSync } from 'react-dom'
-import { FOLHAS, SETORES, folhaAtual, nomeSetor, rotaDe, setorDe } from './setores.js'
+import { FOLHAS, SETORES, folhaAtual, marcaDe, nomeSetor, rotaDe, setorDe } from './setores.js'
 import { IconeAba } from './icones-abas.jsx'
 import { DESENHOS } from './desenhos.jsx'
-import { IconeDesenhado, Logo } from './logo.jsx'
+import { Desenho, IconeDesenhado, Logo } from './logo.jsx'
 import { LOGOS } from './logos.js'
 import { graficosDaAba, searchDestinations } from './search-catalog.js'
 import { DataStatusBadge, useAvisosDoMenu } from './status-signal.jsx'
@@ -11,6 +11,7 @@ import { SidebarRefresh } from './upload.jsx'
 import { ligarAcoes } from './acoes.js'
 import { ligarInteracoes } from './interacao.js'
 import { ligarPilulas } from './pilulas.js'
+import { ligarRedesenho } from './redesenhar.js'
 import { Ambiente, Contexto, Trilho, useDock, useLegendaViva, useTrilho } from './efeitos.jsx'
 import { useNumeros } from './numeros.js'
 import { calmo } from './grafico.jsx'
@@ -204,6 +205,19 @@ function anotarAba(atual) {
 const nomeDaAba = f => (f.grupo ? `${f.grupo} · ${f.nome}` : f.nome)
 const itemDaAba = f => ({ dataset: f.ds, tab: f.tab, label: nomeDaAba(f), breadcrumb: nomeSetor(f.setor) })
 
+// Ícone da aba de cada resultado e, à direita, o logo das empresas que estão nela.
+// Quem digita o nome de uma empresa vê só o logo dela.
+const icDaAba = r => { const f = folhaAtual(r.dataset, r.tab); return (r.tab || !f?.grupo) && f?.ic !== r.dataset ? f?.ic : null }
+const simples = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+const COMPARADAS = { rental: ['localiza', 'movida', 'vamos'], software: ['totvs', 'sap', 'oracle'], weg: ['weg'] }
+const TODAS = { ...COMPARADAS, software: ['totvs', 'sap', 'sage', 'oracle', 'salesforce', 'adobe', 'microsoft'],
+  weg: ['weg', 'abb', 'nidec', 'regal', 'eaton', 'siemens', 'schneider', 'gevernova', 'hitachi', 'hyosung'] }
+function logosDe(r, q) {
+  const peers = folhaAtual(r.dataset, r.tab)?.tab === 'peers', p = simples(q)
+  const pedida = p.length > 1 && peers && TODAS[r.dataset]?.find(k => simples(LOGOS[k].nome).startsWith(p))
+  return pedida ? [pedida] : LOGOS[r.dataset] ? [r.dataset] : peers ? COMPARADAS[r.dataset] || [] : []
+}
+
 // Antes de digitar: gráficos da aba aberta e últimas abas visitadas
 function sugestoes(atual) {
   const abas = recentes().filter(f => !atual || !mesmaAba(f, atual)).slice(0, 4)
@@ -304,15 +318,17 @@ function Busca({ aberta, fechar, irPara, atual }) {
                 return (
                   <button type="button" role="option" id={`ms-op${i}`} key={`${r.dataset}/${r.tab}/${r.cardId || i}`} tabIndex={-1}
                     data-setor={s} aria-selected={i === sel} onMouseMove={() => setSel(i)} onClick={() => escolher(r)}>
-                    <span className="ms-selo"><Icone nome={s}/></span>
+                    <span className="ms-selo">{icDaAba(r) ? <IconeAba nome={icDaAba(r)}/> : <Icone nome={s}/>}</span>
                     <span>{r.label}<small>{r.breadcrumb}</small></span>
+                    <span className="ms-achado-logos">{logosDe(r, q).map(k => <Logo key={k} nome={k}/>)}</span>
                   </button>
                 )
               })}
             </div>
           )
         })}
-        {!achados.length && <p>{vazia ? 'Digite o nome de um gráfico, commodity, empresa ou setor.' : `Nada encontrado para “${q}”.`}</p>}
+        {!achados.length && !vazia && <div className="ms-sem-achado"><Desenho nome="semachado"/></div>}
+        {!achados.length && <p data-vazio={vazia ? undefined : ''}>{vazia ? 'Digite o nome de um gráfico, commodity, empresa ou setor.' : `Nada encontrado para “${q}”.`}</p>}
       </div>
     </dialog>
   )
@@ -352,6 +368,17 @@ function Menu({ setor, atual, irPara, irInicio, carregando }) {
   )
 }
 
+// Ícone da aba do navegador na cor do setor ou da empresa
+let iconePreto = null
+async function pintarIcone(cor) {
+  const link = document.querySelector('link[rel=icon]')
+  try {
+    iconePreto ||= { href: link.href, svg: fetch(link.href).then(r => r.text()) }
+    const svg = await iconePreto.svg
+    link.href = cor && svg.includes('fill="#000"') ? `data:image/svg+xml,${encodeURIComponent(svg.replace('fill="#000"', `fill="${cor}"`))}` : iconePreto.href
+  } catch { iconePreto = null }
+}
+
 // ── Casca ────────────────────────────────────────────────────────────────────
 export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarModo, planilha, carregando, children }) {
   const atual = dataset ? folhaAtual(dataset, tab) : null
@@ -363,7 +390,7 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
   useLegendaViva()
   useNumeros()
   React.useEffect(() => {
-    const fins = [ligarAcoes(), ligarInteracoes(), ligarPilulas()]
+    const fins = [ligarAcoes(), ligarInteracoes(), ligarPilulas(), ligarRedesenho()]
     return () => fins.forEach(f => f())
   }, [])
 
@@ -379,6 +406,7 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
   }, [])
 
   React.useEffect(() => { if (atual) anotarAba(atual) }, [atual?.ds, atual?.tab])
+  React.useEffect(() => { pintarIcone(dataset && marcaDe(setor, dataset)?.aba) }, [setor, dataset])
 
   const nav = { setor, atual, irPara, irInicio }
   React.useLayoutEffect(() => { avisarMenu({ ...nav, carregando }) })
@@ -432,11 +460,11 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
 }
 
 export function Carregando({ titulo, setor, dataset }) {
-  const marca = LOGOS[dataset]
+  const marca = marcaDe(setor, dataset)
   return (
     <div className="ms-espera" role="status" aria-label={`Carregando ${titulo}`}>
-      <div className="ms-cabeca" data-marca={marca?.cor ? dataset : undefined} style={marca?.cor ? { '--marca': marca.cor, '--marca-tom': marca.tom } : undefined}><div><h1>{titulo}</h1><p>Buscando os dados mais recentes</p></div></div>
-      <div className="ms-espera-logo" aria-hidden="true">{marca ? <Logo nome={dataset} gira/> : <IconeDesenhado nome={setor}/>}</div>
+      <div className="ms-cabeca" data-marca={dataset} style={{ '--marca': marca.cor, '--marca-tom': marca.tom }}><div><h1>{titulo}</h1><p>Buscando os dados mais recentes</p></div></div>
+      <div className="ms-espera-logo" aria-hidden="true">{LOGOS[dataset] ? <Logo nome={dataset} gira/> : <IconeDesenhado nome={setor} gira/>}</div>
       {[0, 1].map(k => (
         <div className="card ms-osso" key={k} aria-hidden="true">
           {[42, 58, 50, 72, 64, 86, 78, 90, 70, 82].map((h, i) => <i key={i} style={{ height: `${h}%`, animationDelay: `${i * 70}ms` }}/>)}
@@ -466,6 +494,7 @@ export class Protecao extends React.Component {
 export function FalhaPagina() {
   return (
     <div className="card ms-estado ms-falha" role="alert">
+      <Desenho nome="semrede"/>
       <h3>Não foi possível carregar esta página</h3>
       <p>Verifique a conexão e tente de novo.</p>
       <button type="button" onClick={() => window.location.reload()}>Recarregar</button>

@@ -3,6 +3,8 @@ import { Protecao } from './casca.jsx'
 import { useFavoritos } from './favoritos.js'
 import { nomeSetor, folhaAtual, setorDe } from './setores.js'
 import { definirCompacto } from './tamanho-grafico.js'
+import { LOGOS } from './logos.js'
+import { Desenho } from './logo.jsx'
 
 // Faixa "Meus gráficos" da página inicial: os cartões de verdade, com os mesmos
 // controles, em duas colunas. Os dados e o código das abas só são buscados quando
@@ -23,9 +25,9 @@ function Item({ f, perto, irPara }) {
   React.useEffect(() => { if (perto) buscar() }, [perto, buscar])
   const abrir = () => irPara({ dataset: f.ds, tab: f.tab, cardId: f.id })
   return (
-    <div className="ms-painel-item" data-setor={setorDe(f.ds)} data-ds={f.ds} data-tab={f.tab || undefined}>
+    <div className="ms-painel-item" data-setor={setorDe(f.ds)} data-ds={f.ds} data-tab={f.tab || undefined} style={LOGOS[f.ds]?.cabecalho && { '--ancora': LOGOS[f.ds].cabecalho }}>
       <button type="button" className="ms-painel-onde" onClick={abrir}>{onde(f)}</button>
-      {erro ? <div className="card ms-painel-osso"><p>Não foi possível carregar.</p><button type="button" onClick={buscar}>Tentar de novo</button></div>
+      {erro ? <div className="card ms-painel-osso"><Desenho nome="semrede"/><p>Não foi possível carregar.</p><button type="button" onClick={buscar}>Tentar de novo</button></div>
         : !dados ? <Espera/>
         : <Protecao reserva={<div className="card ms-painel-osso"><p>Não foi possível desenhar este gráfico.</p></div>}>
             <React.Suspense fallback={<Espera/>}><CartaoDaAba ds={f.ds} tab={f.tab} id={f.id} dados={dados}/></React.Suspense>
@@ -52,7 +54,7 @@ export function Painel({ irPara }) {
         <div className="main ms-painel-grade">{favoritos.map(f => <Item key={chave(f)} f={f} perto={perto} irPara={irPara}/>)}</div>
       ) : (
         <p className="ms-painel-vazio">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 3.600l2.600 5.300 5.800.8-4.200 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.200-4.100 5.800-.8z"/></svg>
+          <Desenho nome="semgrafico"/>
           Abra um setor e clique na estrela de um gráfico. Ele passa a aparecer aqui, neste navegador.
         </p>
       )}

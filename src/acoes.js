@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 import { definirCheio, soLeitura } from './cursor.jsx'
+import { calmo } from './grafico.jsx'
 import { telaCelular } from './tamanho-grafico.js'
 import { alternarFavorito, favorito } from './favoritos.js'
 import { transicao, podeAnimar } from './abertura.js'
@@ -420,11 +421,37 @@ async function avisar(b, aviso) {
   if (este === ultimoAviso) delete b.dataset.aviso
 }
 
+// O que foi copiado aparece pequeno no canto por um instante, como o print do celular
+let mini = null
+function miniatura(png, aviso) {
+  mini?.()
+  const url = URL.createObjectURL(png), el = document.createElement('button')
+  el.type = 'button'
+  el.className = 'ms-copiada'
+  el.setAttribute('aria-label', `${aviso}. Fechar`)
+  el.innerHTML = `<img src="${url}" alt=""><span>${IC.certo}${aviso}</span>`
+  // na camada de cima, para aparecer também com o gráfico em tela cheia
+  el.popover = 'manual'
+  document.body.append(el)
+  el.showPopover?.()
+  let saiu = false
+  const tirar = () => { if (saiu) return; saiu = true; el.remove(); URL.revokeObjectURL(url); mini = null }
+  const sair = () => {
+    if (calmo()) return tirar()
+    el.animate({ opacity: [1, 0], transform: ['none', 'translateY(14px) scale(.97)'] }, { duration: 240, easing: 'ease-in', fill: 'forwards' }).finished.then(tirar, tirar)
+  }
+  let prazo = setTimeout(sair, 2600)
+  el.onpointerenter = () => clearTimeout(prazo)
+  el.onpointerleave = () => { prazo = setTimeout(sair, 900) }
+  el.onclick = () => { clearTimeout(prazo); sair() }
+  mini = () => { clearTimeout(prazo); tirar() }
+}
+
 async function copiar(card, b) {
   if (b.dataset.estado) return
   b.dataset.estado = 'indo'
   const png = imagem(card)
-  let aviso = 'Imagem copiada'
+  let aviso = 'Imagem copiada', falhou = false
   try {
     // o navegador só aceita a cópia se ela for pedida já no clique
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]) } catch {
@@ -436,9 +463,10 @@ async function copiar(card, b) {
       aviso = 'Imagem baixada'
     }
     b.innerHTML = IC.certo
-  } catch { aviso = 'Não deu para copiar' }
+    miniatura(await png, aviso)
+  } catch { aviso = 'Não deu para copiar'; falhou = true }
   b.dataset.estado = 'feito'
-  b.dataset.aviso = aviso
+  if (falhou) b.dataset.aviso = aviso
   rotular(b, aviso)
   await esperar(1800)
   b.innerHTML = IC.copiar

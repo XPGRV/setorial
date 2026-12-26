@@ -969,7 +969,7 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 .ms-painel-osso { display: grid; place-content: center; justify-items: center; gap: 8px; min-height: 480px; color: var(--tinta2); font-size: 14px; }
 .ms-painel-osso button { border: 0; background: var(--cs); color: var(--ct); border-radius: 12px; padding: 10px 14px; font: 600 14px var(--font-sans); cursor: pointer; }
 .ms-painel-vazio { display: flex; align-items: center; gap: 12px; margin: 0; padding: 20px 22px; border-radius: var(--r-bloco); background: color-mix(in oklab, var(--bloco) 55%, transparent); color: var(--tinta2); font-size: 15px; }
-.ms-painel-vazio svg { flex: none; }
+.ms-painel-vazio svg { flex: none; width: 64px; height: 64px; }
 /* cartão estreito: cabeçalho empilhado, só o período à vista */
 .ms-painel-item .card:not([data-cheio]) > .card-head > div, .ms-painel-item .card:not([data-cheio]) > .card-head > div:first-child { width: 100%; flex: none; align-items: flex-start !important; }
 .ms-painel-item :is(.card-controls, .card-head-right) { align-items: flex-start; }
@@ -1173,18 +1173,29 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
   .ms-logo[data-gira] .ms-logo-tinta { fill-opacity: .1; animation: none; }
   .ms-logo[data-gira] :is(.ms-logo-traco, path:not(.ms-logo-tinta), circle, rect) { opacity: 1; stroke-dasharray: 1; animation: ms-logo-gira 2.4s cubic-bezier(.5, 0, .3, 1) calc(var(--k, 0) * .4s) infinite backwards; }
 }
-.ms-logo.is-icone { stroke: currentColor; stroke-width: 1.1; stroke-linejoin: round; }
+.ms-logo.is-icone { stroke: currentColor; stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
+.ms-cabeca > .ms-logo.is-icone { stroke-width: 1.3; }
+@media (prefers-reduced-motion: no-preference) {
+  .ms-logo.is-icone:not([data-gira]) > * { animation: ms-icone-traco var(--dura) cubic-bezier(.5, 0, .2, 1) calc(var(--espera, 0s) + var(--k, 0) * var(--passo)) backwards; }
+}
+@keyframes ms-icone-traco { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+.ms-logo[data-zera] * { animation: none !important; }
+.ms-desenho { width: 92px; height: 92px; color: var(--ct, var(--tinta2)); }
+.ms-estado .ms-desenho, .ms-vazio .ms-desenho { margin: 0 auto 6px; }
 @keyframes ms-logo-traco { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes ms-logo-tinta { from { fill-opacity: 0; } }
 @keyframes ms-logo-some { from { opacity: 1; } }
 @keyframes ms-logo-gira { 0% { stroke-dashoffset: 1; } 45%, 60% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
 
 /* topo das páginas de empresa, na cor dela */
-.ms-cabeca[data-marca] { position: relative; isolation: isolate; align-items: center; flex-wrap: nowrap; padding: 20px 28px; color: #fff; --ct: var(--marca-tom); }
+.ms-cabeca[data-marca] { position: relative; isolation: isolate; align-items: center; flex-wrap: nowrap; padding: 11px 24px 12px; margin: 0 0 var(--vao); min-height: 74px; color: #fff; --ct: var(--marca-tom); }
+.ms-cabeca[data-marca] h1 { font-size: 28px; line-height: 1.1; }
+.ms-cabeca[data-marca] p { margin-top: 3px; font-size: 14px; }
+.ms-cabeca[data-marca] .ms-trilha { margin: 0 0 1px; font-size: 13px; }
 .ms-cabeca[data-marca] > div { min-width: 0; }
 .ms-cabeca[data-marca]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: var(--r-bloco); background: radial-gradient(90% 160% at 92% 0%, color-mix(in oklab, var(--marca) 74%, var(--marca-tom)), var(--marca) 62%); box-shadow: var(--sombra); }
 .ms-cabeca[data-marca] p:not(.ms-trilha) { color: rgb(255 255 255 / .84); }
-.ms-cabeca > .ms-logo { flex: none; height: 72px; width: calc(72px * var(--prop)); color: var(--marca-tom); --espera: .25s; }
+.ms-cabeca > .ms-logo { flex: none; height: 46px; width: calc(46px * var(--prop, 1)); color: var(--marca-tom); --espera: .25s; }
 .ms-breve-logo .ms-logo { width: clamp(120px, 15vw, 210px); height: auto; color: var(--traco-emp); --espera: .38s; }
 
 /* carregando */
@@ -1214,4 +1225,24 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 }
 @keyframes ms-ic-traco { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
 @keyframes ms-ic-cheio { 0% { stroke: currentColor; stroke-width: var(--fio); stroke-dasharray: 1; stroke-dashoffset: 1; fill-opacity: 0; } 60% { stroke: currentColor; stroke-width: var(--fio); stroke-dasharray: 1; stroke-dashoffset: 0; fill-opacity: .15; } 100% { stroke: currentColor; stroke-width: 0; stroke-dasharray: 1; stroke-dashoffset: 0; fill-opacity: 1; } }
-@media (max-width: 719px) { .ms-cabeca[data-marca] { padding: 18px 20px; } .ms-cabeca[data-marca] h1 { display: flex; flex-wrap: wrap; column-gap: .35em; font-size: 23px; } .ms-cabeca[data-marca] h1 span { margin: 0; } .ms-cabeca > .ms-logo { height: 38px; width: calc(38px * var(--prop)); } .ms-espera-logo .ms-logo { height: 84px; } .ms-espera-logo { top: 230px; } }
+@media (max-width: 719px) { .ms-cabeca[data-marca] { padding: 10px 18px 11px; } .ms-cabeca[data-marca] h1 { display: flex; flex-wrap: wrap; column-gap: .35em; font-size: 23px; } .ms-cabeca[data-marca] h1 span { margin: 0; } .ms-cabeca > .ms-logo { height: 36px; width: calc(36px * var(--prop, 1)); } .ms-espera-logo .ms-logo { height: 84px; } .ms-espera-logo { top: 230px; } }
+
+/* busca: logos das empresas à direita */
+.ms-achados button { grid-template-columns: 36px 1fr auto; }
+.ms-achados .ms-selo .ms-ic-aba { opacity: 1; }
+.ms-achado-logos { display: flex; align-items: center; gap: 14px; opacity: .62; transition: opacity .14s; }
+.ms-achados button[aria-selected=true] .ms-achado-logos { opacity: 1; }
+.ms-achado-logos .ms-logo { --a: calc(var(--alt) * .8); height: var(--a); width: calc(var(--a) * var(--prop)); }
+.ms-achado-logos .ms-logo * { animation: none !important; }
+.ms-sem-achado { display: grid; place-items: center; padding-top: 26px; }
+.ms-achados p[data-vazio] { text-align: center; padding-top: 12px; }
+
+/* miniatura do gráfico copiado */
+.ms-copiada { position: fixed; inset: auto 24px 24px auto; width: 280px; margin: 0; padding: 8px; border: 0; border-radius: 20px; background: var(--bloco); color: var(--tinta); box-shadow: var(--sombra-alta); cursor: pointer; overflow: hidden; font: 600 14px var(--font-sans); }
+.ms-copiada img { display: block; width: 100%; max-height: 240px; object-fit: cover; object-position: top; border-radius: 13px; }
+.ms-copiada span { display: flex; align-items: center; gap: 8px; padding: 9px 6px 3px; }
+.ms-copiada svg { width: 17px; height: 17px; fill: none; stroke: var(--ct, currentColor); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: no-preference) { .ms-copiada { animation: ms-copiada .42s cubic-bezier(.2, .9, .25, 1); } }
+@keyframes ms-copiada { from { opacity: 0; transform: translateY(26px) scale(.9); } }
+@media (max-width: 719px) { .ms-achado-logos .ms-logo:nth-child(n+2) { display: none; } .ms-copiada { width: 200px; inset: auto 14px 96px auto; } }
+@media print { .ms-copiada { display: none; } }

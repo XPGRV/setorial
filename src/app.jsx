@@ -1,7 +1,7 @@
 import React from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Casca, useModo } from './casca.jsx'
-import { DATASETS, FOLHAS, aplicarSetor, folhaAtual, guardarDestino, nomeSetor, retirarDestino, rotaDe, setorDe } from './setores.js'
+import { DATASETS, FOLHAS, aplicarSetor, folhaAtual, guardarDestino, nomeSetor, retirarDestino, rotaDe, setorDe, marcaDe } from './setores.js'
 import { CONSULTA_CELULAR } from './tamanho-grafico.js'
 import { runRouteTransition } from './route-transition.js'
 import { useSurgirCartoes } from './efeitos.jsx'
@@ -21,7 +21,7 @@ import { AgroTab } from './agro-tab.jsx'
 import { SoftwareTab } from './software-tab.jsx'
 import { TupyTab } from './tupy-tab.jsx'
 import { EmBreve } from './em-breve.jsx'
-import { Logo } from './logo.jsx'
+import { Desenho, IconeDesenhado, Logo } from './logo.jsx'
 import { LOGOS } from './logos.js'
 import { CicloDoBoi } from './ciclo-boi.jsx'
 import { EVENTS, MONTHS_PT, availableYears, fmt, latestNonNull } from './data-utils.jsx'
@@ -236,13 +236,14 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
       lastUpdate: metaDoDataset(meta, activeDataset)?.updated, currentSource: metaDoDataset(meta, activeDataset)?.source },
   };
 
-  // empresa com página própria: o topo ganha a cor e o logo dela (as "em breve" já têm o painel)
-  const faixa = !folha.emBreve && LOGOS[activeDataset]?.cor ? LOGOS[activeDataset] : null
+  // faixa do topo na cor do setor ou da empresa (as "em breve" já têm o painel)
+  const empresa = LOGOS[activeDataset], faixa = folha.emBreve ? null : marcaDe(dashboardSection, activeDataset)
 
   if (!data) {
     return (
       <Casca {...casca}>
         <main className="main ms-vazio">
+          <Desenho nome="semrede"/>
           <h1>Nenhum dado encontrado</h1>
           <p>Atualize os dados para buscar a versão mais recente.</p>
         </main>
@@ -258,9 +259,9 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
           <p className="ms-trilha">{nomeSetor(dashboardSection)}</p>
           <h1>{folha.grupo || folha.nome}{folha.grupo && <span>{folha.nome}</span>}</h1>
         </div>
-        {faixa && <Logo key={activeDataset} nome={activeDataset}/>}
+        {faixa && (empresa ? <Logo key={activeDataset} nome={activeDataset}/> : <IconeDesenhado nome={dashboardSection}/>)}
       </div>
-      <div>
+      <div style={empresa?.cabecalho && { '--ancora': empresa.cabecalho }}>
         {offline && (
           <div className="rx-offline-banner" role="status">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

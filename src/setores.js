@@ -1,3 +1,5 @@
+import { LOGOS } from './logos.js'
+
 // Mapa único de setores e abas: alimenta menu, barra do celular, trilha e rotas.
 // Item com `ds` abre uma aba; item com `itens` é um grupo recolhível. `ic`: ícone (icones-abas.jsx).
 export const SETORES = [
@@ -44,6 +46,19 @@ export const SETORES = [
   { id: 'software', nome: 'Software', itens: [{ ds: 'software', tab: 'peers', nome: 'Peers', ic: 'peers' }] },
   { id: 'macro', nome: 'Macro', itens: [{ ds: 'macro', nome: 'Macro' }] },
 ]
+
+// Faixa do topo: `cor` de fundo e `tom` do ícone e do nome da aba. `aba`: ícone na aba do
+// navegador. As empresas com página própria têm as delas em logos.js.
+const MARCAS = {
+  proteinas:    { cor: '#8f1534', tom: '#ffc9d1', aba: '#d6264a' },
+  rental:       { cor: '#075963', tom: '#bdeff3', aba: '#0b818d' },
+  capitalgoods: { cor: '#0f4596', tom: '#cfe1ff', aba: '#1769e0' },
+  transportes:  { cor: '#8a4205', tom: '#ffd9b0', aba: '#d96c0a' },
+  agro:         { cor: '#0b5c36', tom: '#bff0d3', aba: '#14804a' },
+  software:     { cor: '#6b1a7f', tom: '#f3ccff', aba: '#a530bd' },
+  macro:        { cor: '#352b9c', tom: '#d8d4ff', aba: '#4a3fd8' },
+}
+export const marcaDe = (setor, dataset) => (LOGOS[dataset]?.cor ? { aba: LOGOS[dataset].cor, ...LOGOS[dataset] } : MARCAS[setor])
 
 // Todas as abas em lista plana, com o setor e o grupo a que pertencem.
 export const FOLHAS = SETORES.flatMap(s => s.itens.flatMap(i =>

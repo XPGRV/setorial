@@ -351,12 +351,17 @@ async function imagem(card) {
     const s = texto(el), risco = el.querySelector('.legend-line, .legend-dot, line, rect') || el.firstElementChild
     if (!s || el.closest('.ms-tinta') || +getComputedStyle(el).opacity < .5) continue
     const forca = medida ? getComputedStyle(el).opacity : 1
-    const e = risco && getComputedStyle(risco), c = !e ? fraca : risco.namespaceURI.endsWith('svg') ? (e.stroke !== 'none' ? e.stroke : e.fill) : e.backgroundColor, w = 24 + mede(s, 13, 600)
+    const e = risco && getComputedStyle(risco), c = !e ? fraca : risco.namespaceURI.endsWith('svg') ? (e.stroke !== 'none' ? e.stroke : e.fill) : e.backgroundColor
+    // com o logo da empresa, como na tela; o nome só entra quando o logo não o traz escrito
+    const logo = el.querySelector('.ms-logo'), nome = el.querySelector('.ms-nome-marca'), eLogo = logo && getComputedStyle(logo)
+    const wLogo = logo ? parseFloat(eLogo.width) : 0, hLogo = logo ? parseFloat(eLogo.height) : 0, escrito = !logo || nome
+    const w = 24 + wLogo + (logo && nome ? 7 : 0) + (escrito ? mede(s, 13, 600) : 0)
     // séries tracejadas são desenhadas com a borda
     const traco = e && parseFloat(e.borderTopWidth) && e.borderTopStyle === 'dashed' ? e.borderTopColor : null
-    if (x + w > L - M && x > M) { x = M; y += 22 }
+    if (x + w > L - M && x > M) { x = M; y += logo ? 27 : 22 }
     partes.push(`<g opacity="${forca}">${traco ? `<path d="M${x} ${y - 4}h18" stroke="${traco}" stroke-width="3" stroke-dasharray="5 3"/>` : `<rect x="${x}" y="${y - 6}" width="18" height="4" rx="2" fill="${e && parseFloat(e.borderTopWidth) && !e.height.replace(/^0px$/, '') ? e.borderTopColor : c}"/>`}`)
-    escrever(s, x + 24, 13, 600, tinta)
+    if (logo) partes.push(`<svg x="${x + 24}" y="${y - 4 - hLogo / 2}" width="${wLogo}" height="${hLogo}" viewBox="${logo.getAttribute('viewBox')}" overflow="visible">${[...logo.querySelectorAll('.ms-logo-tinta')].map(p => `<path d="${p.getAttribute('d')}" fill="${getComputedStyle(p).fill}"/>`).join('')}</svg>`)
+    if (escrito) escrever(s, x + 24 + (logo ? wLogo + 7 : 0), 13, 600, nome ? getComputedStyle(nome).color : tinta)
     partes.push('</g>')
     x += w + 18
   }

@@ -2,7 +2,7 @@ import { ehCelular, rarear } from './tamanho-grafico.js'
 import { Lapis, Notas, escalaAnual, escalaContinua } from './notas-grafico.jsx'
 import React from 'react'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
-import { EVENTS_US, EventDot, MONTHS_PT, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
+import { pesoDoAno, EVENTS_US, EventDot, MONTHS_PT, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { AnnualProductionCard, ProductionCard } from './production-chart.jsx'
 
 // Beef US Tab — Edgebeef sazonal diário + Ciclo do Boi US
@@ -95,12 +95,12 @@ const EdgebeeefChart = ({
   };
 
   const seriesOpacity = yr => {
-    if (!pinnedYear) return yr === latestYear ? 1 : 0.7;
+    if (!pinnedYear) return pesoDoAno(yr, selectedYears).opacidade;
     return yr === pinnedYear ? 1 : 0.1;
   };
   const seriesWidth = yr => {
     if (pinnedYear) return yr === pinnedYear ? 2.5 : 1;
-    return yr === latestYear ? 2 : 1.25;
+    return pesoDoAno(yr, selectedYears).largura;
   };
 
   const buildPath = pts =>

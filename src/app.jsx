@@ -20,6 +20,7 @@ import { TransportesTab } from './transportes-tab.jsx'
 import { AgroTab } from './agro-tab.jsx'
 import { SoftwareTab } from './software-tab.jsx'
 import { TupyTab } from './tupy-tab.jsx'
+import { EmBreve } from './em-breve.jsx'
 import { CicloDoBoi } from './ciclo-boi.jsx'
 import { EVENTS, MONTHS_PT, availableYears, fmt, latestNonNull } from './data-utils.jsx'
 import { PriceCard, DailySeasonalCard } from './price-card.jsx'
@@ -282,9 +283,9 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
         ) : activeDataset === 'software' ? (
           <SoftwareTab data={data} accent={accent} tab={tab}/>
         ) : activeDataset === 'embraer' ? (
-          <ComingSoon name="Embraer" icon={LOGOS.embraer}/>
+          <EmBreve id="embraer"/>
         ) : activeDataset === 'marcopolo' ? (
-          <ComingSoon name="Marcopolo" icon={LOGOS.marcopolo}/>
+          <EmBreve id="marcopolo"/>
         ) : activeDataset === 'tupy' ? (
           <TupyTab data={data} accent={accent} tab={tab}/>
         ) : tab === 'precos' ? (
@@ -295,24 +296,6 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
       </div>
       {editMode && <TweaksPanel tweaks={tweaks} updateTweak={updateTweak}/>}
     </Casca>
-  );
-}
-
-// Logos das empresas ainda sem dados
-const LOGOS = {
-  embraer: <svg width="16" height="16" viewBox="0 0 1550 1550" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="m1239.6 0.6l-929.2 712.5h-186.1l-123.7 123.8h309.8l929.2 712.5h309.8l-619.7-712.5h616.6v-123.8h-616.6l619.7-712.5z"/></svg>,
-  marcopolo: <svg width="16" height="16" viewBox="0 0 1495 1492" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="m745.6 1084.8c-187 0-338.1-151-338.1-337.8 0-186.8 151.1-337.8 338.1-337.8 187 0 338.1 151 338.1 337.8 0 186.8-151.1 337.8-338.1 337.8z"/><path d="m128.7 1164c77.9-100.7 256.6-143.7 396.6-71.2 148.8 77.1 214.2 250.3 168.5 391.3-134.2 17.9-426-93.6-565.1-320.1z"/><path d="m700.7 0.8c44.3 132.6-10 307-158.6 388.8-144.8 79.6-320.2 37.1-409.4-69.6 140-192.6 327.3-299.9 568-319.2z"/><path d="m810.2 8.1c200.9-3.7 457.7 149.5 557.3 328.6-63.6 86.6-245.9 151.2-405.2 59.8-137.2-78.7-206.2-254.2-152.1-388.4z"/><path d="m77.9 1069.9c-102-166.4-104.9-472.3-0.2-647.7 145.1 24.9 260.8 172.3 258 328.6-2.5 155.6-121.1 302.3-257.8 319.1z"/><path d="m1362.9 1168.8c-139.8 193.3-325.6 301.7-561.6 323-54.1-131.2 12.2-303.5 144-383.5 157.4-95.5 341.1-36.4 417.6 60.5z"/><path d="m1415.6 1076.4c-154.5-39.2-258.3-177.4-253.9-335.6 4-150.3 114.7-286.2 255.1-313.5 100.9 163.9 107 461.5-1.2 649.1z"/></svg>,
-};
-
-// Placeholder para empresas ainda sem dados (Capital Goods). Herda o accent
-// da empresa ativa via var(--accent) — logo e textos ficam na cor da aba.
-function ComingSoon({ name, icon }) {
-  return (
-    <main className="main" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:16,minHeight:'60vh',color:'var(--fg-dim)'}}>
-      <div className="coming-soon-logo" style={{color:'var(--accent)'}}>{icon}</div>
-      <div style={{fontSize:16,fontWeight:600,color:'var(--fg)',textTransform:'uppercase',letterSpacing:'0.06em'}}>{name}</div>
-      <div style={{fontSize:13,textAlign:'center',maxWidth:340}}>Em breve — dados e gráficos desta empresa serão adicionados aqui.</div>
-    </main>
   );
 }
 

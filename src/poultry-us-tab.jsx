@@ -2,7 +2,7 @@ import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { Lapis, Notas, escalaAnual, escalaContinua } from './notas-grafico.jsx'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
-import { EventDot, MONTHS_PT, fmt, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
+import { pesoDoAno, EventDot, MONTHS_PT, fmt, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
 import { PriceCard } from './price-card.jsx'
 import { AnnualProductionCard, ProductionCard } from './production-chart.jsx'
@@ -136,8 +136,8 @@ const FrangoUSChart = ({
     if (age <= 0) return LATEST_COLOR;
     return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
-  const seriesOpacity = yr => (!pinnedYear ? (yr === latestYear ? 1 : 0.7) : (yr === pinnedYear ? 1 : 0.1));
-  const seriesWidth   = yr => (pinnedYear ? (yr === pinnedYear ? 2.5 : 1) : (yr === latestYear ? 2 : 1.25));
+  const seriesOpacity = yr => (!pinnedYear ? pesoDoAno(yr, selectedYears).opacidade : (yr === pinnedYear ? 1 : 0.1));
+  const seriesWidth   = yr => (pinnedYear ? (yr === pinnedYear ? 2.5 : 1) : pesoDoAno(yr, selectedYears).largura);
 
   const buildPath = pts =>
     pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xFn(p.doy).toFixed(1)},${yFn(p.value).toFixed(1)}`).join(' ');

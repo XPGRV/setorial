@@ -202,7 +202,7 @@ const ESTILOS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opaci
 const texto = el => (el ? [...el.childNodes].filter(n => !n.classList?.contains('ms-rola')).map(n => n.textContent).join('') : '').replace(/\s+/g, ' ').trim()
 const xml = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
-function copiarDesenho(svg, x, y, larg, alt) {
+function copiarDesenho(svg, x, y, larg, alt, z = 1) {
   // copiado no meio de uma troca: vai para a imagem o gráfico já no lugar
   svg.getAnimations({ subtree: true }).forEach(a => a.id === 'ms-mov' && a.finish())
   const c = svg.cloneNode(true), orig = [svg, ...svg.querySelectorAll('*')], nov = [c, ...c.querySelectorAll('*')]
@@ -213,7 +213,7 @@ function copiarDesenho(svg, x, y, larg, alt) {
   })
   orig.forEach((o, i) => { if (o.matches('.ms-cursor, .ms-fantasma, .ms-nota-apoio, .ms-nota-alvo')) nov[i].remove() })
   if (!c.getAttribute('viewBox')) c.setAttribute('viewBox', `0 0 ${larg} ${alt}`)
-  for (const [k, v] of Object.entries({ x, y, width: larg, height: alt })) c.setAttribute(k, v)
+  for (const [k, v] of Object.entries({ x, y, width: larg * z, height: alt * z })) c.setAttribute(k, v)
   c.style.overflow = 'visible'
   return new XMLSerializer().serializeToString(c)
 }
@@ -236,7 +236,7 @@ function copiarMedida(card, dx, dy) {
   let base = -Infinity
   while (nos.nextNode()) {
     const no = nos.currentNode, e = getComputedStyle(no.parentElement)
-    if (no.parentElement.closest('.ms-medida-ato')) continue
+    if (no.parentElement.closest('.ms-medida-ato, .ms-medida-fixar')) continue
     // uma entrada por linha de texto, para respeitar as quebras da tela
     const linhas = []
     for (const p of no.data.matchAll(/\S+\s*/g)) {
@@ -258,6 +258,22 @@ function copiarMedida(card, dx, dy) {
   return { alto, antes, depois: pontos.join('') + caixa + letras.join('') }
 }
 
+// logo em branco, para a faixa escura do alto (o arquivo é preto)
+let logoBranco = null
+const buscarLogo = () => logoBranco ||= (async () => {
+  const img = new Image()
+  img.src = '/xp-asset-logo.svg'
+  await img.decode()
+  const t = document.createElement('canvas')
+  t.width = 791; t.height = 250
+  const c = t.getContext('2d')
+  c.drawImage(img, 0, 0, t.width, t.height)
+  const d = c.getImageData(0, 0, t.width, t.height)
+  for (let i = 0; i < d.data.length; i += 4) for (let k = 0; k < 3; k++) d.data[i + k] = 255 - d.data[i + k]
+  c.putImageData(d, 0, 0)
+  return t
+})().catch(() => { logoBranco = null; return null }) // sem o logo, a imagem sai assim mesmo
+
 async function imagem(card) {
   // com uma medida pronta, a imagem leva o quadro da régua e os outros anos mais claros;
   // só com a régua ligada, sem medida, leva o gráfico normal
@@ -268,7 +284,7 @@ async function imagem(card) {
   const cor = n => getComputedStyle(card).getPropertyValue(n).trim()
   const fundo = getComputedStyle(card).backgroundColor, tinta = cor('--tinta') || cor('--fg'), fraca = cor('--tinta2') || cor('--fg-dim')
   const cab = card.querySelector(':scope > .card-head')
-  const M = 32, svgs = [...card.querySelectorAll('[data-graf]')]
+  const M = 40, LOGO = [120, 38], svgs = [...card.querySelectorAll('[data-graf]')]
   const caixas = svgs.map(s => s.getBoundingClientRect())
   const x0 = Math.min(...caixas.map(r => r.left)), larg = Math.max(...caixas.map(r => r.right)) - x0
   const L = Math.max(larg, 480) + 2 * M
@@ -282,15 +298,21 @@ async function imagem(card) {
   void card.offsetWidth
   card.toggleAttribute('data-troca', trocava)
   const partes = []
-  let y = M + 6
+  let y = M + 4
   const escrever = (s, x, t, peso, c, extra = '') => partes.push(`<text x="${x}" y="${y}" font-family="${extra || 'Funnel Sans'}, sans-serif" font-size="${t}" font-weight="${peso}" fill="${c}">${xml(s)}</text>`)
   const sobre = texto(cab?.querySelector('.card-eyebrow')) || texto(cab?.querySelector('.card-sub'))
-  if (sobre) { escrever(sobre, M, 13, 500, cabFraca); y += 27 }
-  escrever(texto(cab?.querySelector('.card-title')) || 'Gráfico', M, 23, 600, '#fff', 'Funnel Display')
 
-  // número do cabeçalho com variações e data
   const lapis = document.createElement('canvas').getContext('2d')
   const mede = (s, t, peso, f = 'Funnel Sans') => { lapis.font = `${peso} ${t}px "${f}"`; return lapis.measureText(s).width }
+  // em cima, setor e aba; a fonte vai no rodapé
+  const noPainel = texto(card.closest('.ms-painel-item')?.querySelector('.ms-painel-onde'))
+  const onde = noPainel ? noPainel.split(', ') : [...document.querySelectorAll('#conteudo .ms-cabeca .ms-trilha, #conteudo .ms-cabeca:has(.ms-trilha) h1')]
+    .flatMap(e => (e.matches('h1') ? [...e.childNodes].map(n => n.textContent.trim()) : [texto(e)])).filter(Boolean)
+  if (onde.length) { escrever([...new Set(onde)].join(' · '), M, 13, 500, cabFraca); y += 29 } else y += 14
+  const titulo = texto(cab?.querySelector('.card-title')) || 'Gráfico', cabe = L - 2 * M - LOGO[0] - 24
+  escrever(titulo, M, Math.min(25, Math.floor(25 * cabe / mede(titulo, 25, 600, 'Funnel Display'))), 600, '#fff', 'Funnel Display')
+
+  // número do cabeçalho com variações e data
   const itens = [...(cab?.querySelectorAll('.card-price > *, .rental-latest-item') || [])].map(el => [el, el.matches('.rental-latest-item') || (el.children.length > 1 && !el.querySelector(':scope > .ms-rola') && ![...el.childNodes].some(n => n.nodeType === 3 && n.data.trim())) ? [...el.children].map(texto).join(' ') : texto(el)]).filter(([, s]) => s)
   if (itens.length) {
     y += 40
@@ -310,9 +332,11 @@ async function imagem(card) {
   const topo = Math.min(...caixas.map(r => r.top))
   const quadro = medida ? copiarMedida(card, M - x0, y - topo) : null
   if (quadro) { partes.push(quadro.antes); y += quadro.alto }
-  svgs.forEach((s, i) => { const r = caixas[i]; partes.push(copiarDesenho(s, M + r.left - x0, y + r.top - topo, r.width, r.height)) })
+  // tela estreita: o gráfico cresce até a largura da imagem
+  const z = medida ? 1 : (L - 2 * M) / larg
+  svgs.forEach((s, i) => { const r = caixas[i]; partes.push(copiarDesenho(s, M + (r.left - x0) * z, y + (r.top - topo) * z, r.width, r.height, z)) })
   if (quadro) partes.push(quadro.depois)
-  y += Math.max(...caixas.map(r => r.bottom)) - topo + 30
+  y += (Math.max(...caixas.map(r => r.bottom)) - topo) * z + 30
 
   // legenda: o que está visível, com a cor de cada série
   let x = M
@@ -333,14 +357,19 @@ async function imagem(card) {
   partes.push(`<rect x="${M}" y="${y - 18}" width="${L - 2 * M}" height="1" fill="${fraca}" opacity=".25"/>`)
   y += 6
   const hoje = new Date().toLocaleDateString('pt-BR')
-  const pe = [sobre && `Fonte: ${sobre}`, `Dashboard Setorial · copiado em ${hoje}`].filter(Boolean)
-  if (mede(pe.join(' · '), 12, 500) <= L - 2 * M) escrever(pe.join(' · '), M, 12, 500, fraca)
-  else pe.forEach((s, i) => { if (i) y += 18; escrever(s, M, 12, 500, fraca) })
+  // fonte à esquerda, quebrando a linha se precisar; origem e data à direita
+  const marca = `Dashboard Setorial · ${hoje}`, wMarca = mede(marca, 12, 500), linhas = []
+  for (const p of (sobre ? `Fonte: ${sobre}` : '').split(' ')) {
+    const junto = linhas.length ? `${linhas.at(-1)} ${p}` : p
+    if (linhas.length && mede(junto, 12, 500) > L - 2 * M - wMarca - 32) linhas.push(p); else linhas[Math.max(0, linhas.length - 1)] = junto
+  }
+  partes.push(`<text x="${L - M}" y="${y}" text-anchor="end" font-family="Funnel Sans, sans-serif" font-size="12" font-weight="500" fill="${fraca}">${xml(marca)}</text>`)
+  linhas.forEach((s, i) => { if (i) y += 18; escrever(s, M, 12, 500, fraca) })
   const A = Math.ceil(y + M - 8)
 
   card.removeAttribute('data-copiando')
   if (regua) card.setAttribute('data-regua', '')
-  const css = await buscarFontes()
+  const [css, logo] = await Promise.all([buscarFontes(), buscarLogo()])
   const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${A}"><style>${css}</style><rect width="100%" height="100%" fill="${fundo}"/>${partes.join('')}</svg>`
   const img = new Image()
   await new Promise((ok, erro) => { img.onload = ok; img.onerror = erro; img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc)}` })
@@ -351,6 +380,7 @@ async function imagem(card) {
   const ctx = tela.getContext('2d')
   ctx.scale(2, 2)
   ctx.drawImage(img, 0, 0)
+  if (logo) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(logo, L - M - LOGO[0], M - 8, ...LOGO) }
   return new Promise((ok, erro) => tela.toBlob(b => (b ? ok(b) : erro(new Error('imagem vazia'))), 'image/png'))
 }
 

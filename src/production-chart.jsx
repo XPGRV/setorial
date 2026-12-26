@@ -2,7 +2,7 @@ import React from 'react'
 import { Lapis, Notas, escalaAnual, gradeDe, naGrade, periodoDe } from './notas-grafico.jsx'
 import { LinhaDoTempo } from './linha-do-tempo.jsx'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
-import { EventDot, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
+import { pesoDoAno, EventDot, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 
 // Production USDA — quarterly forecast comparison chart
 
@@ -399,6 +399,7 @@ function ProductionChart({
           const isSel   = selYear === yr;
           const dimmed  = selYear != null && !isSel;
           const leaving = isLeaving(yr);
+          const peso    = pesoDoAno(yr, sortedHist);
           const { solidPath, dashedPath, splitFraction } = buildMixed(vals.values, vals.forecast);
           const dashedDelay    = `${(splitFraction * 1.2).toFixed(3)}s`;
           const dashedDuration = `${((1 - splitFraction) * 1.2).toFixed(3)}s`;
@@ -407,22 +408,22 @@ function ProductionChart({
               {showAreaRender && (
                 <path d={buildAreaPath(vals.values)} fill={`url(#${gradId}-${yr})`}
                   pointerEvents="none"
-                  style={{'--rx-area-op': dimmed ? 0.15 : (isLast ? 0.9 : 0.6)}}
+                  style={{'--rx-area-op': dimmed ? 0.15 : (isLast ? 0.9 : 0.75 * peso.opacidade)}}
                   className={`rx-area ${leaving ? 'rx-leaving' : ''} ${areaLeaving ? 'rx-area-leaving' : ''}`}/>
               )}
               {solidPath && (
                 <path
                   d={solidPath} fill="none" stroke={clr}
-                  strokeWidth={isSel ? 2.5 : (isLast ? 2 : 1.25)}
-                  strokeOpacity={dimmed ? 0.15 : (isLast ? 1 : 0.8)}
+                  strokeWidth={isSel ? 2.5 : Math.min(2, peso.largura)}
+                  strokeOpacity={dimmed ? 0.15 : peso.opacidade}
                   strokeLinejoin="round" strokeLinecap="round"
                   className={leaving ? 'rx-leaving' : ''}/>
               )}
               {dashedPath && (
                 <path
                   d={dashedPath} fill="none" stroke={clr}
-                  strokeWidth={isSel ? 3 : (isLast ? 2.5 : 1.5)}
-                  strokeOpacity={dimmed ? 0.2 : (isLast ? 1 : 0.8)}
+                  strokeWidth={isSel ? 3 : peso.largura}
+                  strokeOpacity={dimmed ? 0.2 : peso.opacidade}
                   strokeDasharray="10 8"
                   strokeLinejoin="round" strokeLinecap="round"
                   className={`rx-dashed-line ${leaving ? 'rx-leaving' : ''}`}

@@ -1,7 +1,7 @@
 import React from 'react'
 import { Lapis, Notas, escalaAnual, gradeDe, naGrade, periodoDe } from './notas-grafico.jsx'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
-import { EventDot, MONTHS_PT, buildSeasonal, buildStats, fmt, fmtCompact, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
+import { pesoDoAno, EventDot, MONTHS_PT, buildSeasonal, buildStats, fmt, fmtCompact, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 
 // Seasonal chart — futuristic dark style: one current year line, others faded, area fill under current
 
@@ -121,12 +121,12 @@ const SeasonalChart = ({
   React.useLayoutEffect(() => { setPinnedYear(null); }, [selectedYears]);
 
   const seriesOpacity = (yr) => {
-    if (!pinnedYear) return yr === latestYear ? 1 : 0.8;
+    if (!pinnedYear) return chartStyle === 'bars' ? (yr === latestYear ? 1 : 0.8) : pesoDoAno(yr, selectedYears).opacidade;
     return yr === pinnedYear ? 1 : 0.1;
   };
   const seriesWidth = (yr) => {
     if (pinnedYear) return yr === pinnedYear ? 2.5 : 1;
-    return yr === latestYear ? 2 : 1.25;
+    return pesoDoAno(yr, selectedYears).largura;
   };
 
   const setMouseY = cursor.definirY;

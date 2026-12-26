@@ -2,7 +2,7 @@ import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
 import { Lapis, Notas, escalaAnual, escalaContinua, gradeDe, naGrade, periodoDe } from './notas-grafico.jsx'
 import { Cursor, useAltura, useCursor, useTamanho } from './cursor.jsx'
-import { buildBimonthlyStats, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
+import { pesoDoAno, buildBimonthlyStats, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { MultiContinuousChart } from './continuous-chart.jsx'
 
 // BimonthlyCard — Sazonal (empresa + anos) e Contínuo (3 linhas simultâneas)
@@ -104,8 +104,8 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
   const y   = v  => padT + chartH - ((v - yMin) / (Math.max(0.01, yMax - yMin))) * chartH;
   const fmt = v  => v == null ? '—' : (v >= 0 ? '+' : '') + Number(v).toFixed(1).replace('.', ',') + '%';
 
-  const seriesOpacity = yr => pinnedYear ? (yr === pinnedYear ? 1 : 0.1) : (yr === latestYear ? 1 : 0.80);
-  const seriesWidth   = yr => pinnedYear ? (yr === pinnedYear ? 3.5 : 1.2) : (yr === latestYear ? 3 : 1.8);
+  const seriesOpacity = yr => pinnedYear ? (yr === pinnedYear ? 1 : 0.1) : chartStyle === 'bars' ? (yr === latestYear ? 1 : 0.8) : pesoDoAno(yr, selectedYears).opacidade;
+  const seriesWidth   = yr => pinnedYear ? (yr === pinnedYear ? 3.5 : 1.2) : pesoDoAno(yr, selectedYears, 1.25).largura;
 
   const buildPath = (yr) => {
     const pts = [];

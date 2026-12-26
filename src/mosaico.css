@@ -68,12 +68,12 @@
 [data-setor=software]     { --c: var(--software);    --ct: var(--software-t);    --cs: var(--software-s);    --cn: var(--software-n); }
 
 /* cor escura do cabeçalho em destaque */
-:root[data-setor=agro]         { --ancora: #06291b; }
-:root[data-setor=macro]        { --ancora: #17133f; }
-:root[data-setor=transportes]  { --ancora: #331b06; }
-:root[data-setor=capitalgoods] { --ancora: #08204a; }
-:root[data-setor=rental]       { --ancora: #052b30; }
-:root[data-setor=software]     { --ancora: #2b0b35; }
+:is(:root, .ms-painel-item)[data-setor=agro]         { --ancora: #06291b; }
+:is(:root, .ms-painel-item)[data-setor=macro]        { --ancora: #17133f; }
+:is(:root, .ms-painel-item)[data-setor=transportes]  { --ancora: #331b06; }
+:is(:root, .ms-painel-item)[data-setor=capitalgoods] { --ancora: #08204a; }
+:is(:root, .ms-painel-item)[data-setor=rental]       { --ancora: #052b30; }
+:is(:root, .ms-painel-item)[data-setor=software]     { --ancora: #2b0b35; }
 
 /* o ano atual usa a cor do setor: afasta dela a cor de ano mais parecida */
 :is(:root, .ms-painel-item)[data-setor=proteinas]    { --ano-6: #a5714f; }
@@ -872,6 +872,10 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
     .ms-fundo::after { animation: ms-luz-b linear both; animation-timeline: scroll(root); }
   }
 }
+/* grão quase invisível por cima das manchas: tira o liso e as faixas do degradê */
+.ms-fundo i { position: absolute; inset: 0; z-index: 1; opacity: .05; background-size: 180px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 0 0 0 -.45'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E"); }
+[data-mode=dark] .ms-fundo i { filter: invert(1); }
 @keyframes ms-luz-a { to { transform: translateY(45vh); } }
 @keyframes ms-luz-b { to { transform: translateY(-45vh); } }
 
@@ -1135,3 +1139,29 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 @media (pointer: coarse) { .ms-nota-ed :is(input, textarea, select) { font-size: 16px; min-height: 44px; } .ms-nota-pe button { height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .ms-notas, .ms-lapis, .ms-lapis-menu, .ms-nota-ed { animation: none; } }
 @media print { .ms-lapis, .ms-nota-ed { display: none; } }
+
+/* ---------- Empresa em breve: o logo se desenha na cor dela ---------- */
+.ms-breve { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--vao); }
+.ms-breve[data-empresa=embraer] { --emp: #201b5b; --traco-emp: #cfccff; --emp-s: color-mix(in oklab, #4a42b8 14%, transparent); --emp-t: #3b349b; }
+.ms-breve[data-empresa=marcopolo] { --emp: #6b3508; --traco-emp: #ffb06b; --emp-s: color-mix(in oklab, #f48120 18%, transparent); --emp-t: #944806; }
+[data-mode=dark] .ms-breve[data-empresa=embraer] { --emp-s: color-mix(in oklab, #7a72ff 24%, transparent); --emp-t: #bdb8ff; }
+[data-mode=dark] .ms-breve[data-empresa=marcopolo] { --emp-s: color-mix(in oklab, #f48120 22%, transparent); --emp-t: #ffb06b; }
+.ms-breve-marca { display: flex; flex-direction: column; justify-content: space-between; gap: 48px; min-height: 440px; padding: 36px; border-radius: var(--r-bloco); background: radial-gradient(120% 90% at 85% 0%, color-mix(in oklab, var(--emp) 72%, var(--traco-emp)), var(--emp) 62%); color: #fff; box-shadow: var(--sombra); }
+.ms-breve-logo svg { width: clamp(120px, 15vw, 210px); height: auto; color: var(--traco-emp); opacity: 1; overflow: visible; }
+.ms-breve-logo path { stroke: currentColor; stroke-width: 14; stroke-dasharray: 1; fill-opacity: 1;
+  animation: ms-breve-traco 1.3s cubic-bezier(.5, 0, .2, 1) calc(380ms + var(--k, 0) * 90ms) backwards, ms-breve-cheio .7s ease-out calc(1280ms + var(--k, 0) * 90ms) backwards; }
+@keyframes ms-breve-traco { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ms-breve-cheio { from { fill-opacity: 0; } }
+.ms-breve-marca h2 { margin: 0; font: 600 34px/1.1 var(--f-titulo); letter-spacing: -.02em; }
+.ms-breve-marca p { margin: 8px 0 0; font-size: 16px; color: rgb(255 255 255 / .84); }
+.ms-breve-lista { padding: 28px; border-radius: var(--r-bloco); background: var(--bloco); box-shadow: var(--sombra); }
+.ms-breve-lista h2 { margin: 0 0 8px; font: 600 20px var(--f-titulo); }
+.ms-breve-lista ul { list-style: none; margin: 0; padding: 0; }
+.ms-breve-lista li { display: flex; gap: 14px; padding: 18px 0; animation: ms-nova .45s var(--curva) calc(260ms + var(--i) * 90ms) backwards; }
+.ms-breve-lista li + li { border-top: 1px solid var(--traco); }
+.ms-breve-lista .ms-selo { background: var(--emp-s); color: var(--emp-t); }
+.ms-breve-lista .ms-ic-aba { opacity: 1; }
+.ms-breve-lista b { font-size: 16px; font-weight: 600; }
+.ms-breve-lista li p { margin: 3px 0 0; font-size: 14px; color: var(--tinta2); }
+@media (max-width: 900px) { .ms-breve { grid-template-columns: minmax(0, 1fr); } .ms-breve-marca { min-height: 320px; padding: 26px; } .ms-breve-lista { padding: 22px; } }
+@media (prefers-reduced-motion: reduce) { .ms-breve-logo path, .ms-breve-lista li { animation: none; } }

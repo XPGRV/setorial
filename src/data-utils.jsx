@@ -211,4 +211,13 @@ function buildBimonthlyStats(bmRows, fieldKey, fromYear, toYear) {
   });
 }
 
-export { MARGEM, rotuloEixo, MONTHS_PT, EVENTS, EVENTS_US, fmt, fmtCompact, availableYears, buildSeasonal, buildStats, buildBimonthlyStats, latestNonNull, getValue, useTrackedYears, useFadeOut, EventDot };
+// Peso da linha de cada ano no sazonal: o mais novo à vista vem forte e os outros
+// afinam e clareiam com a idade, sem sumir. `peso` ajusta gráficos de linha mais grossa.
+const PESOS = [[2.4, 1], [1.7, .9], [1.45, .8], [1.25, .7], [1.1, .62], [1, .56]]
+function pesoDoAno(yr, anos, peso = 1) {
+  const idade = anos.filter(a => +a > +yr).length
+  const [largura, opacidade] = PESOS[Math.min(idade, PESOS.length - 1)]
+  return { largura: largura * peso, opacidade }
+}
+
+export { pesoDoAno, MARGEM, rotuloEixo, MONTHS_PT, EVENTS, EVENTS_US, fmt, fmtCompact, availableYears, buildSeasonal, buildStats, buildBimonthlyStats, latestNonNull, getValue, useTrackedYears, useFadeOut, EventDot };

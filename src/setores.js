@@ -50,13 +50,13 @@ export const SETORES = [
 // Faixa do topo: `cor` de fundo (um degrau acima do --ancora do setor, em mosaico.css) e `tom` do ícone e do nome da aba. `aba`: ícone na aba do
 // navegador. As empresas com página própria têm as delas em logos.js.
 const MARCAS = {
-  proteinas:    { cor: '#6f1631', tom: '#ffc9d1', aba: '#d6264a' },
-  rental:       { cor: '#0a4d55', tom: '#bdeff3', aba: '#0b818d' },
-  capitalgoods: { cor: '#123a76', tom: '#cfe1ff', aba: '#1769e0' },
-  transportes:  { cor: '#6b3a10', tom: '#ffd9b0', aba: '#d96c0a' },
-  agro:         { cor: '#0d4f31', tom: '#bff0d3', aba: '#14804a' },
-  software:     { cor: '#54205f', tom: '#f3ccff', aba: '#a530bd' },
-  macro:        { cor: '#322b78', tom: '#d8d4ff', aba: '#4a3fd8' },
+  proteinas:    { cor: 'var(--proteinas-f)', tom: '#ffc9d1', aba: '#d6264a' },
+  rental:       { cor: 'var(--rental-f)', tom: '#bdeff3', aba: '#0b818d' },
+  capitalgoods: { cor: 'var(--capital-f)', tom: '#cfe1ff', aba: '#1769e0' },
+  transportes:  { cor: 'var(--transportes-f)', tom: '#ffd9b0', aba: '#d96c0a' },
+  agro:         { cor: 'var(--agro-f)', tom: '#bff0d3', aba: '#14804a' },
+  software:     { cor: 'var(--software-f)', tom: '#f3ccff', aba: '#a530bd' },
+  macro:        { cor: 'var(--macro-f)', tom: '#d8d4ff', aba: '#4a3fd8' },
 }
 export const marcaDe = (setor, dataset) => (LOGOS[dataset]?.cor ? { aba: LOGOS[dataset].cor, ...LOGOS[dataset] } : MARCAS[setor])
 

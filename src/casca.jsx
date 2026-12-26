@@ -465,8 +465,7 @@ export function Carregando({ titulo, setor, dataset }) {
   const marca = marcaDe(setor, dataset)
   return (
     <div className="ms-espera" role="status" aria-label={`Carregando ${titulo}`}>
-      <div className="ms-cabeca" data-marca={dataset} style={{ '--marca': marca.cor, '--marca-tom': marca.tom }}><div><h1>{titulo}</h1><p>Buscando os dados mais recentes</p></div></div>
-      <div className="ms-espera-logo" aria-hidden="true">{LOGOS[dataset] ? <Logo nome={dataset} gira/> : <IconeDesenhado nome={setor} gira/>}</div>
+      <div className="ms-cabeca" data-marca={dataset} style={{ '--marca': marca.cor, '--marca-tom': marca.tom }}><div><h1>{titulo}</h1><p>Buscando os dados mais recentes</p></div>{LOGOS[dataset] ? <Logo nome={dataset} gira/> : <IconeDesenhado nome={setor} gira/>}</div>
       {[0, 1].map(k => (
         <div className="card ms-osso" key={k} aria-hidden="true">
           {[42, 58, 50, 72, 64, 86, 78, 90, 70, 82].map((h, i) => <i key={i} style={{ height: `${h}%`, animationDelay: `${i * 70}ms` }}/>)}

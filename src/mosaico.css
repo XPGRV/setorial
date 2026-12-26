@@ -25,6 +25,8 @@
   --capital: #1769e0;     --capital-t: #1054b8;     --capital-s: #dceaff;     --capital-n: #fff;
   --rental: #0b818d;      --rental-t: #07626c;      --rental-s: #d3f1f3;      --rental-n: #fff;
   --software: #a530bd;    --software-t: #82219a;    --software-s: #f7e2fb;    --software-n: #fff;
+  /* faixa do topo e setor selecionado no menu: a mesma cor, no claro e no escuro */
+  --proteinas-f: #6f1631; --agro-f: #0d4f31; --macro-f: #322b78; --transportes-f: #6b3a10; --capital-f: #123a76; --rental-f: #0a4d55; --software-f: #54205f;
   --par: #5c1130; --queda: #e07a1f;
   --ancora: #2c0a19;
 
@@ -59,13 +61,13 @@
   --serie-neutra: #dfe8e7;
 }
 
-[data-setor=proteinas]    { --c: var(--proteinas);   --ct: var(--proteinas-t);   --cs: var(--proteinas-s);   --cn: var(--proteinas-n); }
-[data-setor=agro]         { --c: var(--agro);        --ct: var(--agro-t);        --cs: var(--agro-s);        --cn: var(--agro-n); }
-[data-setor=macro]        { --c: var(--macro);       --ct: var(--macro-t);       --cs: var(--macro-s);       --cn: var(--macro-n); }
-[data-setor=transportes]  { --c: var(--transportes); --ct: var(--transportes-t); --cs: var(--transportes-s); --cn: var(--transportes-n); }
-[data-setor=capitalgoods] { --c: var(--capital);     --ct: var(--capital-t);     --cs: var(--capital-s);     --cn: var(--capital-n); }
-[data-setor=rental]       { --c: var(--rental);      --ct: var(--rental-t);      --cs: var(--rental-s);      --cn: var(--rental-n); }
-[data-setor=software]     { --c: var(--software);    --ct: var(--software-t);    --cs: var(--software-s);    --cn: var(--software-n); }
+[data-setor=proteinas]    { --c: var(--proteinas); --cf: var(--proteinas-f);   --ct: var(--proteinas-t);   --cs: var(--proteinas-s);   --cn: var(--proteinas-n); }
+[data-setor=agro]         { --c: var(--agro); --cf: var(--agro-f);        --ct: var(--agro-t);        --cs: var(--agro-s);        --cn: var(--agro-n); }
+[data-setor=macro]        { --c: var(--macro); --cf: var(--macro-f);       --ct: var(--macro-t);       --cs: var(--macro-s);       --cn: var(--macro-n); }
+[data-setor=transportes]  { --c: var(--transportes); --cf: var(--transportes-f); --ct: var(--transportes-t); --cs: var(--transportes-s); --cn: var(--transportes-n); }
+[data-setor=capitalgoods] { --c: var(--capital); --cf: var(--capital-f);     --ct: var(--capital-t);     --cs: var(--capital-s);     --cn: var(--capital-n); }
+[data-setor=rental]       { --c: var(--rental); --cf: var(--rental-f);      --ct: var(--rental-t);      --cs: var(--rental-s);      --cn: var(--rental-n); }
+[data-setor=software]     { --c: var(--software); --cf: var(--software-f);    --ct: var(--software-t);    --cs: var(--software-s);    --cn: var(--software-n); }
 
 /* cor escura do cabeçalho em destaque */
 :is(:root, .ms-painel-item)[data-setor=proteinas]    { --ancora: #521025; }
@@ -135,7 +137,7 @@ h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; }
 .ms-selo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--cs); color: var(--ct); flex: none; transition: background-color .14s, color .14s; }
 .ms-item.is-inicio { --cs: color-mix(in oklab, var(--tinta) 9%, transparent); --ct: var(--tinta); --c: var(--tinta); --cn: var(--bloco); }
 .ms-item:hover { background: color-mix(in oklab, var(--cs) 75%, transparent); }
-.ms-item[aria-current] { background: var(--c); color: var(--cn); box-shadow: 0 12px 22px -12px var(--c); }
+.ms-item[aria-current] { background: var(--cf, var(--c)); color: var(--cf-t, var(--cn)); box-shadow: 0 12px 22px -12px var(--cf, var(--c)); }
 [data-mode=dark] .ms-item[aria-current] { box-shadow: none; }
 .ms-item[aria-current] .ms-selo { background: color-mix(in oklab, currentColor 17%, transparent); color: inherit; }
 .ms-sub { margin: 6px 0 10px 24px; padding-left: 12px; border-left: 2px solid color-mix(in oklab, var(--c) 28%, transparent); display: grid; }
@@ -544,7 +546,9 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 /* menu: fundo do setor aberto e fundo que segue o cursor */
 .ms-menu { isolation: isolate; }
 .ms-marcador, .ms-rastro { position: absolute; z-index: -1; pointer-events: none; border-radius: 15px; }
-.ms-marcador { background: var(--c, var(--tinta)); box-shadow: 0 12px 22px -12px var(--c, transparent); }
+.ms-marcador { background: var(--cf, var(--c, var(--tinta))); box-shadow: 0 12px 22px -12px var(--cf, transparent); }
+:is(.ms-menu, .ms-setores, .ms-faixa, .ms-barra) { --cf-t: #fff; }
+:is(.ms-menu, .ms-setores) .ms-item.is-inicio, .ms-barra [aria-current]:not([data-setor] *) { --cf-t: initial; }
 [data-mode=dark] .ms-marcador { box-shadow: none; }
 .ms-rastro { left: 0; top: 0; z-index: -2; opacity: 0; background: color-mix(in oklab, var(--cs, color-mix(in oklab, var(--tinta) 9%, transparent)) 75%, transparent);
   transition: transform .26s var(--curva), width .26s var(--curva), height .26s var(--curva), background-color .2s, opacity .16s; }
@@ -601,7 +605,7 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-menu[data-carregando] .ms-submarca[data-on]::after, .ms-menu[data-carregando]:not(:has(.ms-submarca[data-on])) .ms-marcador::after {
   content: ""; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 2px; border-radius: 2px; color: var(--c);
   background: linear-gradient(currentColor, currentColor) no-repeat -60% 0 / 38% 100%; animation: ms-corre .9s ease-in-out .15s infinite; }
-.ms-menu[data-carregando] .ms-marcador::after { color: var(--cn) !important; }
+.ms-menu[data-carregando] .ms-marcador::after { color: #fff !important; }
 @keyframes ms-corre { from { background-position: -62% 0; } to { background-position: 162% 0; } }
 
 /* ícones com vida: um gesto curto quando o cursor chega */
@@ -694,7 +698,7 @@ svg [data-apagado] { opacity: .1 !important; }
   @keyframes ms-painel { from { opacity: 0; transform: translateX(-10px); } }
   .ms-faixa { display: flex; gap: 8px; margin: 0 0 16px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
   .ms-faixa button { display: flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--bloco); box-shadow: var(--sombra); color: var(--tinta2); font-size: 14px; font-weight: 600; cursor: pointer; }
-  .ms-faixa button[aria-current] { background: var(--c); color: var(--cn); }
+  .ms-faixa button[aria-current] { background: var(--cf); color: #fff; }
   .ms-mosaico { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: auto; grid-template-areas: "a a a a a a" "m m m m t t" "g g g f f f" "r r w w w w" "s s s s s s"; }
   .is-ancora .ms-graf { flex: none; height: 320px; }
   [data-bloco=m], [data-bloco=t] { height: 310px; }
@@ -730,7 +734,8 @@ svg [data-apagado] { opacity: .1 !important; }
   .ms-cabeca-lado { width: 100%; justify-content: space-between; }
   .ms-barra { position: fixed; z-index: 500; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px; border-radius: 24px; background: var(--bloco); box-shadow: var(--sombra-alta); max-width: 420px; margin: auto; }
   .ms-barra button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 52px; border: 0; background: none; border-radius: 18px; font-size: 12px; font-weight: 600; color: var(--tinta2); cursor: pointer; }
-  .ms-barra [aria-current] { background: var(--c, var(--tinta)); color: var(--cn, var(--bloco)); }
+  .ms-barra [aria-current] { background: var(--cf, var(--c, var(--tinta))); color: var(--cn, var(--bloco)); }
+  [data-setor]:not([data-setor=inicio]) .ms-barra [aria-current] { color: #fff; }
   .ms-setores { width: 100vw; max-width: none; height: fit-content; max-height: 86dvh; margin: auto 0 0; border-radius: 28px 28px 0 0; padding-bottom: 28px !important; }
   .ms-setores .ms-menu-rodape { padding-top: 14px; }
 
@@ -1200,8 +1205,6 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 
 /* carregando */
 .ms-espera { position: relative; }
-.ms-espera-logo { position: absolute; z-index: 1; left: 0; right: 0; top: 250px; display: grid; place-items: center; color: var(--ct); pointer-events: none; }
-.ms-espera-logo .ms-logo { height: 104px; width: auto; max-width: 60%; }
 .ms-espera .ms-osso i { opacity: .05; }
 
 /* legenda com o logo de cada empresa */
@@ -1227,7 +1230,7 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 }
 @keyframes ms-ic-traco { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
 @keyframes ms-ic-cheio { 0% { stroke: currentColor; stroke-width: var(--fio); stroke-dasharray: 1; stroke-dashoffset: 1; fill-opacity: 0; } 60% { stroke: currentColor; stroke-width: var(--fio); stroke-dasharray: 1; stroke-dashoffset: 0; fill-opacity: .15; } 100% { stroke: currentColor; stroke-width: 0; stroke-dasharray: 1; stroke-dashoffset: 0; fill-opacity: 1; } }
-@media (max-width: 719px) { .ms-cabeca[data-marca] { padding: 10px 18px 11px; } .ms-cabeca[data-marca] h1 { display: flex; flex-wrap: wrap; column-gap: .35em; font-size: 23px; } .ms-cabeca[data-marca] h1 span { margin: 0; } .ms-cabeca > .ms-logo { height: 36px; width: calc(36px * var(--prop, 1)); } .ms-espera-logo .ms-logo { height: 84px; } .ms-espera-logo { top: 230px; } }
+@media (max-width: 719px) { .ms-cabeca[data-marca] { padding: 10px 18px 11px; } .ms-cabeca[data-marca] h1 { display: flex; flex-wrap: wrap; column-gap: .35em; font-size: 23px; } .ms-cabeca[data-marca] h1 span { margin: 0; } .ms-cabeca > .ms-logo { height: 36px; width: calc(36px * var(--prop, 1)); } }
 
 /* busca: logos das empresas à direita */
 .ms-achados button { grid-template-columns: 36px 1fr auto; }

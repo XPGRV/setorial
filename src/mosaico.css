@@ -1194,9 +1194,10 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 .ms-espera .ms-osso i { opacity: .05; }
 
 /* legenda com o logo de cada empresa */
-.ciclo-legend.is-marcas { gap: 8px 12px; align-items: center; }
-.is-marcas .legend-year { display: inline-flex; align-items: center; gap: 9px; min-height: 36px; padding: 4px 10px !important; }
-.is-marcas .ms-logo { height: var(--alt); width: calc(var(--alt) * var(--prop)); flex: none; }
+.ciclo-legend.is-marcas { gap: 4px 8px; align-items: center; }
+.is-marcas .legend-year { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 7px !important; }
+/* .72: tamanho geral dos logos na legenda */
+.is-marcas .ms-logo { --a: calc(var(--alt) * .72); height: var(--a); width: calc(var(--a) * var(--prop)); flex: none; }
 [data-mode=dark] .is-marcas .ms-logo { --cor-parte: color-mix(in oklab, currentColor 72%, #fff); }
 [data-mode=dark] .is-marcas .ms-logo[data-logo=localiza] g + g { --cor-parte: #e9f3ea !important; }
 /* só se desenha quando a legenda chega à tela */

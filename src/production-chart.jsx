@@ -1,4 +1,5 @@
 import React from 'react'
+import { Lapis, Notas, escalaAnual, gradeDe, naGrade, periodoDe } from './notas-grafico.jsx'
 import { LinhaDoTempo } from './linha-do-tempo.jsx'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { EventDot, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
@@ -159,6 +160,7 @@ function ProductionChart({
   showForecast,
   events = [],
   showEvents = true,
+  notas = null,
 }) {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
@@ -321,6 +323,14 @@ function ProductionChart({
   const eventosDoTri = hover => hover != null && showEvents
     ? events.filter(ev => Math.ceil(ev.month / 3) - 1 === hover && allShownYears.includes(ev.year))
     : [];
+
+  // no ano em comparação, as anotações se prendem à revisão mais nova, a que a linha cheia mostra
+  const doAno = yr => { const s = compYears.includes(yr) ? indexedB[yr] : histSeries[yr]; return (s?.values || []).map((v, i) => (showForecast || !compYears.includes(yr) || !s.forecast[i] ? v : null)); };
+  const escalaNotas = notas && escalaAnual({
+    porAno: Object.fromEntries(allShownYears.map(yr => [yr, naGrade(doAno(yr))])), anos: allShownYears, corDe: yearColor, foco: selYear ? String(selYear) : null,
+    grade: gradeDe(QUARTERS), area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: 'mi lb', casas: 0, fmt: fmtVal, xDe: doy => x(periodoDe(doy, 4)),
+    y, valorEm: py => yMin + (1 - (py - padT) / chartH) * (yMax - yMin),
+  });
 
   return (
     <div className="chart-wrap">
@@ -570,6 +580,7 @@ function ProductionChart({
           })}
 
         {/* Hover crosshair + dots — rendered after events, so dots cover event markers */}
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover != null && (
           <g pointerEvents="none">
             <line x1={x(hover)} x2={x(hover)} y1={padT} y2={H-padB} stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
@@ -615,6 +626,7 @@ function ProductionChart({
         <line x1={padL} x2={W-padR} y1={H-padB} y2={H-padB} className="axis-line"/>
         <line x1={padL} x2={padL}   y1={padT}    y2={H-padB} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       {/* Hover card */}
       <Cursor de={cursor}>{(hover, mouseY) => { const eventsInHoverQ = eventosDoTri(hover); return hover != null && (() => {
@@ -935,6 +947,7 @@ function ProductionCard({
         showForecast={showForecast}
         events={events}
         showEvents={showEvents}
+        notas={cardId}
       />
       {pair?.b && summaries[normalizeSummaryKey(pair.b)] && (
         <div className="rx-recolhe" data-aberto={showForecast || undefined}><div><div className="forecast-summary">

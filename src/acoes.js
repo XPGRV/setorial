@@ -3,14 +3,13 @@ import { definirCheio, soLeitura } from './cursor.jsx'
 import { telaCelular } from './tamanho-grafico.js'
 import { alternarFavorito, favorito } from './favoritos.js'
 import { transicao, podeAnimar } from './abertura.js'
-import { abrirLapis, aceitaNotas, fecharLapis, ouvirNotas, verNotas } from './notas.js'
+import { abrirLapis, fecharLapis, ouvirNotas, verNotas } from './notas.js'
 
 // Botões em cada cartão com gráfico, ao lado do selo "Atualizado": medir entre
 // dois pontos (a régua está em interacao.js), copiar como imagem e tela cheia.
 
 const traco = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
 const IC = {
-  medir: traco('<path d="M4 5v14M20 5v14M7.500 12h9M10 9l-3 3 3 3M14 9l3 3-3 3"/>'),
   lapis: traco('<path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19l-4 1zM14.500 6.500l3 3"/>'),
   copiar: traco('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.500 4H15"/>'),
   certo: traco('<path d="M5 12.500l4.500 4.500L19 7.500"/>'),
@@ -45,10 +44,12 @@ function marcarEstrela(b, sim) {
   rotular(b, sim ? 'Tirar de Meus gráficos' : 'Pôr em Meus gráficos, na página inicial')
 }
 
+// O gráfico que aceita anotações diz o nome com que elas são guardadas
+const nomeNotas = card => card?.querySelector('.ms-notas')?.dataset.nome
 // O lápis acompanha a barrinha e avisa quando há anotações escondidas
 function marcarLapis(b) {
-  const { graf, ocultos, notas } = verNotas(), id = b.closest('.card')?.dataset.cardId, some = ocultos.includes(id) && notas.some(n => n.graf === id)
-  b.setAttribute('aria-pressed', graf === id)
+  const { graf, ocultos, notas } = verNotas(), id = nomeNotas(b.closest('.card')), some = ocultos.includes(id) && notas.some(n => n.graf === id)
+  b.setAttribute('aria-pressed', !!id && graf === id)
   b.toggleAttribute('data-ocultas', some)
   rotular(b, some ? 'Anotar no gráfico (há anotações escondidas)' : 'Anotar no gráfico')
 }
@@ -61,16 +62,11 @@ function porBotoes() {
     if (!caixa) {
       caixa = document.createElement('span')
       caixa.className = 'ms-acoes'
-      // onde há anotações, a régua fica dentro da barrinha do lápis
-      const medir = aceitaNotas(card.dataset.cardId) ? botao('lapis', 'Anotar no gráfico') : botao('medir', 'Medir entre dois pontos')
-      medir.setAttribute('aria-pressed', 'false')
-      caixa.append(botao('estrela', ''), medir, botao('copiar', 'Copiar gráfico como imagem'), botao('abrir', 'Ver em tela cheia'))
+      caixa.append(botao('estrela', ''), botao('lapis', ''), botao('copiar', 'Copiar gráfico como imagem'), botao('abrir', 'Ver em tela cheia'))
     }
     const estrela = caixa.querySelector('[data-acao=estrela]'), ficha = fichaDe(card)
     estrela.hidden = !ficha
     if (ficha) marcarEstrela(estrela, favorito(ficha))
-    const medir = caixa.querySelector('[data-acao=medir]')
-    if (medir) medir.hidden = !card.querySelector('svg[data-mede]')
     // junto do selo de status; sem ele, no mesmo canto
     const selo = card.querySelector('.ds-card-host')
     if (selo) {
@@ -84,7 +80,8 @@ function porBotoes() {
       card.append(canto)
     }
     const lapis = caixa.querySelector('[data-acao=lapis]')
-    if (lapis) marcarLapis(lapis)
+    lapis.hidden = !nomeNotas(card) // sem anotações, também não há o que medir
+    marcarLapis(lapis)
   })
 }
 
@@ -415,7 +412,7 @@ export function ligarAcoes() {
       const sim = favorito(ficha)
       marcarEstrela(b, sim)
       avisar(b, sim ? 'Em Meus gráficos' : 'Tirado de Meus gráficos')
-    } else if (b.dataset.acao === 'lapis') { const id = card.dataset.cardId; if (verNotas().graf === id) fecharLapis(); else abrirLapis(id) }
+    } else if (b.dataset.acao === 'lapis') { const id = nomeNotas(card); if (verNotas().graf === id) fecharLapis(); else abrirLapis(id) }
     else if (b.dataset.acao === 'copiar') copiar(card, b)
     else if (b.dataset.acao === 'abrir') abrir(card)
     else if (b.dataset.acao === 'fechar') fechar()

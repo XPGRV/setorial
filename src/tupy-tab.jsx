@@ -1,5 +1,6 @@
 import { ehCelular } from './tamanho-grafico.js'
 import React from 'react'
+import { Lapis, Notas, escalaContinua } from './notas-grafico.jsx'
 import { Cursor, useCheio, useCursor, useTamanho } from './cursor.jsx'
 import { MONTHS_PT, fmt, fmtCompact, useFadeOut, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
@@ -514,7 +515,7 @@ function NetOrdersCard({ data, field = 'net_orders', title = 'Net Orders', cardI
           showStats={showStats} showEvents={showMonthEvents}
           events={monthEvents} chartStyle={chartStyle}
           accent={TUPY_CHART_ACCENT} unit={UNIT} decimals={0}
-          height={260}
+          height={260} notas={cardId}
         />
       ) : (
         <AnnualBarsChart
@@ -554,7 +555,7 @@ function axisRange(vals, padFrac = 0.08, target = 4) {
   return { min, max, ticks };
 }
 
-function FreightPanels({ rows, showAvg }) {
+function FreightPanels({ rows, showAvg, notas = null }) {
   const cursor = useCursor();
   const { W } = useTamanho(260, cursor), cheia = useCheio(cursor)?.altura;
   const padL = MARGEM.dupla, padR = MARGEM.dir;
@@ -600,6 +601,14 @@ function FreightPanels({ rows, showAvg }) {
   const gid = 'tupy-linehaul-grad';
 
   const cima = `${padL} ${topT} ${W - padR} ${topT + topH}`, baixo = `${padL} ${botT} ${W - padR} ${botT + botH}`;
+  const eixoNotas = (m, r, y, area, lado) => ({ chave: m.key, nome: m.label, un: FREIGHT_UNIT, casas: 2, fmt: fmt2, y, area, lado, valorEm: py => r.min + (1 - (py - area[1]) / (area[3] - area[1])) * (r.max - r.min) });
+  const deCima = [padL, topT, W - padR, topT + topH], deBaixo = [padL, botT, W - padR, botT + botH];
+  const escalaNotas = notas && escalaContinua({
+    linhas: pts, campos: [L, { ...B, eixo: 1 }, { ...D, eixo: 2 }], foco: null, area: [padL, topT, W - padR, botT + botH], W, H, fixo: true,
+    t: tOf, xDe: x, tEm: px => t0 + ((px - padL) / chartW) * (t1 - t0),
+    eixos: [eixoNotas(L, rL, yL, deBaixo), eixoNotas(B, rB, yB, deCima, 'e'), eixoNotas(D, rD, yD, deCima)],
+  });
+
   return (
     <div className="chart-wrap">
       <svg {...cursor.svg(true)} data-area={baixo} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
@@ -650,6 +659,7 @@ function FreightPanels({ rows, showAvg }) {
         </g>
         <line x1={padL} x2={W - padR} y1={botT + botH} y2={botT + botH} className="axis-line"/>
 
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{hover => { const hx = hover ? x(tOf(hover)) : 0; return hover && (
           <g>
             <line x1={hx} x2={hx} y1={topT} y2={botT + botH} stroke="var(--fg)" strokeOpacity="0.25"/>
@@ -659,6 +669,7 @@ function FreightPanels({ rows, showAvg }) {
           </g>
         ) }}</Cursor></g>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
       <Cursor de={cursor}>{hover => { const hx = hover ? x(tOf(hover)) : 0; return hover && (
         <div className="hover-card" style={{
           left: `${(hx / W * 100).toFixed(1)}%`, top: Math.round(H * 0.42),
@@ -789,10 +800,10 @@ function FreightCard({ data }) {
           showStats={showStats} showEvents={false} events={[]}
           accent={TUPY_CHART_ACCENT}
           unit={FREIGHT_UNIT} decimals={2}
-          chartId="tupy-linehaul"
+          chartId="tupy-linehaul" notas="card-tupy-freight|s"
         />
       ) : (<>
-        <FreightPanels rows={histRows} showAvg={showAvg}/>
+        <FreightPanels rows={histRows} showAvg={showAvg} notas="card-tupy-freight"/>
         <div className="ciclo-legend">
           {[FM.linehaul, FM.van_spot, FM.diesel_mile].map(f => (
             <span key={f.key} className="legend-year" style={{ padding: '2px 6px' }}>
@@ -822,7 +833,7 @@ function niceAxis(maxV, target = 5) {
   return { max, ticks };
 }
 
-function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], height = 260, chartId, actualUntil = null }) {
+function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], height = 260, chartId, actualUntil = null, notas = null }) {
   const cursor = useCursor();
   const { W, H } = useTamanho(height, cursor);
   const shown = series.filter(s => visible[s.key]);
@@ -876,6 +887,16 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
   const eixo = (a, f) => f === fmtPctAxis ? v => rotuloEixo(a.ticks.map(t => t * 100), '%')(v * 100) : rotuloEixo(a.ticks);
   const fmtFor = s => s.axis === 'right' ? rightFmt : leftFmt;
 
+  const eixoNotas = (a, f, y, chave, lado) => {
+    const pct = f === fmtPctAxis, mult = pct ? 100 : 1;
+    return { chave, un: pct ? '%' : '', lado, mult, casas: pct ? 3 : f === fmtK ? 0 : 2, fmt: f, y, valorEm: py => (1 - (py - padT) / chartH) * a.max };
+  };
+  const escalaNotas = notas && escalaContinua({
+    linhas: pts, foco: null, area: [padL, padT, W - padR, H - padB], W, H, fixo: true, t: tMonth, xDe: x, tEm: px => t0 + (px - padL - slot / 2) / slot / 12,
+    campos: shown.map(s => ({ ...s, eixo: s.axis === 'right' ? 1 : 0 })),
+    eixos: [eixoNotas(aL, leftFmt, yL, 'esq', hasRight ? 'e' : 'd'), ...(hasRight ? [eixoNotas(aR, rightFmt, yR, 'dir')] : [])],
+  });
+
   return (
     <div className="chart-wrap">
       <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
@@ -927,6 +948,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
           ))}
         </g>
         <line x1={padL} x2={W - padR} y1={padT + chartH} y2={padT + chartH} className="axis-line"/>
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{hover => { const hx = hover ? x(tMonth(hover)) : 0; return hover && (
           <g>
             <line x1={hx} x2={hx} y1={padT} y2={padT + chartH} stroke="var(--fg)" strokeOpacity="0.25"/>
@@ -936,6 +958,7 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
           </g>
         ) }}</Cursor></g>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
       <Cursor de={cursor}>{hover => { const hx = hover ? x(tMonth(hover)) : 0; return hover && (
         <div className="hover-card" style={{
           left: `${(hx / W * 100).toFixed(1)}%`, top: 20,
@@ -1024,7 +1047,7 @@ function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, re
         </div>
       </div>
       <ComboChart rows={filtered} series={series} visible={visible} leftFmt={leftFmt} rightFmt={rightFmt}
-        refLines={refLines} height={height} chartId={cardId} actualUntil={actualUntil}/>
+        refLines={refLines} height={height} chartId={cardId} actualUntil={actualUntil} notas={cardId}/>
       <div className="ciclo-legend">
         {series.map(s => (
           <span key={s.key} className="legend-year" onClick={() => toggle(s.key)}

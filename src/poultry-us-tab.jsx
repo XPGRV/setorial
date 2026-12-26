@@ -1,5 +1,6 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
+import { Lapis, Notas, escalaAnual, escalaContinua } from './notas-grafico.jsx'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { EventDot, MONTHS_PT, fmt, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
@@ -78,7 +79,7 @@ function buildDailyStatsUS(byYear, histYears) {
 // ── Chart ─────────────────────────────────────────────────────────────────────
 const FrangoUSChart = ({
   byYear, allYears, selectedYears, pinnedYear, setPinnedYear,
-  chartStyle, showStats, showEvents, events, accent, unit, decimals = 3, chartId = 'us',
+  chartStyle, showStats, showEvents, events, accent, unit, decimals = 3, chartId = 'us', notas = null,
 }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
@@ -187,6 +188,13 @@ const FrangoUSChart = ({
   };
 
   const gradId = `frango-us-grad-${chartId}`;
+
+  const escalaNotas = notas && escalaAnual({
+    porAno: byYear, anos: sortedAsc, corDe: yearColor, foco: pinnedYear ? String(pinnedYear) : null,
+    area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: unit, casas: decimals, fmt: v => fmt(v, { decimals }),
+    xDe: xFn, doyEm: px => 1 + ((px - padL) / chartW) * 364,
+    y: yFn, valorEm: py => vMin + (1 - (py - padT) / chartH) * (vMax - vMin),
+  });
 
   return (
     <div className="chart-wrap">
@@ -313,6 +321,7 @@ const FrangoUSChart = ({
           );
         })}
 
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover != null && (
           <g>
             <line x1={xFn(hover)} x2={xFn(hover)} y1={padT} y2={H-padB} stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
@@ -335,6 +344,7 @@ const FrangoUSChart = ({
         <line x1={padL} x2={W-padR} y1={H-padB} y2={H-padB} className="axis-line"/>
         <line x1={padL} x2={padL}   y1={padT}    y2={H-padB} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       <Cursor de={cursor}>{(hover, mouseY) => hover != null && (() => {
         const rows = [...sortedAsc].reverse()
@@ -698,7 +708,7 @@ const FrangoUSPriceCard = ({ data, accent }) => {
         events={EVENTS_FRANGO_US}
         accent={accent}
         unit={seriesMeta.unit}
-        chartId="us-frango-price"
+        chartId="us-frango-price" notas={`us-frango-price|${activeSeries}`}
       />
     </section>
   );
@@ -822,6 +832,7 @@ const FrangoUSSimpleCard = ({ data, seriesKey, cardId, title, eyebrow, unit, eve
           accent={accent}
           unit={unit}
           decimals={decimals}
+          notas={cardId}
         />
       ) : (
         <FrangoUSChart
@@ -834,7 +845,7 @@ const FrangoUSSimpleCard = ({ data, seriesKey, cardId, title, eyebrow, unit, eve
           accent={accent}
           unit={unit}
           decimals={decimals}
-          chartId={cardId}
+          chartId={cardId} notas={cardId}
         />
       )}
       {obs && (
@@ -857,7 +868,7 @@ function filterRatioByRange(rows, rangeYears) {
   return rows.filter(r => r.year * 12 + r.month > cutOrd);
 }
 
-const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle }) => {
+const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, notas = null }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
   const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 32;
@@ -940,6 +951,12 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle }) => {
     setMouseY(prev => Math.abs(prev - py) < 16 ? prev : py);
   };
 
+  const escalaNotas = notas && escalaContinua({
+    linhas: rows, campos: [{ key: 'poultry_beef_ratio', label: 'Ratio', color: RATIO_ACCENT }], foco: null, area: [padL, padT, W - padR, H - padB], W, H, fixo: true, casas: 3, fmt: v => fmt(v, { decimals: 3 }),
+    t: tOf, xDe: t => padL + ((t - tFirst) / span) * chartW, tEm: px => tFirst + ((px - padL) / chartW) * span,
+    y: yOf, valorEm: py => vMin + (1 - (py - padT) / chartH) * (vMax - vMin),
+  });
+
   return (
     <div className="chart-wrap">
       <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
@@ -984,6 +1001,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle }) => {
         <line x1={padL} x2={W - padR} y1={meanY} y2={meanY}
           stroke="var(--fg)" strokeOpacity="0.45" strokeWidth={1} strokeDasharray="4 3"/>
 
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover && (
           <g>
             <line x1={xOf(hover)} x2={xOf(hover)} y1={padT} y2={H - padB}
@@ -996,6 +1014,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle }) => {
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
         <line x1={padL} x2={padL}     y1={padT}     y2={H - padB} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       <Cursor de={cursor}>{(hover, mouseY) => hover && (() => {
         const xPos    = xOf(hover);
@@ -1101,6 +1120,7 @@ const PoultryBeefCard = ({ data }) => {
         filteredRows={filteredRows}
         mean={mean}
         chartStyle={chartStyle}
+        notas="us-poultry-beef"
       />
     </section>
   );
@@ -1115,7 +1135,7 @@ const NC_WEEKLY_COLORS = [
   'oklch(0.65 0.18 280)',  // lilás
 ];
 
-function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries }) {
+function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries, notas = null }) {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
   const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 32;
@@ -1196,6 +1216,12 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
     setMouseY(prev => Math.abs(prev - py) < 16 ? prev : py);
   };
 
+  const escalaNotas = notas && escalaContinua({
+    linhas: rows, campos: fields, foco: pinnedSeries, area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: 'US¢/lb', casas: 2, fmt: v => fmt(v, { decimals: 2 }),
+    t: tOf, xDe: t => padL + ((t - tFirst) / span) * chartW, tEm: px => tFirst + ((px - padL) / chartW) * span,
+    y: yOf, valorEm: py => vMin + (1 - (py - padT) / chartH) * (vMax - vMin),
+  });
+
   return (
     <div className="chart-wrap">
       <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
@@ -1246,6 +1272,7 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
           ))}
         </g>
 
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover && (
           <g>
             <line x1={xOf(hover)} x2={xOf(hover)} y1={padT} y2={H - padB}
@@ -1269,6 +1296,7 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
         <line x1={padL} x2={padL}     y1={padT}     y2={H - padB} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       <Cursor de={cursor}>{(hover, mouseY) => hover && (() => {
         const xPos = xOf(hover), isRight = xPos > W * 0.75;
@@ -1386,7 +1414,7 @@ function NcWeeklyCard({ data, modeToggle }) {
       </div>
 
       <NcWeeklyChart rows={rows} fields={fields} chartStyle={chartStyle}
-        pinnedSeries={pinnedSeries} setPinnedSeries={setPinnedSeries}/>
+        pinnedSeries={pinnedSeries} setPinnedSeries={setPinnedSeries} notas="us-national-composite|semanal"/>
     </section>
   );
 }

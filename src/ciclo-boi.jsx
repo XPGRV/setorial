@@ -1,11 +1,12 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
+import { Lapis, Notas, escalaContinua } from './notas-grafico.jsx'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { MONTHS_PT, useFadeOut, MARGEM, rotuloEixo } from './data-utils.jsx'
 
 // Ciclo do Boi — série temporal contínua: %Fêmeas no abate + MM12
 
-const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
+const CicloDoBoi = ({ data, accent, events = [], showEvents = true, notas = null }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
   const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 40;
@@ -77,6 +78,13 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
     ? events.find(ev => { const evT = ev.year + (ev.month - 1) / 12; return Math.abs(hover.t - evT) < 0.09; })
     : null;
 
+  const escalaNotas = notas && escalaContinua({
+    linhas: points.map((p, i) => ({ ...p, mm: mm12[i - 11]?.mm })), campos: [{ key: 'v', label: '%Fêmeas', color: rawColor, fmt: v => v.toFixed(0) }, { key: 'mm', label: 'MM12', color: accent }], foco: null,
+    area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: '%', casas: 1, fmt: v => v.toFixed(1).replace('.', ','),
+    t: r => r.year + (r.month - 1) / 12, xDe: xs, tEm: px => tMin + ((px - padL) / chartW) * (tMax - tMin),
+    y: ys, valorEm: py => vMin + (1 - (py - padT) / chartH) * (vMax - vMin),
+  });
+
   return (
     <div className="chart-wrap">
       <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
@@ -114,6 +122,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
         )}
 
         {/* Hover */}
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover && (
           <g>
             <line x1={xs(hover.t)} x2={xs(hover.t)} y1={padT} y2={H - padB}
@@ -158,6 +167,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
           );
         }) }}</Cursor>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       <Cursor de={cursor}>{(hover, mouseY) => { const nearEvent = acharEvento(hover); return hover && (() => {
         const xPos = xs(hover.t);

@@ -1,7 +1,6 @@
 import { BarraPeriodo } from './barra-periodo.jsx'
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import { Lapis, Notas, escalaContinua } from './notas-grafico.jsx'
-import { aceitaNotas } from './notas.js'
 import React from 'react'
 import { Cursor, useAltura, useCursor } from './cursor.jsx'
 import { useFadeOut, fmt, MARGEM, rotuloEixo } from './data-utils.jsx'
@@ -53,7 +52,7 @@ function filterByRangeYears(rows, field, rangeYears) {
   return valid.filter(r => r.year * 12 + r.month - 1 > cutOrd);
 }
 
-function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height = 260, events = [], showEvents = true, chartStyle = 'line', zeroBaseline = false, highlightZero = false, endPaddingMonths = 0, bottomPadding = 32, connectGaps = false, onZoom, onResetZoom, mmField = null, showMM = false, mmLabel = 'MM12M', mmColor = 'oklch(0.78 0.16 70)', seriesLabel = 'Valor', quarterMarkers = false, quarterMarkerField = null, quarterMarkerColor = 'oklch(0.68 0.22 25)', yMaxOverride = null, children }) {
+function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height = 260, notas = null, events = [], showEvents = true, chartStyle = 'line', zeroBaseline = false, highlightZero = false, endPaddingMonths = 0, bottomPadding = 32, connectGaps = false, onZoom, onResetZoom, mmField = null, showMM = false, mmLabel = 'MM12M', mmColor = 'oklch(0.78 0.16 70)', seriesLabel = 'Valor', quarterMarkers = false, quarterMarkerField = null, quarterMarkerColor = 'oklch(0.68 0.22 25)', yMaxOverride = null, children }) {
   const cursor = useCursor();
   const reactId = React.useId().replace(/[^a-z0-9-]/gi, '');
   const svgRef = React.useRef(null);
@@ -233,6 +232,13 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
     && [3, 6, 9, 12].includes(hovered.row.month)
     && hovered.row[markerField] != null);
 
+  const escalaNotas = notas && escalaContinua({
+    linhas: valid, foco: null, area: [padL, padT, W - padR, H - padB], W, H, un: unit, casas: decimals, fmt,
+    campos: [{ key: field, label: seriesLabel, color: accent }, showMMLine && { key: mmField, label: mmLabel, color: mmColor }].filter(Boolean),
+    t: r => r.year * 12 + r.month - 1, xDe: xOf_ord, tEm: ordAtX,
+    y: yOf, valorEm: py => yMin + (1 - (py - padT) / chartH) * (yMax - yMin),
+  });
+
   return (
     <div style={{position:'relative', animation:'rx-fade-in 0.5s ease-out'}}>
       <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} ref={svgRef} className="chart-svg" width="100%" height={H}
@@ -344,6 +350,7 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
           style={{ visibility: 'hidden' }}/>
 
         {/* Hover crosshair */}
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{hovered => hovered && (
           <g>
             <line x1={hovered.x} x2={hovered.x} y1={padT} y2={padT + chartH}
@@ -353,6 +360,7 @@ function ContinuousChart({ rows, field, accent, unit = '', decimals = 1, height 
           </g>
         )}</Cursor></g>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       {/* Tooltip — mesmo estilo do SeasonalChart */}
       <Cursor de={cursor}>{hovered => { const hoverIsQuarter = ehTrimestre(hovered); return hovered && (() => {
@@ -511,7 +519,7 @@ function ContinuousCard({ cardId, title, sub, accent, data, dataset, field, unit
       </div>
 
       <ContinuousChart
-        rows={rows} field={field} accent={accent}
+        rows={rows} field={field} accent={accent} notas={cardId}
         unit={unit} decimals={decimals} height={height}
         events={eventsData} showEvents={false}
         chartStyle={chartStyle}
@@ -1064,7 +1072,7 @@ function MultiContinuousCard({ cardId, title, sub, rows, fields, unit = '', deci
         domainStart={rangeNum === 'all' && !zoom ? domainStart : null}
         onZoom={enableZoom ? applyZoom : null}
         onResetZoom={enableZoom ? () => setZoom(null) : null}
-        notas={aceitaNotas(cardId) ? cardId : null}
+        notas={cardId}
       />
       <BarraPeriodo linhas={rows} vista={filteredRows} campo={fields[0].key} t={tOfRow}
         aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>

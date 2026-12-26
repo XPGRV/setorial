@@ -11,11 +11,9 @@ import React from 'react'
 //   regua  { de, ate, serie? }           os valores são lidos de novo a cada desenho;
 //                                         dx e dy, se o quadro foi mudado de lugar
 // `data` é AAAA-MM-DD no gráfico contínuo e MM-DD no sazonal, em que `serie` é o ano.
+// `graf` é o nome do gráfico: o do cartão e, quando ele troca de visão ou de série,
+// também qual delas. Mudar um nome esconde as anotações já feitas nele.
 // Tudo fica só neste navegador.
-
-// Gráficos com anotações nesta primeira etapa
-const PILOTO = new Set(['card-agro-soy-price', 'card-cattle'])
-export const aceitaNotas = id => PILOTO.has(id)
 
 export const CORES = [['tinta', 'Neutra'], ['vermelho', 'Vermelha'], ['ambar', 'Âmbar'], ['azul', 'Azul'], ['verde', 'Verde']]
 export const TEXTO_MAX = 160, ROTULO_MAX = 40
@@ -47,6 +45,7 @@ function ler() {
 let estado = { ...ler(), graf: null, ferramenta: null, escolhida: null, digitar: false, erro: false }
 const ouvintes = new Set()
 const por = novo => { estado = { ...estado, ...novo }; ouvintes.forEach(f => f()) }
+export const trocou = () => por({})
 export const ouvirNotas = f => { ouvintes.add(f); return () => ouvintes.delete(f) }
 export const verNotas = () => estado
 export const useNotas = () => React.useSyncExternalStore(ouvirNotas, verNotas)
@@ -150,11 +149,11 @@ export function restaurarCopia(conteudo) {
 
 // ── Datas ────────────────────────────────────────────────────────────────────
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-const ANTES = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
+export const ANTES = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
 const dois = n => String(n).padStart(2, '0')
 export const isoDe = r => `${r.year}-${dois(r.month)}-${dois(r.day || 1)}`
 const partes = d => d.split('-').map(Number)
-export const tempoDe = d => { const [a, m, x] = partes(d); return a + (m - 1) / 12 + (x - 1) / 365.25 }
+export const deIso = d => { const [year, month, day] = partes(d); return { year, month, day } }
 export const doyDe = d => { const [m, x] = partes(d).slice(-2); return ANTES[m - 1] + x }
 export const deDoy = doy => { let m = 11; while (m && doy <= ANTES[m]) m--; return `${dois(m + 1)}-${dois(doy - ANTES[m])}` }
 export function escreverData(d, comDia = true) {

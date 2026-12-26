@@ -1,6 +1,7 @@
 import { BarraPeriodo } from './barra-periodo.jsx'
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
+import { Lapis, Notas, escalaContinua } from './notas-grafico.jsx'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { MONTHS_PT, fmt, useFadeOut, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { ContinuousCard, ContinuousChart, computeMM12, computeMovingAverage } from './continuous-chart.jsx'
@@ -80,7 +81,7 @@ export function Dropdown({ label, children, width = 200 }) {
 }
 
 // ── Gráfico multi-linha diário contínuo ──────────────────────────────────────
-export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey, chartId = 'weg', decimals = 1, onZoom, onResetZoom, children }) {
+export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey, chartId = 'weg', decimals = 1, onZoom, onResetZoom, children, notas = null, unidade = '' }) {
   const cursor = useCursor();
   const { W, H } = useTamanho(340, cursor);
   const padL = MARGEM.esq, padR = MARGEM.dir, padT = 18, padB = 32;
@@ -218,6 +219,12 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
   const gradId = key => `weg-grad-${chartId}-${key}`;
   const visForTip = pinnedKey ? peers.filter(p => p.key === pinnedKey) : peers;
 
+  const escalaNotas = notas && escalaContinua({
+    linhas: rows, campos: peers, foco: pinnedKey, area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: unidade, casas: decimals, fmt: v => fmt(v, { decimals }),
+    t: tOf, xDe: t => padL + ((t - geom.tFirst) / geom.span) * chartW, tEm: tAtPx,
+    y: yOf, valorEm: py => geom.vMin + (1 - (py - padT) / chartH) * (geom.vMax - geom.vMin),
+  });
+
   return (
     <div className="chart-wrap">
       <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
@@ -268,6 +275,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
           fill="var(--accent)" fillOpacity="0.12" stroke="var(--accent)" strokeOpacity="0.5" strokeWidth="1"
           pointerEvents="none" style={{ visibility: 'hidden' }}/>
 
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover && (
           <g>
             <line x1={xOf(hover)} x2={xOf(hover)} y1={padT} y2={H - padB}
@@ -285,6 +293,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
         <line x1={padL} x2={padL} y1={padT} y2={H - padB} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       <Cursor de={cursor}>{(hover, mouseY) => hover && (() => {
         const xPos = xOf(hover);
@@ -465,7 +474,7 @@ function WegPeersCard({ data, metric = 'price' }) {
 
       <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle}
         pinnedKey={pinnedKey} setPinnedKey={setPinnedKey}
-        chartId={m.chartId} decimals={m.decimals}
+        chartId={m.chartId} decimals={m.decimals} notas={m.cardId} unidade={m.rebase ? 'Base 100' : 'x'}
         onZoom={applyZoom} onResetZoom={() => setZoom(null)}>
       <BarraPeriodo linhas={allRows} vista={filtered} campo={(peers[0]?.key || 'weg') + m.suffix} t={tOf}
         aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>
@@ -728,7 +737,7 @@ function WegTransformerExportsSection({ data, accent }) {
         </div>
 
         <ContinuousChart
-          rows={filteredRows} field={field} accent={accent}
+          rows={filteredRows} field={field} accent={accent} notas={`card-weg-transformadores-exportacoes|${mainScope}`}
           unit="US$ mil" decimals={0} height={390}
           chartStyle={chartStyle}
           mmField="mm12" showMM={showMM} seriesLabel="Exportações"
@@ -859,7 +868,7 @@ function WegEieExportsSection({ data, accent }) {
         </div>
 
         <ContinuousChart
-          rows={filteredRows} field={field} accent={accent}
+          rows={filteredRows} field={field} accent={accent} notas={`card-weg-eie-exportacoes|${mainScope}`}
           unit="US$ mil" decimals={0} height={390}
           chartStyle={chartStyle}
           mmField="mm3" showMM={showMM} mmLabel="MM3M" seriesLabel="Exportações"

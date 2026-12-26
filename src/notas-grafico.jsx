@@ -1,17 +1,22 @@
 import React from 'react'
 import { flushSync } from 'react-dom'
-import { CORES, deDoy, isoDe, ROTULO_MAX, TEXTO_MAX, abrirLapis, alterar, alternarOcultas, apagar, apagarTodas, baixarCopia, criar, desfazer, doyDe, duracao, escolher, escreverData, fecharLapis, podeDesfazer, restaurarCopia, salvar, tempoDe, usarFerramenta, useNotas, verNotas } from './notas.js'
+import { ANTES, CORES, deDoy, deIso, isoDe, ROTULO_MAX, TEXTO_MAX, abrirLapis, alterar, alternarOcultas, apagar, apagarTodas, baixarCopia, criar, desfazer, doyDe, duracao, escolher, escreverData, fecharLapis, podeDesfazer, restaurarCopia, salvar, trocou, usarFerramenta, useNotas, verNotas } from './notas.js'
 import { comparar, desligarRegua } from './interacao.js'
 import { ehCelular } from './tamanho-grafico.js'
 
 // Desenho e edição das anotações (o que fica guardado está em notas.js).
 //
 // Cada gráfico entrega a sua `escala`, na medida do próprio desenho:
-//   area [x0, y0, x1, y1], W, H, un (unidade), casas, fmt(v)
+//   area [x0, y0, x1, y1], W, H
 //   anual                um ano por linha; as datas não têm ano
-//   x(data), y(valor)    onde fica; dataEm(x), valorEm(y): o caminho inverso
-//   series [{ id, nome, cor }] à vista; foco: a isolada pela legenda, ou null
+//   x(data), dataEm(x)   onde fica a data e o caminho inverso; dataTxt(data): por extenso
+//   series [{ id, nome, cor, eixo, fmt }] à vista (fmt, se escrita com outras casas); foco: a isolada pela legenda, ou null
 //   ponto(serie, data)   { x, y, v, data } do dado mais perto, ou null fora da vista
+//   eixos                quase sempre um. Cada um tem un (unidade), casas, fmt(v), y(valor)
+//                        e valorEm(y); se preciso, chave (o que guarda o nível, quando a
+//                        unidade se repete), lado 'e' (números à esquerda), area (quando
+//                        ocupa só parte do desenho), nome (na escolha da escala), mult (100 para fração mostrada em %)
+//                        e campo(v), o número como se escreve na caixa de edição
 // Quando a escala muda, as anotações andam no mesmo tempo e na mesma curva das
 // linhas (movimento.js), cada uma inteira: caixa, texto e seta não se separam.
 
@@ -19,7 +24,9 @@ const escalas = new WeakMap() // svg → { graf, escala }
 const entre = (v, a, b) => Math.max(a, Math.min(b, v))
 const dentro = (v, a, b) => v >= a - .5 && v <= b + .5
 const cor = c => (c === 'tinta' ? 'var(--tinta)' : `var(--nota-${c})`)
-const curto = nome => nome.split(' - ').pop()
+const curto = nome => { const s = nome.split(' - ').pop(); return s.length > 26 ? `${s.slice(0, 25).trimEnd()}…` : s }
+const eixoDe = (e, id) => e.eixos[e.series.find(s => s.id === id)?.eixo || 0]
+const eixoDoNivel = (e, n) => e.eixos.find(a => a.chave === n.un)
 const letra = e => (!e.fixo ? 12 : ehCelular() ? 17 : innerWidth < 1100 ? 15 : 12.5)
 
 // ── Medida dos textos ────────────────────────────────────────────────────────
@@ -63,13 +70,13 @@ function quebrar(texto, max, tam) {
 function dispor(n, e, livre) {
   const [x0, y0, x1, y1] = e.area, t = letra(e), larg = x1 - x0, alt = y1 - y0
   if (n.tipo === 'h') {
-    const y = n.un === e.un ? e.y(n.valor) : NaN
-    return (livre ? Number.isFinite(y) : dentro(y, y0, y1)) ? { y, ancora: [x0 + larg * .3, y] } : null
+    const a = eixoDoNivel(e, n), y = a ? a.y(n.valor) : NaN
+    return (livre ? Number.isFinite(y) : a && dentro(y, a.area[1], a.area[3])) ? { y, ancora: [x0 + larg * .3, y] } : null
   }
   if (n.tipo === 'v') {
     const x = n.ano && !e.series.some(s => s.id === n.ano) ? NaN : e.x(n.data)
     if (livre ? !Number.isFinite(x) : !dentro(x, x0, x1)) return null
-    const data = escreverData(n.data, e.comDia) + (n.ano ? `/${n.ano.slice(2)}` : ''), nome = n.rotulo.trim()
+    const data = e.dataTxt(n.data) + (n.ano ? `/${n.ano.slice(2)}` : ''), nome = n.rotulo.trim()
     const w = Math.max(largura(nome || data, t), nome ? largura(data, t - 1, 500) : 0)
     return { x, data, nome, w, lado: x + 6 + w > x1 ? -1 : 1, ancora: [x, y0 + 40] }
   }
@@ -88,11 +95,12 @@ function dispor(n, e, livre) {
   const linhas = quais.flatMap(s => {
     const a = e.ponto(s.id, de), b = e.ponto(s.id, ate)
     if (!a || !b || a.data === b.data) return []
-    const r = comparar({ v: a.v, texto: e.fmt(a.v), unidade: e.un }, { v: b.v, texto: e.fmt(b.v), unidade: e.un })
+    const q = eixoDe(e, s.id), lido = v => { const texto = (s.fmt || q.fmt)(v); return { v, texto, unidade: q.un || (/%$/.test(texto) ? '%' : '') } }
+    const r = comparar(lido(a.v), lido(b.v))
     return [{ s, a, b, dif: r.dif, pct: /\d/.test(r.pct) ? r.pct : '', sinal: r.d > 0 ? 'up' : r.d < 0 ? 'down' : '' }]
   })
   if (!linhas.length) return null
-  const { a, b } = linhas[0], topo = `${n.serie ? `${n.serie} · ` : ''}${escreverData(a.data, e.comDia)} → ${escreverData(b.data, e.comDia)}`, sub = duracao(a.data, b.data)
+  const { a, b } = linhas[0], topo = `${n.serie ? `${n.serie} · ` : ''}${e.dataTxt(a.data)} → ${e.dataTxt(b.data)}`, sub = duracao(a.data, b.data)
   const col = [n.serie ? 0 : Math.max(...linhas.map(l => largura(curto(l.s.nome), t))) + 2 * t, Math.max(...linhas.map(l => largura(l.dif, t, 700))) + t, Math.max(0, ...linhas.map(l => largura(l.pct, t, 700)))]
   const passo = t * 1.45, w = Math.max(col[0] + col[1] + col[2], largura(topo, t), largura(sub, t - 1, 500)) + 1.7 * t, h = (linhas.length + 2) * passo + t * .9
   // sem lugar escolhido, ao lado do trecho para não cobrir as linhas medidas
@@ -165,13 +173,16 @@ function pontoPerto(e, x, y) {
   for (const s of alvo) { const p = data && e.ponto(s.id, data); if (p && (!melhor || Math.abs(p.y - y) < Math.abs(melhor.y - y))) melhor = { ...p, serie: s.id } }
   return melhor
 }
-// o nível gruda no dado que estiver perto do cursor; longe dele, fica onde foi posto
-function nivel(e, x, y) {
-  const p = pontoPerto(e, x, y)
-  return p && Math.abs(p.y - y) < 9 ? p.v : +e.valorEm(entre(y, e.area[1], e.area[3])).toFixed(e.casas)
+// o nível gruda no dado que estiver perto do cursor; longe dele, fica onde foi posto.
+// `fixo`: o eixo de um nível que já existe; um novo fica no eixo do dado em que grudou
+function nivel(e, x, y, fixo) {
+  const p = pontoPerto(e, x, y), a = p && Math.abs(p.y - y) < 9 ? eixoDe(e, p.serie) : null
+  if (a && (!fixo || a === fixo)) return { valor: p.v, un: a.chave }
+  const q = fixo || (e.foco && eixoDe(e, e.foco)) || e.eixos.find(k => dentro(y, k.area[1], k.area[3])) || e.eixos[0]
+  return { valor: +q.valorEm(entre(y, q.area[1], q.area[3])).toFixed(q.casas), un: q.chave }
 }
 function novaNota(tipo, graf, e, x, y) {
-  if (tipo === 'h') return { tipo, graf, valor: nivel(e, x, y), un: e.un }
+  if (tipo === 'h') return { tipo, graf, ...nivel(e, x, y) }
   if (tipo === 'v') { const data = e.dataEm(x); return data && { tipo, graf, data, ano: e.anual && e.foco ? e.foco : null } }
   const p = pontoPerto(e, x, y)
   return p && { tipo, graf, data: p.data, serie: p.serie, texto: '', dx: p.x < (e.area[0] + e.area[2]) / 2 ? .1 : -.1, dy: p.y > (e.area[1] + e.area[3]) / 2 ? -.24 : .24 }
@@ -193,15 +204,15 @@ export function fixarRegua(svg, xs, ano) {
 function Marca({ n, s, e, t, escolhida, pegar }) {
   const [x0, y0, x1, y1] = e.area, c = cor(n.cor), traco = escolhida ? 2.2 : 1.5
   if (n.tipo === 'h') {
-    const v = e.fmt(n.valor), cabe = e.W - x1 - 5, tv = Math.min(t, t * cabe / (largura(v, t, 700) + t * .8)), w = largura(v, t, 700) * tv / t + tv * .8, h = tv * 1.55, acima = s.y - y0 > t * 2
+    const eixo = eixoDoNivel(e, n) || e.eixos[0], esq = eixo.lado === 'e', v = eixo.fmt(n.valor), cabe = esq ? x0 - 5 : e.W - x1 - 5, tv = Math.min(t, t * cabe / (largura(v, t, 700) + t * .8)), w = largura(v, t, 700) * tv / t + tv * .8, h = tv * 1.55, acima = s.y - eixo.area[1] > t * 2, xv = esq ? x0 - 3 - w : x1 + 3
     return (<>
       <line x1={x0} x2={x1} y1={s.y} y2={s.y} stroke={c} strokeWidth={traco}/>
       <line className="ms-nota-alvo" x1={x0} x2={x1} y1={s.y} y2={s.y} stroke="transparent" strokeWidth={14} onPointerDown={pegar('tudo')}/>
       {n.rotulo.trim() && <text className="ms-nota-t" x={x0 + 8} y={acima ? s.y - 7 : s.y + t + 4} fontSize={t} fill={c} onPointerDown={pegar('tudo')}>{n.rotulo.trim()}</text>}
       {/* o valor mora no eixo, fora da área das linhas */}
-      <g data-area={`${x1} ${y0 - h} ${e.W} ${y1 + h}`} onPointerDown={pegar('tudo')}>
-        <rect x={x1 + 3} y={s.y - h / 2} width={w} height={h} rx={h * .28} fill={c} stroke="var(--bloco)" strokeWidth={3} paintOrder="stroke"/>
-        <text x={x1 + 3 + w / 2} y={s.y} fontSize={tv} fill="var(--bloco)" textAnchor="middle" dominantBaseline="central" className="ms-nota-v">{v}</text>
+      <g data-area={esq ? `0 ${y0 - h} ${x0} ${y1 + h}` : `${x1} ${y0 - h} ${e.W} ${y1 + h}`} onPointerDown={pegar('tudo')}>
+        <rect x={xv} y={s.y - h / 2} width={w} height={h} rx={h * .28} fill={c} stroke="var(--bloco)" strokeWidth={3} paintOrder="stroke"/>
+        <text x={xv + w / 2} y={s.y} fontSize={tv} fill="var(--bloco)" textAnchor="middle" dominantBaseline="central" className="ms-nota-v">{v}</text>
       </g>
     </>)
   }
@@ -258,7 +269,7 @@ function Marca({ n, s, e, t, escolhida, pegar }) {
 }
 
 const NOMES = { h: 'Nível', v: 'Data', texto: 'Comentário', regua: 'Medida' }
-const dizer = (n, s, e) => (n.tipo === 'h' ? `Nível ${e.fmt(n.valor)} ${n.rotulo}` : n.tipo === 'v' ? `Data ${s.data} ${n.rotulo}` : n.tipo === 'texto' ? `Comentário: ${n.texto}` : `Medida, ${s.topo}`).trim()
+const dizer = (n, s, e) => (n.tipo === 'h' ? `Nível ${(eixoDoNivel(e, n) || e.eixos[0]).fmt(n.valor)} ${n.rotulo}` : n.tipo === 'v' ? `Data ${s.data} ${n.rotulo}` : n.tipo === 'texto' ? `Comentário: ${n.texto}` : `Medida, ${s.topo}`).trim()
 
 let vez = 0
 export function Notas({ graf, escala: e }) {
@@ -268,6 +279,7 @@ export function Notas({ graf, escala: e }) {
   const editando = aberto === graf, usa = editando ? ferramenta : null
   React.useLayoutEffect(() => { const svg = ref.current?.ownerSVGElement; if (svg) escalas.set(svg, { graf, escala: e }) })
   React.useEffect(() => { if (!usa) setPrevia(null) }, [usa])
+  React.useEffect(trocou, [graf]) // o botão do cartão lê daqui de que gráfico se trata
 
   const t = letra(e)
   const minhas = ocultos.includes(graf) ? [] : notas.filter(n => n.graf === graf)
@@ -319,7 +331,7 @@ export function Notas({ graf, escala: e }) {
       if (!andou) { andou = true; if (escolhida !== n.id) escolher(null); svg.parentElement.setAttribute('data-arrastando', '') }
       const [x, y] = noDesenho(svg, e, m), px = entre(x, x0, x1), larg = x1 - x0, alt = y1 - y0
       let novo = null
-      if (n.tipo === 'h') novo = { valor: nivel(e, px, y) }
+      if (n.tipo === 'h') novo = nivel(e, px, y, eixoDoNivel(e, n))
       else if (n.tipo === 'v') novo = { data: e.dataEm(px) }
       else if (parte === 'caixa') {
         const cx = entre(x + pega[0], x0 + s.c.w / 2, x1 - s.c.w / 2), cy = entre(y + pega[1], y0 + s.c.h / 2, y1 - s.c.h / 2)
@@ -346,7 +358,8 @@ export function Notas({ graf, escala: e }) {
   const sombra = usa && previa?.tipo === usa ? dispor(previa, e) : null
   if (sombra) sombra.desce = 0
   return (
-    <g ref={ref} className="ms-notas" data-editando={editando ? '' : undefined} onMouseDown={ev => ev.stopPropagation()}>
+    <g ref={ref} className="ms-notas" data-nome={graf} data-area={e.area.join(' ')} data-editando={editando ? '' : undefined}
+      onMouseDown={ev => ev.stopPropagation()} onClick={ev => ev.stopPropagation()} onDoubleClick={ev => ev.stopPropagation()}>
       {vista.map(({ n, s, op = 1, sai }) => (
         <g key={n.id} className="ms-nota" data-nota={n.id} data-ano={e.anual ? n.serie || n.ano || undefined : undefined} data-escolhida={escolhida === n.id ? '' : undefined}
           opacity={e.foco && (n.serie || n.ano) && (n.serie || n.ano) !== e.foco ? .15 * op : op} pointerEvents={sai ? 'none' : undefined}
@@ -450,7 +463,10 @@ function Barra({ graf, e }) {
 }
 
 // ── Edição de uma anotação ───────────────────────────────────────────────────
-const numeroDe = s => { const t = s.trim().replace(/\s/g, ''), v = +(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return t && Number.isFinite(v) ? v : null }
+// "1.234,5", "1234.5" e "+3,2%"; `milhar`: o gráfico escreve com ponto de milhar, então
+// "12.345" são doze mil
+const numeroDe = (s, milhar) => { const t = s.replace(/\s|[^\d]+$/g, ''), v = +(t.includes(',') || (milhar && /^[+-]?\d{1,3}(\.\d{3})+$/.test(t)) ? t.replace(/\./g, '').replace(',', '.') : t); return t && Number.isFinite(v) ? v : null }
+const mesDe = s => { const m = s.trim().match(/^(\d{1,2})\/(\d{4})$/); return m && +m[1] >= 1 && +m[1] <= 12 && +m[2] > 1900 ? `${m[2]}-${m[1].padStart(2, '0')}-01` : null }
 const diaDe = s => { const m = s.trim().match(/^(\d{1,2})\/(\d{1,2})$/); return m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12 ? `${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null }
 // Campo que aceita rascunho: só vale para o gráfico quando o que está escrito faz sentido
 function Campo({ valor, ler, aoMudar, ...resto }) {
@@ -476,14 +492,27 @@ function Editor({ n, e }) {
     campo?.focus({ preventScroll: true }); campo?.select?.()
   }, [n.id, digitar])
   const mudar = novo => alterar(n.id, novo)
+  const eixo = n.tipo === 'h' ? eixoDoNivel(e, n) || e.eixos[0] : null, mult = eixo?.mult || 1
+  const escrito = eixo && (eixo.campo || (v => eixo.fmt(v).replace(/[^\d]+$/, ''))), milhar = eixo && escrito(123456 / mult).includes('.')
+  // a linha fica onde está e passa a ser lida na outra escala; se essa ocupa outra parte
+  // do desenho, vai para o meio dela
+  const trocarEixo = chave => {
+    const q = e.eixos.find(a => a.chave === chave), y = eixo.y(n.valor), [, a, , b] = q.area
+    mudar({ un: chave, valor: +q.valorEm(dentro(y, a, b) ? y : (a + b) / 2).toFixed(q.casas) })
+  }
   const enter = ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.nativeEvent.isComposing && !ev.target.closest('button')) { ev.preventDefault(); escolher(null) } }
   return (
     <div className="ms-nota-ed" ref={ref} role="group" aria-label={`Editar ${NOMES[n.tipo].toLowerCase()}`} onKeyDown={enter}>
       {n.tipo === 'texto' && <textarea rows={3} maxLength={TEXTO_MAX} aria-label="Comentário" placeholder="O que aconteceu aqui?" value={n.texto} onChange={ev => mudar({ texto: ev.target.value })}/>}
       {(n.tipo === 'h' || n.tipo === 'v') && <input type="text" maxLength={ROTULO_MAX} aria-label="Nome" placeholder={n.tipo === 'h' ? 'Nome (opcional)' : 'Ex.: Tarifa'} value={n.rotulo} onChange={ev => mudar({ rotulo: ev.target.value })}/>}
-      {n.tipo === 'h' && <label><span>Valor</span><Campo key={n.id} type="text" inputMode="decimal" valor={e.fmt(n.valor)} ler={numeroDe} aoMudar={valor => mudar({ valor })}/><span>{e.un}</span></label>}
+      {n.tipo === 'h' && <label><span>Valor</span><Campo key={n.id} type="text" inputMode="decimal" valor={escrito(n.valor)} ler={s => numeroDe(s, milhar)} aoMudar={v => mudar({ valor: v / mult })}/><span>{eixo.un}</span></label>}
+      {n.tipo === 'h' && e.eixos.length > 1 && <select aria-label="Escala do nível" value={eixo.chave} onChange={ev => trocarEixo(ev.target.value)}>
+        {e.eixos.map(a => <option key={a.chave} value={a.chave}>{a.nome || (a.lado === 'e' ? 'Escala da esquerda' : 'Escala da direita')}</option>)}
+      </select>}
       {n.tipo === 'v' && <div className="ms-nota-campos">
-        {e.anual ? <label><span>Dia</span><Campo key={n.id} type="text" size={6} valor={n.data.split('-').reverse().join('/')} ler={diaDe} aoMudar={data => mudar({ data })}/></label>
+        {e.grade ? <select aria-label="Data" value={e.dataEm(e.x(n.data))} onChange={ev => mudar({ data: ev.target.value })}>{e.grade.map(g => <option key={g.doy} value={deDoy(g.doy)}>{g.nome}</option>)}</select>
+          : !e.anual && !e.comDia ? <label><span>Mês</span><Campo key={n.id} type="text" size={8} placeholder="mm/aaaa" valor={n.data.slice(0, 7).split('-').reverse().join('/')} ler={mesDe} aoMudar={data => mudar({ data })}/></label>
+          : e.anual ? <label><span>Dia</span><Campo key={n.id} type="text" size={6} valor={n.data.split('-').reverse().join('/')} ler={diaDe} aoMudar={data => mudar({ data })}/></label>
           : <label><span>Dia</span><Campo key={n.id} type="date" valor={n.data} ler={v => (/^\d{4}-\d\d-\d\d$/.test(v) && +v.slice(0, 4) > 1900 ? v : null)} aoMudar={data => mudar({ data })}/></label>}
         {e.anual && <select aria-label="Em que anos vale" value={n.ano || ''} onChange={ev => mudar({ ano: ev.target.value || null })}>
           <option value="">Todos os anos</option>
@@ -529,42 +558,59 @@ export function Lapis({ graf, escala: e }) {
 }
 
 // ── Escalas prontas ──────────────────────────────────────────────────────────
-// Contínuo: linhas { year, month, day, ... } em ordem de data
-export function escalaContinua({ linhas, campos, t, ...base }) {
+// o gráfico de um eixo só entrega un, casas, fmt, y e valorEm soltos
+const comEixos = ({ eixos, un, casas, fmt, y, valorEm, mult, campo, lado, ...base }) => ({
+  ...base, eixos: (eixos || [{ un, casas, fmt, y, valorEm, mult, campo, lado }]).map(a => ({ ...a, un: a.un || '', chave: a.chave || a.un || '', area: a.area || base.area })),
+})
+// Contínuo: linhas { year, month, day, ... } em ordem de data. `t(linha)` é o tempo na
+// régua do próprio gráfico; xDe(t) e tEm(x), a ida e a volta. `passo`: meses entre um
+// dado e o seguinte, quando o gráfico não é mensal nem diário
+export function escalaContinua({ linhas, campos, t, xDe, tEm, passo, dataTxt, ...resto }) {
+  const e = comEixos(resto), comDia = linhas.some(r => r.day), eixo = id => eixoDe(e, id)
+  const tempo = data => { const r = deIso(data); return t(passo ? { ...r, month: r.month - (r.month - 1) % passo } : r) }
   // posição da linha mais perto de um instante
   const perto = alvo => {
     let a = 0, b = linhas.length - 1
     while (a < b) { const m = (a + b) >> 1; if (t(linhas[m]) < alvo) a = m + 1; else b = m }
     return a && alvo - t(linhas[a - 1]) <= t(linhas[a]) - alvo ? a - 1 : a
   }
-  return {
-    ...base, anual: false, comDia: linhas.some(r => r.day),
-    series: campos.map(f => ({ id: f.key, nome: f.label, cor: f.color })),
-    x: data => base.xDe(tempoDe(data)),
-    dataEm: x => (linhas.length ? isoDe(linhas[perto(base.tEm(x))]) : null),
+  return Object.assign(e, {
+    anual: false, comDia, dataTxt: dataTxt || (d => escreverData(d, comDia)),
+    series: campos.map(f => ({ id: f.key, nome: f.label, cor: f.color, eixo: f.eixo || 0, fmt: f.fmt })),
+    x: data => xDe(tempo(data)),
+    dataEm: x => (linhas.length ? isoDe(linhas[perto(tEm(x))]) : null),
     ponto: (id, data) => {
-      const alvo = tempoDe(data), i = perto(alvo)
+      if (!linhas.length) return null
+      const alvo = Date.parse(data), i = perto(tempo(data))
       // dia sem dado nesta série: vale o vizinho mais próximo, até dez dias
       let r = null
       for (let k = 0; k < 12 && !r; k++) r = [linhas[i - k], linhas[i + k]].find(q => q && q[id] != null)
-      return r && Math.abs(t(r) - alvo) < 10 / 365 ? { x: base.xDe(t(r)), y: base.y(r[id]), v: r[id], data: isoDe(r) } : null
+      return r && Math.abs(Date.parse(isoDe(r)) - alvo) < (passo || 0) * 31 * 864e5 + 10 * 864e5 ? { x: xDe(t(r)), y: eixo(id).y(r[id]), v: r[id], data: isoDe(r) } : null
     },
-    ultimo: id => { const r = linhas.findLast(q => q[id] != null); return r && { x: base.xDe(t(r)), y: base.y(r[id]) } },
-  }
+    ultimo: id => { const r = linhas.findLast(q => q[id] != null); return r && { x: xDe(t(r)), y: eixo(id).y(r[id]) } },
+  })
 }
-// Sazonal: porAno { ano: [{ doy, value }] }
-export function escalaAnual({ porAno, anos, corDe, ...base }) {
-  return {
-    ...base, anual: true, comDia: true,
+// Sazonal: porAno { ano: [{ doy, value }] }. Com um dado por mês, bimestre ou trimestre,
+// `grade` diz onde as datas podem cair. xDe(doy, ano): nas barras, cada ano tem o seu lugar
+export function escalaAnual({ porAno, anos, corDe, xDe, doyEm, grade, ...resto }) {
+  const e = comEixos(resto), { y } = e.eixos[0]
+  const daGrade = f => grade.reduce((a, b) => (f(b) < f(a) ? b : a))
+  return Object.assign(e, {
+    anual: true, comDia: !grade, grade, dataTxt: d => (grade ? daGrade(g => Math.abs(g.doy - doyDe(d))).nome : escreverData(d)),
     series: anos.map(a => ({ id: String(a), nome: String(a), cor: corDe(a) })),
-    x: data => base.xDe(doyDe(data)),
-    dataEm: x => deDoy(entre(Math.round(base.doyEm(x)), 1, 365)),
+    x: data => xDe(doyDe(data)),
+    dataEm: x => deDoy(grade ? daGrade(g => Math.abs(xDe(g.doy) - x)).doy : entre(Math.round(doyEm(x)), 1, 365)),
     ponto: (id, data) => {
       const doy = doyDe(data)
       let r = null
       for (const p of porAno[id] || []) if (!r || Math.abs(p.doy - doy) < Math.abs(r.doy - doy)) r = p
-      return r && Math.abs(r.doy - doy) <= 4 ? { x: base.xDe(r.doy), y: base.y(r.value), v: r.value, data: deDoy(r.doy) } : null
+      return r && Math.abs(r.doy - doy) <= (grade ? 14 : 4) ? { x: xDe(r.doy, id), y: y(r.value), v: r.value, data: deDoy(r.doy) } : null
     },
-    ultimo: id => { const r = porAno[id]?.at(-1); return r && { x: base.xDe(r.doy), y: base.y(r.value) } },
-  }
+    ultimo: id => { const r = porAno[id]?.at(-1); return r && { x: xDe(r.doy, id), y: y(r.value) } },
+  })
 }
+// Doze meses, seis bimestres ou quatro trimestres: as datas, os dados de cada ano (em
+// ordem, com null onde falta) e a posição de um dia, contada em períodos
+export const gradeDe = nomes => nomes.map((nome, i) => ({ doy: ANTES[i * 12 / nomes.length] + 1, nome }))
+export const naGrade = valores => valores.flatMap((value, i) => (value == null ? [] : [{ doy: ANTES[i * 12 / valores.length] + 1, value }]))
+export const periodoDe = (doy, n) => { const [m, d] = deDoy(doy).split('-').map(Number); return (m - 1 + (d - 1) / 31) * n / 12 }

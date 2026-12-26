@@ -429,7 +429,7 @@ function AbatesTab({ data, accent }) {
             </div>
           </div>
         </div>
-        <CicloDoBoi data={data} accent={accent} events={EVENTS || []} showEvents={showEventsCiclo}/>
+        <CicloDoBoi data={data} accent={accent} events={EVENTS || []} showEvents={showEventsCiclo} notas="card-ciclo"/>
       </section>
 
       <PriceCard

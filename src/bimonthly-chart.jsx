@@ -1,5 +1,6 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
+import { Lapis, Notas, escalaAnual, escalaContinua, gradeDe, naGrade, periodoDe } from './notas-grafico.jsx'
 import { Cursor, useAltura, useCursor, useTamanho } from './cursor.jsx'
 import { buildBimonthlyStats, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { MultiContinuousChart } from './continuous-chart.jsx'
@@ -43,7 +44,7 @@ function makeYearColor(accent) {
 }
 
 // ── Seasonal (eixo bimestral, 1 empresa, anos sobrepostos) ────────────────────
-function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chartStyle = 'line', showStats, stats, height = 260, chartId = 'sea' }) {
+function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chartStyle = 'line', showStats, stats, height = 260, chartId = 'sea', notas = null }) {
   const cursor = useCursor();
   const { W, H } = useTamanho(height, cursor);
   const padL = MARGEM.esq, padR = MARGEM.dir, padT = 16, padB = 40;
@@ -139,6 +140,13 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
       setHoverBm(bm); setMouseY(prev => Math.abs(prev - py) < 16 ? prev : py);
     }
   };
+
+  const escalaNotas = notas && escalaAnual({
+    porAno: Object.fromEntries(sortedYears.map(yr => [yr, naGrade([1, 2, 3, 4, 5, 6].map(bm => seasonal[yr]?.[bm]))])), anos: sortedYears, corDe: yr => yearColor(yr, selectedYears), foco: pinnedYear ? String(pinnedYear) : null,
+    grade: gradeDe(BM_LABELS), area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: '%', casas: 1, fmt,
+    xDe: (doy, yr) => (chartStyle === 'bars' && yr ? xBar(1 + periodoDe(doy, 6), displayYears.indexOf(+yr)) : x(1 + periodoDe(doy, 6))),
+    y, valorEm: py => yMin + (1 - (py - padT) / chartH) * (yMax - yMin),
+  });
 
   return (
     <div className="chart-wrap" style={{animation:'rx-fade-in 0.5s ease-out'}}>
@@ -317,6 +325,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
         )}
 
         {/* Hover crosshair + dots */}
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{hoverBm => hoverBm != null && (
           <g>
             {chartStyle !== 'bars' && (
@@ -359,6 +368,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
 
         <line x1={padL} x2={W - padR} y1={padT + chartH} y2={padT + chartH} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       {/* Tooltip */}
       <Cursor de={cursor}>{(hoverBm, mouseY) => hoverBm != null && (
@@ -423,7 +433,7 @@ function BimonthlySeasonalChart({ bmRows, fieldKey, accent, selectedYears, chart
 }
 
 // ── Continuous (3 linhas, eixo temporal bimestral) ────────────────────────────
-function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', height = 260, chartId = 'cont' }) {
+function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', height = 260, notas = null, chartId = 'cont' }) {
   const cursor = useCursor();
   const svgRef    = React.useRef(null);
   const [W, setW] = React.useState(1000);
@@ -552,6 +562,13 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
     }
   }, [filtered, firstOrd, totalBms, chartW]);
 
+  const escalaNotas = notas && escalaContinua({
+    linhas: filtered.map(r => ({ ...r, month: r.bimonth * 2 - 1 })), passo: 2, campos: fields, foco: pinnedCompany, area: [padL, padT, W - padR, H - padB], W, H, un: '%', casas: 1, fmt,
+    dataTxt: d => `${BM_LABELS[(+d.slice(5, 7) - 1) >> 1]} ${d.slice(0, 4)}`,
+    t: r => r.year * 6 + (r.month - 1) / 2, xDe: xOfOrd, tEm: px => firstOrd + ((px - padL) / chartW) * totalBms,
+    y: yOf, valorEm: py => yMin + (1 - (py - padT) / chartH) * (yMax - yMin),
+  });
+
   return (
     <div className="chart-wrap" style={{animation:'rx-fade-in 0.5s ease-out'}}>
       <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} ref={svgRef} width="100%" height={H} style={{display:'block', overflow:'visible'}}
@@ -663,6 +680,7 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
         )}
 
         {/* Hover crosshair + dots */}
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{hovered => hovered && (
           <g>
             <line x1={hovered.x} x2={hovered.x} y1={padT} y2={padT + chartH}
@@ -687,6 +705,7 @@ function BimonthlyContChart({ bmRows, fields, rangeYears, chartStyle = 'line', h
 
         <line x1={padL} x2={W - padR} y1={padT + chartH} y2={padT + chartH} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       {/* Tooltip */}
       <Cursor de={cursor}>{hovered => hovered && (() => {
@@ -882,7 +901,7 @@ function BimonthlyCard({ cardId, title, sub, data, dataset, fields, accent, heig
           showStats={showStats}
           stats={stats}
           height={height}
-          chartId={`${cardId}-sea`}
+          chartId={`${cardId}-sea`} notas={`${cardId}|s|${fields[activeFieldIdx].key}`}
         />
       ) : mode === 'base100' ? (
         <MultiContinuousChart
@@ -890,7 +909,7 @@ function BimonthlyCard({ cardId, title, sub, data, dataset, fields, accent, heig
           fields={base100Fields}
           unit="Base 100" decimals={1}
           height={height}
-          chartId={`${cardId}-b100`}
+          chartId={`${cardId}-b100`} notas={`${cardId}|b100`}
           chartStyle={chartStyle}
           pinnedSeries={pinnedBase100}
           setPinnedSeries={setPinnedBase100}
@@ -902,7 +921,7 @@ function BimonthlyCard({ cardId, title, sub, data, dataset, fields, accent, heig
           rangeYears={rangeNum}
           chartStyle={chartStyle}
           height={height}
-          chartId={`${cardId}-cont`}
+          chartId={`${cardId}-cont`} notas={cardId}
         />
       )}
       {mode === 'base100' && base100Fields && (

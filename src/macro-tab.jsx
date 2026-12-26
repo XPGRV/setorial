@@ -1,4 +1,5 @@
 import React from 'react'
+import { Lapis, Notas, escalaContinua } from './notas-grafico.jsx'
 import { Cursor, useAltura, useCursor } from './cursor.jsx'
 import { useFadeOut, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { LinhaDoTempo } from './linha-do-tempo.jsx'
@@ -51,7 +52,7 @@ function ordToMoYr(ord) {
 // ── SelicSnapshotChart ────────────────────────────────────────────────────────
 
 // `dominio`: pontos que definem os eixos, quando não são só os das séries à mostra
-function SelicSnapshotChart({ series, dominio, height = 320 }) {
+function SelicSnapshotChart({ series, dominio, height = 320, notas = null }) {
   const cursor = useCursor();
   const svgRef = useRef(null);
   const [svgW, setSvgW] = useState(760);
@@ -158,6 +159,17 @@ function SelicSnapshotChart({ series, dominio, height = 320 }) {
     if (!pinnedSnap) return s.label === recente ? 3 : 1.5;
     return s.label === pinnedSnap ? 2.5 : 1;
   };
+
+  const escalaNotas = notas && escalaContinua({
+    linhas: allOrds.map(ord => {
+      const { mo, yr } = ordToMoYr(ord), linha = { year: yr, month: mo };
+      for (const s of series) linha[s.label] = s.rows.find(r => r.year * 12 + r.month === ord && r.value != null)?.value;
+      return linha;
+    }),
+    campos: series.map(s => ({ key: s.label, label: parseSnapLabel(s.label).display, color: s.color })), foco: pinnedSnap, area: [padL, padT, W - padR, H - padB], W, H, un: '% a.a.', casas: 2, fmt,
+    t: r => r.year * 12 + r.month, xDe: xOfOrd, tEm: px => firstOrd + ((px - padL) / chartW) * span,
+    y: yOf, valorEm: py => yMin + (1 - (py - padT) / chartH) * (yMax - yMin),
+  });
 
   return (
     <div style={{position:'relative', animation:'rx-fade-in 0.5s ease-out'}}>
@@ -268,6 +280,7 @@ function SelicSnapshotChart({ series, dominio, height = 320 }) {
         })()}
 
         {/* Hover crosshair + dots */}
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{v => { if (!v || andando) return null; const { hovOrd } = v, hovX = xOfOrd(hovOrd); return hovOrd != null && hovX != null && (
           <g>
             <line x1={hovX} x2={hovX} y1={padT} y2={padT + chartH}
@@ -285,6 +298,7 @@ function SelicSnapshotChart({ series, dominio, height = 320 }) {
           </g>
         ) }}</Cursor></g>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       {/* Legend */}
       <div style={{display:'flex', gap:16, flexWrap:'wrap', padding:'6px 0 0', fontSize:12, color:'var(--fg-dim)', alignItems:'center'}}>
@@ -495,7 +509,7 @@ function SelicSnapshotCard({ selicSnapshots, accent }) {
         <LinhaDoTempo edicoes={snapshots.map(s => parseSnapLabel(s).display)} valor={momento ?? snapshots.length - 1}
           ativo={momento != null} aoMudar={setMomento} aoSair={() => setMomento(null)} convite="Veja a projeção mudar mês a mês" fluido={curvas.every(Boolean)}/>
       )}
-      <SelicSnapshotChart series={noTempo || series} dominio={noTempo ? dominio : undefined} height={480} />
+      <SelicSnapshotChart series={noTempo || series} dominio={noTempo ? dominio : undefined} height={480} notas="card-macro-cdi" />
     </section>
   );
 }

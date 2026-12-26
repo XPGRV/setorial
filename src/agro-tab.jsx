@@ -190,7 +190,7 @@ function DiscountSeasonal({ rows, unit, decimals, cardId, title, sub, accent, ch
         accent={accent}
         unit={unit}
         decimals={decimals}
-        chartId={chartId}
+        chartId={chartId} notas={`${cardId}|s`}
       />
     </section>
   )
@@ -294,7 +294,7 @@ function FuturesCurveCard({ series, cardId, title, sub, unit, scale = 1 }) {
         unit={unit}
         decimals={2}
         height={330}
-        chartId={cardId}
+        chartId={cardId} notas={cardId}
         chartStyle="line"
         showDots
         monthlyTicks

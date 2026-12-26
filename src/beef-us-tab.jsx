@@ -1,5 +1,5 @@
 import { ehCelular, rarear } from './tamanho-grafico.js'
-import { Lapis, Notas, escalaAnual } from './notas-grafico.jsx'
+import { Lapis, Notas, escalaAnual, escalaContinua } from './notas-grafico.jsx'
 import React from 'react'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { EVENTS_US, EventDot, MONTHS_PT, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
@@ -583,14 +583,14 @@ const EdgebeeefCard = ({ data, accent, events }) => {
         showStats={showStats} showEvents={showEvents}
         events={events || []}
         accent={accent}
-        chartId="us-edgebeef"
+        chartId="us-edgebeef" notas="us-edgebeef"
       />
     </section>
   );
 };
 
 // ── Ciclo do Boi US ───────────────────────────────────────────────────────────
-const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
+const CicloBoiUS = ({ data, accent, events = [], showEvents = true, notas = null }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(260, cursor);
   const padL = MARGEM.dupla, padR = MARGEM.dir, padT = 20, padB = 40;
@@ -683,6 +683,16 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
       })
     : null;
 
+  const boiDe = notas && new Map(boiPoints.map(p => [p.year * 12 + p.month, p.v]));
+  const escalaNotas = notas && escalaContinua({
+    linhas: femPoints.map(p => ({ ...p, boi: boiDe.get(p.year * 12 + p.month) })), campos: [{ key: 'v', label: '%Fêmeas', color: rawColor }, { key: 'boi', label: 'Boi/Bezerro', color: accent, eixo: 1 }], foco: null,
+    area: [padL, padT, W - padR, H - padB], W, H, fixo: true, t: r => r.year + (r.month - 1) / 12, xDe: xs, tEm: px => tMin + ((px - padL) / chartW) * (tMax - tMin),
+    eixos: [
+      { un: '%', lado: 'e', casas: 1, fmt: v => v.toFixed(1).replace('.', ','), y: ysLeft, valorEm: py => vLeftMin + (1 - (py - padT) / chartH) * (vLeftMax - vLeftMin) },
+      { chave: 'boi/bezerro', casas: 3, fmt: v => v.toFixed(3).replace('.', ','), y: ysRight, valorEm: py => vRightMin + (1 - (py - padT) / chartH) * (vRightMax - vRightMin) },
+    ],
+  });
+
   return (
     <div className="chart-wrap">
       <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
@@ -710,6 +720,7 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
         <path
           d={boiPath} fill="none" stroke={accent} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"/>
 
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => { const hoverBoi = acharBoi(hover); return hover && (
           <g>
             <line x1={xs(hover.t)} x2={xs(hover.t)} y1={padT} y2={H-padB} stroke="var(--fg)" strokeOpacity="0.15" strokeWidth="1"/>
@@ -750,6 +761,7 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
           );
         }) }}</Cursor>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       <Cursor de={cursor}>{(hover, mouseY) => { const hoverBoi = acharBoi(hover), nearEvent = acharEvento(hover); return hover && (() => {
         const xPos = xs(hover.t);
@@ -822,7 +834,7 @@ function BeefUSTab({ data, accent }) {
             </div>
           </div>
         </div>
-        <CicloBoiUS data={data} accent={chartAccent} events={EVENTS_US || []} showEvents={showEventsCiclo}/>
+        <CicloBoiUS data={data} accent={chartAccent} events={EVENTS_US || []} showEvents={showEventsCiclo} notas="us-ciclo"/>
       </section>
       <ProductionCard data={data} accent={chartAccent} events={EVENTS_US || []}
         pairIdx={prodPairIdx} onPairChange={setProdPairIdx}/>

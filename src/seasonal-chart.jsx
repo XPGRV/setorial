@@ -1,4 +1,5 @@
 import React from 'react'
+import { Lapis, Notas, escalaAnual, gradeDe, naGrade, periodoDe } from './notas-grafico.jsx'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
 import { EventDot, MONTHS_PT, buildSeasonal, buildStats, fmt, fmtCompact, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 
@@ -9,7 +10,8 @@ const SeasonalChart = ({
   showStats, showEvents, events,
   chartStyle, accent, unit, decimals, big,
   height = 260,
-  hideAvg = false,
+  hideAvg = false, notas = null, // notas: nome com que as anotações deste gráfico são guardadas
+
 }) => {
   const cursor = useCursor();
   const { W, H } = useTamanho(height, cursor);
@@ -150,6 +152,14 @@ const SeasonalChart = ({
   const { shouldRender: showAreaRender, isLeaving: areaLeaving } = useFadeOut(chartStyle === 'area', 400);
   const { shouldRender: showBarsRender, isLeaving: barsLeaving } = useFadeOut(chartStyle === 'bars', 280);
   const { shouldRender: showStatsRender, isLeaving: statsLeaving } = useFadeOut(showStats && !hideAvg, 500);
+
+  const escalaNotas = notas && escalaAnual({
+    porAno: Object.fromEntries(sortedAsc.map(yr => [yr, naGrade(seasonal[yr] || [])])), anos: sortedAsc, corDe: yearColor, foco: pinnedYear ? String(pinnedYear) : null,
+    grade: gradeDe(MONTHS_PT), area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: unit, casas: big ? 0 : decimals ?? 2, fmt: v => fmt(v, fmtOpts), campo: big ? v => v.toLocaleString('pt-BR', { maximumFractionDigits: 0 }) : undefined,
+    // nas barras, o mês fica no meio do seu espaço e cada ano na sua barra
+    xDe: (doy, yr) => (chartStyle !== 'bars' ? x(periodoDe(doy, 12)) : xBar(periodoDe(doy, 12)) + (yr ? (sortedAsc.indexOf(+yr) + .5 - selectedYears.length / 2) * barW : 0)),
+    y, valorEm: py => yMin + (1 - (py - padT) / chartH) * (yMax - yMin),
+  });
 
   return (
     <div className="chart-wrap">
@@ -405,6 +415,7 @@ const SeasonalChart = ({
         })()}
 
         {/* Hover crosshair */}
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
         <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover != null && (
           <g>
             {chartStyle !== 'bars' && (
@@ -449,6 +460,7 @@ const SeasonalChart = ({
 
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       <Cursor de={cursor}>{(hover, mouseY) => hover != null && (
         <HoverCard

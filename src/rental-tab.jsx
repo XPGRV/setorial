@@ -1,6 +1,7 @@
 import { BarraPeriodo } from './barra-periodo.jsx'
 import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
+import { Lapis, Notas, escalaContinua } from './notas-grafico.jsx'
 import { Cursor, useCheio, useCursor } from './cursor.jsx'
 import { WegPeersChart } from './weg-tab.jsx'
 import { fmt, MARGEM, rotuloEixo } from './data-utils.jsx'
@@ -22,7 +23,7 @@ const pathFor = (rows, field, x, y) => {
   return d
 }
 
-function RentalPriceChart({ rows, mode }) {
+function RentalPriceChart({ rows, mode, notas = null }) {
   const cursor = useCursor(), setHover = cursor.definir, setMouseY = cursor.definirY
   const isMom = mode === 'mom'
   const cheia = useCheio(cursor)
@@ -58,6 +59,18 @@ function RentalPriceChart({ rows, mode }) {
     setMouseY(current => Math.abs(current - py) < 12 ? current : py)
   }
 
+  const ord0 = rows.length ? rows[0].year * 12 + rows[0].month : 0
+  const preco = { casas: isMom ? 3 : 1, mult: isMom ? 100 : 1, fmt: v => fmt(v * (isMom ? 100 : 1), { decimals: 1 }) + (isMom ? '%' : ''), y: yPrice, valorEm: py => priceMax - (py - pad.t) / innerH * (priceMax - priceMin) }
+  const escalaNotas = notas && escalaContinua({
+    linhas: rows, foco: null, area: [pad.l, pad.t, W - pad.r, H - pad.b], W, H, fixo: true,
+    campos: [{ key: newField, label: 'Novo', color: BLUE }, { key: usedField, label: 'Usado', color: RED }, !isMom && { key: 'used_new_spread', label: 'Spread', color: GRAY, eixo: 1 }].filter(Boolean),
+    t: r => r.year * 12 + r.month, xDe: t => x(t - ord0), tEm: px => ord0 + (px - pad.l) / innerW * (rows.length - 1),
+    eixos: isMom ? [{ ...preco, un: '%MoM' }] : [
+      { ...preco, un: 'Base 100', lado: 'e' },
+      { chave: 'spread', un: '%', casas: 3, mult: 100, fmt: v => fmt(v * 100, { decimals: 1 }) + '%', y: ySpread, valorEm: py => spreadMax - (py - pad.t) / innerH * (spreadMax - spreadMin) },
+    ],
+  })
+
   return <div className="rental-chart-wrap">
     <svg {...cursor.svg(rows.length > 0)} data-area={`${pad.l} ${pad.t} ${W - pad.r} ${H - pad.b}`} className="chart-svg rental-chart" viewBox={`0 0 ${W} ${H}`} role="img"
       aria-label="Preço de automóveis novos e usados e spread usado sobre novo"
@@ -76,12 +89,14 @@ function RentalPriceChart({ rows, mode }) {
       {isMom && <line x1={pad.l} x2={W-pad.r} y1={yPrice(0)} y2={yPrice(0)} className="rental-zero-line"/>}
       <path d={pathFor(rows, newField, x, yPrice)} fill="none" stroke={BLUE} strokeWidth="2.5"/>
       <path d={pathFor(rows, usedField, x, yPrice)} fill="none" stroke={RED} strokeWidth="2.5"/>
+      {notas && <Notas graf={notas} escala={escalaNotas}/>}
       <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => rows[hover] && <>
         <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H-pad.b} className="rental-crosshair"/>
         {rows[hover][newField] != null && <circle cx={x(hover)} cy={yPrice(rows[hover][newField])} r="4" fill={BLUE}/>}
         {rows[hover][usedField] != null && <circle cx={x(hover)} cy={yPrice(rows[hover][usedField])} r="4" fill={RED}/>}
       </>}</Cursor></g>
     </svg>
+    {notas && <Lapis graf={notas} escala={escalaNotas}/>}
     <Cursor de={cursor}>{(hover, mouseY) => rows[hover] && (() => {
       const row = rows[hover]
       const xPos = x(hover)
@@ -138,7 +153,7 @@ function RentalCarPrices({ data }) {
           </div></div>
         </div>
       </div>
-      <RentalPriceChart rows={visibleRows} mode={mode}/>
+      <RentalPriceChart rows={visibleRows} mode={mode} notas="card-rental-car-prices"/>
       <div className="ciclo-legend">
         <span className="legend-year" style={{padding:'2px 6px'}}><span className="legend-line" style={{background:BLUE}}/>Automóvel novo</span>
         <span className="legend-year" style={{padding:'2px 6px'}}><span className="legend-line" style={{background:RED}}/>Automóvel usado ajustado</span>
@@ -242,7 +257,7 @@ function RentalPeersCard({ data, metric }) {
         </div>
       </div>
     </div>
-    <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle} pinnedKey={pinnedKey} setPinnedKey={setPinnedKey} chartId={config.chartId} decimals={1} onZoom={applyZoom} onResetZoom={() => setZoom(null)}>
+    <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle} pinnedKey={pinnedKey} setPinnedKey={setPinnedKey} chartId={config.chartId} decimals={1} notas={config.cardId} unidade={config.rebase ? 'Base 100' : 'x'} onZoom={applyZoom} onResetZoom={() => setZoom(null)}>
     <BarraPeriodo linhas={allRows} vista={filtered} campo={(peers[0]?.key || 'localiza') + config.suffix} t={tOf}
       aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>
     </WegPeersChart>

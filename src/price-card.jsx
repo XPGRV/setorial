@@ -26,7 +26,7 @@ function DailySeasonalCard({ data, accent, dailyKey, usdDailyKey, cardId, title,
     const out = {};
     for (const r of rows) {
       if (!out[r.year]) out[r.year] = [];
-      out[r.year].push({ doy: _MONTH_DOY[r.month - 1] + r.day, value: r.value });
+      out[r.year].push({ doy: _MONTH_DOY[r.month - 1] + r.day, mes: r.month, dia: r.day, value: r.value });
     }
     for (const yr of Object.keys(out)) out[yr].sort((a, b) => a.doy - b.doy);
     return out;

@@ -630,7 +630,7 @@ const FrangoUSPriceCard = ({ data, accent }) => {
       const v = r[activeSeries];
       if (v == null) continue;
       if (!out[r.year]) out[r.year] = [];
-      out[r.year].push({ doy: MONTH_DOY_US[r.month - 1] + r.day, value: v });
+      out[r.year].push({ doy: MONTH_DOY_US[r.month - 1] + r.day, mes: r.month, dia: r.day, value: v });
     }
     for (const yr of Object.keys(out)) out[yr].sort((a, b) => a.doy - b.doy);
     return out;
@@ -735,7 +735,7 @@ const FrangoUSSimpleCard = ({ data, seriesKey, cardId, title, eyebrow, unit, eve
       const doy = monthly
         ? MONTH_DOY_US[r.month - 1] + 15
         : MONTH_DOY_US[r.month - 1] + r.day;
-      out[r.year].push({ doy, value: v * scale });
+      out[r.year].push({ doy, mes: r.month, dia: monthly ? undefined : r.day, value: v * scale });
     }
     for (const yr of Object.keys(out)) out[yr].sort((a, b) => a.doy - b.doy);
     return out;

@@ -2,6 +2,7 @@ import { ehCelular } from './tamanho-grafico.js'
 import React from 'react'
 import { Lapis, Notas, escalaContinua } from './notas-grafico.jsx'
 import { Cursor, useCheio, useCursor, useTamanho } from './cursor.jsx'
+import { registrarTabela } from './tabela.js'
 import { MONTHS_PT, fmt, fmtCompact, useFadeOut, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
 import { ChartControls } from './price-card.jsx'
@@ -164,6 +165,11 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
   const highlight = hoverEvent && hoverEvent.type !== 'epa'
     ? yr => yr >= hoverEvent.from && yr <= hoverEvent.to
     : null;
+
+  registrarTabela(cursor, () => ({
+    cabeca: 'Ano', colunas: [{ nome: seriesLabel, un: unit, casas: 0 }],
+    linhas: [...annual].reverse().map(a => ({ rotulo: String(a.year), copia: String(a.year), valores: [a.value] })),
+  }));
 
   const fmtUn = v => fmt(v, { decimals: 0 });
   const hoverX = hover != null ? xMid(hover) : 0;
@@ -700,7 +706,7 @@ function FreightCard({ data }) {
   // Sazonal (Linehaul)
   const byYear = useMemo(() => {
     const out = {};
-    for (const r of rows) (out[r.year] = out[r.year] || []).push({ doy: _DOY[r.month - 1] + r.day, value: r.linehaul });
+    for (const r of rows) (out[r.year] = out[r.year] || []).push({ doy: _DOY[r.month - 1] + r.day, mes: r.month, dia: r.day, value: r.linehaul });
     return out;
   }, [rows]);
   const allYears = useMemo(() => Object.keys(byYear).map(Number).sort((a, b) => a - b), [byYear]);

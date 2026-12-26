@@ -1,12 +1,11 @@
 import React from 'react'
-import { DESENHOS } from './desenhos.jsx'
 import { CHEIOS } from './icones-abas.jsx'
 
 // Desenho de traço no fundo da faixa do topo. Cada aba usa a cena de QUAL; sem
 // uma própria, vale a do setor. A cena se redesenha só quando muda.
 const cada = (n, f) => Array.from({ length: n }, (_, i) => f(i))
 const T = ({ d, i = 0, fraco, solto }) => <path d={d} pathLength={solto ? undefined : 1} className={`${solto ? 'is-solto' : ''}${fraco ? ' is-fraco' : ''}`} style={{ '--i': i }}/>
-const Caminhao = ({ x, y = 37, k = 1.35 }) => <g className="is-peca" transform={`translate(${x} ${y}) scale(${k})`}>{DESENHOS.transportes}</g>
+const Caminhao = ({ x, y = 37, k = 1.35 }) => <g className="is-peca" transform={`translate(${x} ${y}) scale(${k})`}><path d="M3 6h11v10H3zM14 10h4l3 3.5V16h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></g>
 
 const Bicho = ({ nome, x, y, k }) => <g className="is-peca is-bicho" transform={`translate(${x} ${y}) scale(${k})`}>{CHEIOS[nome][1].props.children}</g>
 

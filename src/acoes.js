@@ -4,6 +4,7 @@ import { calmo } from './grafico.jsx'
 import { telaCelular } from './tamanho-grafico.js'
 import { alternarFavorito, favorito } from './favoritos.js'
 import { transicao, podeAnimar } from './abertura.js'
+import { abrirNumeros, temTabela } from './tabela.js'
 import { abrirLapis, fecharLapis, ouvirNotas, verNotas } from './notas.js'
 
 // Botões em cada cartão com gráfico, ao lado do selo "Atualizado": medir entre
@@ -55,6 +56,18 @@ function marcarLapis(b) {
   rotular(b, some ? 'Anotar no gráfico (há anotações escondidas)' : 'Anotar no gráfico')
 }
 
+// Os números ficam atrás do botão de copiar: aparecem com o cursor (ou o foco) nele,
+// para a barra não ganhar mais um ícone
+function caixaCopiar() {
+  const s = document.createElement('span'), b = document.createElement('button')
+  s.className = 'ms-copiar'
+  b.type = 'button'
+  b.dataset.acao = 'numeros'
+  b.textContent = 'Ver números'
+  s.append(botao('copiar', 'Copiar gráfico como imagem'), b)
+  return s
+}
+
 function porBotoes() {
   document.querySelectorAll('#conteudo .main .card').forEach(card => {
     const tem = card.querySelector('[data-graf]')
@@ -63,7 +76,7 @@ function porBotoes() {
     if (!caixa) {
       caixa = document.createElement('span')
       caixa.className = 'ms-acoes'
-      caixa.append(botao('estrela', ''), botao('lapis', ''), botao('copiar', 'Copiar gráfico como imagem'), botao('abrir', 'Ver em tela cheia'))
+      caixa.append(botao('estrela', ''), botao('lapis', ''), caixaCopiar(), botao('abrir', 'Ver em tela cheia'))
     }
     const estrela = caixa.querySelector('[data-acao=estrela]'), ficha = fichaDe(card)
     estrela.hidden = !ficha
@@ -80,6 +93,7 @@ function porBotoes() {
       canto.append(caixa)
       card.append(canto)
     }
+    caixa.querySelector('[data-acao=numeros]').hidden = !temTabela(card)
     const lapis = caixa.querySelector('[data-acao=lapis]')
     lapis.hidden = !nomeNotas(card) // sem anotações, também não há o que medir
     marcarLapis(lapis)
@@ -506,6 +520,7 @@ export function ligarAcoes() {
       avisar(b, sim ? 'Em Meus gráficos' : 'Tirado de Meus gráficos')
     } else if (b.dataset.acao === 'lapis') { const id = nomeNotas(card); if (verNotas().graf === id) fecharLapis(); else { abrirLapis(id); mostrarGrafico(card) } }
     else if (b.dataset.acao === 'copiar') copiar(card, b)
+    else if (b.dataset.acao === 'numeros') abrirNumeros(card)
     else if (b.dataset.acao === 'abrir') abrir(card)
     else if (b.dataset.acao === 'fechar') fechar()
   }

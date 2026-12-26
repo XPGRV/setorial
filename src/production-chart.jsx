@@ -2,6 +2,7 @@ import React from 'react'
 import { Lapis, Notas, escalaAnual, gradeDe, naGrade, periodoDe } from './notas-grafico.jsx'
 import { LinhaDoTempo } from './linha-do-tempo.jsx'
 import { Cursor, useCursor, useTamanho } from './cursor.jsx'
+import { registrarTabela } from './tabela.js'
 import { pesoDoAno, EventDot, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 
 // Production USDA — quarterly forecast comparison chart
@@ -325,9 +326,11 @@ function ProductionChart({
     : [];
 
   // no ano em comparação, as anotações se prendem à revisão mais nova, a que a linha cheia mostra
-  const doAno = yr => { const s = compYears.includes(yr) ? indexedB[yr] : histSeries[yr]; return (s?.values || []).map((v, i) => (showForecast || !compYears.includes(yr) || !s.forecast[i] ? v : null)); };
+  const doAno = (yr, edicao = indexedB) => { const s = compYears.includes(yr) ? edicao[yr] : histSeries[yr]; return (s?.values || []).map((v, i) => (showForecast || !compYears.includes(yr) || !s.forecast[i] ? v : null)); };
   const escalaNotas = notas && escalaAnual({
     porAno: Object.fromEntries(allShownYears.map(yr => [yr, naGrade(doAno(yr))])), anos: allShownYears, corDe: yearColor, foco: selYear ? String(selYear) : null,
+    extras: compYears.filter(yr => indexedA[yr]).map(yr => ({ nome: `${yr}, edição ${nomeEdicao(pair?.a)}`, depois: String(yr), pontos: naGrade(doAno(yr, indexedA)) })),
+    nomeAno: id => (compYears.includes(+id) ? `${id}, edição ${nomeEdicao(pair?.b)}` : id),
     grade: gradeDe(QUARTERS), area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: 'mi lb', casas: 0, fmt: fmtVal, xDe: doy => x(periodoDe(doy, 4)),
     y, valorEm: py => yMin + (1 - (py - padT) / chartH) * (yMax - yMin),
   });
@@ -981,6 +984,8 @@ function buildAnnualSeries(records) {
 }
 
 // ── AnnualProductionChart ─────────────────────────────────────────────────────
+const nomeEdicao = s => { const [m, a] = (s || '').split('-'); return `${(PT_MON_ABBR[m] || m).toLowerCase()}/${a}` }
+
 function AnnualProductionChart({ annualB, annualA, compYears, allYears, showForecast, accent, pair }) {
   const fmtSnap = s => { if (!s) return ''; const [mo, yr] = s.split('-'); return (PT_MON_ABBR[mo]||mo)+'-'+yr; };
   const { useState } = React;
@@ -1045,6 +1050,14 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
 
   const tickFmt = rotuloEixo(yTicks);
   const fmtVal = v => v == null ? '—' : Math.round(v).toLocaleString('pt-BR');
+
+  registrarTabela(cursor, () => {
+    const total = d => (d ? (showForecast ? d.total : d.realized) : null), revisto = allYears.some(yr => compYears.includes(yr) && annualA[yr]);
+    return {
+      cabeca: 'Ano', colunas: [`Edição ${nomeEdicao(pair?.b)}`, revisto && `Edição ${nomeEdicao(pair?.a)}`].filter(Boolean).map(nome => ({ nome, un: 'mi lb', casas: 0 })),
+      linhas: [...allYears].reverse().map(yr => ({ rotulo: String(yr), copia: String(yr), valores: [total(annualB[yr]), revisto && (compYears.includes(yr) ? total(annualA[yr]) : null)].filter(v => v !== false) })),
+    };
+  });
 
   const gradId    = 'annual-prod';
   const patId     = yr => `hatch-ann-${yr}`;

@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { ANTES, CORES, deDoy, deIso, isoDe, ROTULO_MAX, TEXTO_MAX, abrirLapis, alterar, alternarOcultas, apagar, apagarTodas, baixarCopia, criar, desfazer, doyDe, duracao, escolher, escreverData, fecharLapis, podeDesfazer, restaurarCopia, salvar, trocou, usarFerramenta, useNotas, verNotas } from './notas.js'
 import { comparar, desligarRegua } from './interacao.js'
 import { ehCelular } from './tamanho-grafico.js'
+import { tabelaAnual, tabelaContinua } from './tabela.js'
 
 // Desenho e edição das anotações (o que fica guardado está em notas.js).
 //
@@ -21,6 +22,7 @@ import { ehCelular } from './tamanho-grafico.js'
 // linhas (movimento.js), cada uma inteira: caixa, texto e seta não se separam.
 
 const escalas = new WeakMap() // svg → { graf, escala }
+export const tabelaDasNotas = svg => escalas.get(svg)?.escala.tabela
 const entre = (v, a, b) => Math.max(a, Math.min(b, v))
 const dentro = (v, a, b) => v >= a - .5 && v <= b + .5
 const cor = c => (c === 'tinta' ? 'var(--tinta)' : `var(--nota-${c})`)
@@ -587,16 +589,17 @@ export function escalaContinua({ linhas, campos, t, xDe, tEm, passo, dataTxt, ..
       for (let k = 0; k < 12 && !r; k++) r = [linhas[i - k], linhas[i + k]].find(q => q && q[id] != null)
       return r && Math.abs(Date.parse(isoDe(r)) - alvo) < (passo || 0) * 31 * 864e5 + 10 * 864e5 ? { x: xDe(t(r)), y: eixo(id).y(r[id]), v: r[id], data: isoDe(r) } : null
     },
+    tabela: () => tabelaContinua(e, linhas, !!passo),
     ultimo: id => { const r = linhas.findLast(q => q[id] != null); return r && { x: xDe(t(r)), y: eixo(id).y(r[id]) } },
   })
 }
 // Sazonal: porAno { ano: [{ doy, value }] }. Com um dado por mês, bimestre ou trimestre,
 // `grade` diz onde as datas podem cair. xDe(doy, ano): nas barras, cada ano tem o seu lugar
-export function escalaAnual({ porAno, anos, corDe, xDe, doyEm, grade, ...resto }) {
+export function escalaAnual({ porAno, anos, corDe, xDe, doyEm, grade, extras, nomeAno, ...resto }) {
   const e = comEixos(resto), { y } = e.eixos[0]
   const daGrade = f => grade.reduce((a, b) => (f(b) < f(a) ? b : a))
   return Object.assign(e, {
-    anual: true, comDia: !grade, grade, dataTxt: d => (grade ? daGrade(g => Math.abs(g.doy - doyDe(d))).nome : escreverData(d)),
+    anual: true, comDia: !grade, grade, nomeAno, dataTxt: d => (grade ? daGrade(g => Math.abs(g.doy - doyDe(d))).nome : escreverData(d)),
     series: anos.map(a => ({ id: String(a), nome: String(a), cor: corDe(a) })),
     x: data => xDe(doyDe(data)),
     dataEm: x => deDoy(grade ? daGrade(g => Math.abs(xDe(g.doy) - x)).doy : entre(Math.round(doyEm(x)), 1, 365)),
@@ -606,6 +609,7 @@ export function escalaAnual({ porAno, anos, corDe, xDe, doyEm, grade, ...resto }
       for (const p of porAno[id] || []) if (!r || Math.abs(p.doy - doy) < Math.abs(r.doy - doy)) r = p
       return r && Math.abs(r.doy - doy) <= (grade ? 14 : 4) ? { x: xDe(r.doy, id), y: y(r.value), v: r.value, data: deDoy(r.doy) } : null
     },
+    tabela: () => tabelaAnual(e, porAno, extras),
     ultimo: id => { const r = porAno[id]?.at(-1); return r && { x: xDe(r.doy, id), y: y(r.value) } },
   })
 }

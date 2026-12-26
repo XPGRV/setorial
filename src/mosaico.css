@@ -618,7 +618,10 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
   .ms-menu .ms-item:hover [data-ic=capitalgoods] .v:nth-of-type(4) { animation-delay: .16s; }
   .ms-menu .ms-item:hover [data-ic=software] .e { animation: ic-abre .5s ease-in-out; --x: -2px; }
   .ms-menu .ms-item:hover [data-ic=software] .d { animation: ic-abre .5s ease-in-out; --x: 2px; }
-  .ms-menu .ms-item:hover [data-ic=macro] .risco { animation: ic-risca .6s ease-out; }
+  .ms-menu .ms-item:hover [data-ic=macro] .v { animation: ic-pulsa .42s ease-in-out; transform-origin: 50% 100%; }
+  .ms-menu .ms-item:hover [data-ic=macro] .v:nth-of-type(3) { animation-delay: 0.07s; }
+  .ms-menu .ms-item:hover [data-ic=macro] .v:nth-of-type(4) { animation-delay: 0.14s; }
+  .ms-menu .ms-item:hover [data-ic=macro] .v:nth-of-type(5) { animation-delay: 0.21s; }
   .ms-menu .ms-item:hover [data-ic=inicio] path { animation: ic-pousa .36s var(--curva) backwards; transform-origin: center; }
   .ms-menu .ms-item:hover [data-ic=inicio] path:nth-child(2) { animation-delay: .05s; }
   .ms-menu .ms-item:hover [data-ic=inicio] path:nth-child(3) { animation-delay: .1s; }
@@ -630,7 +633,6 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 @keyframes ic-brota { from { transform: scale(.2); } }
 @keyframes ic-pulsa { 50% { transform: scaleY(.35); } }
 @keyframes ic-abre { 45% { transform: translateX(var(--x)); } }
-@keyframes ic-risca { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
 @keyframes ic-pousa { from { transform: scale(.4); opacity: 0; } }
 .ms-menu :is(.ms-item, .ms-grupo-topo, .ms-folha:not([aria-current])):hover { background: none; }
 
@@ -1319,3 +1321,28 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 [data-hora=tarde] .ms-fundo[data-setor=inicio] { --hora-a: #e8784a; --hora-b: #2fa79b; --luz: 24%; }
 [data-hora=noite] .ms-fundo[data-setor=inicio] { --hora-a: #4b62d6; --hora-b: #6a55c9; --luz: 24%; }
 [data-mode=dark][data-hora] .ms-fundo[data-setor=inicio] { --luz: 20%; }
+
+/* "Ver números": atrás do botão de copiar, e a janela com a tabela */
+.ms-copiar { position: relative; display: inline-flex; }
+.ms-acoes .ms-copiar [data-acao=numeros] { position: absolute; right: 50%; bottom: calc(100% + 4px); translate: 50% 4px; height: 34px; padding: 0 13px; background: var(--tinta); color: var(--bloco); white-space: nowrap; box-shadow: var(--sombra-alta); opacity: 0; visibility: hidden; transition: opacity .14s, translate .18s var(--curva), visibility 0s .14s; }
+.ms-copiar::before { content: ''; position: absolute; inset: -6px 0 100%; }
+.ms-copiar:is(:hover, :focus-within) [data-acao=numeros]:not([hidden]) { opacity: 1; visibility: visible; translate: 50% 0; transition-delay: .12s, .12s, 0s; }
+.ms-copiar:has([data-aviso]) [data-acao=numeros] { display: none; }
+.ms-tabela { width: fit-content; min-width: min(420px, calc(100vw - 32px)); max-width: min(1080px, calc(100vw - 32px)); max-height: min(760px, calc(100dvh - 48px)); margin: auto; border-radius: 24px; overflow: hidden; }
+.ms-tabela[open] { display: flex; flex-direction: column; }
+.ms-tabela header { display: flex; align-items: center; gap: 10px; padding: 16px 12px 14px 22px; }
+.ms-tabela header > div { flex: 1; min-width: 0; }
+.ms-tabela h2 { margin: 0; font: 600 20px/1.2 var(--f-titulo); letter-spacing: -.02em; }
+.ms-tabela p { margin: 3px 0 0; font-size: 13px; color: var(--tinta2); }
+.ms-tabela-copiar { flex: none; min-width: 104px; height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--cf, var(--tinta)); color: #fff; font: 600 14px var(--font-sans); cursor: pointer; }
+.ms-tabela :is(.ms-tabela-copiar, .ms-tabela-rola):focus-visible { outline: 3px solid var(--c, var(--tinta2)); outline-offset: 2px; }
+.ms-tabela-rola { overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--traco); }
+.ms-tabela table { width: 100%; border-collapse: separate; border-spacing: 0; font: 500 13.5px var(--font-sans); font-variant-numeric: tabular-nums; }
+.ms-tabela :is(th, td) { padding: 8px 14px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grade); }
+.ms-tabela :is(th, td):last-child { padding-right: 24px; }
+.ms-tabela :is(th:first-child) { position: sticky; left: 0; padding-left: 22px; text-align: left; background: var(--bloco); }
+.ms-tabela thead th { position: sticky; top: 0; z-index: 1; background: var(--bloco); color: var(--tinta2); font-weight: 600; }
+.ms-tabela thead th:first-child { z-index: 2; }
+.ms-tabela tbody th { font-weight: 600; }
+.ms-tabela tbody tr:hover > * { background: var(--poco); }
+.ms-tabela tbody tr:last-child > * { border-bottom: 0; }

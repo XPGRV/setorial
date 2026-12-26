@@ -25,11 +25,12 @@ function Dica({ x, y, children }) {
     const { offsetWidth: w, offsetHeight: h } = ref.current
     const largura = document.documentElement.clientWidth
     const topo = y - h - 16
-    setPos([Math.max(8, Math.min(largura - w - 8, x - w / 2)), topo < 8 ? Math.min(window.innerHeight - h - 8, y + 22) : topo])
+    const esq = Math.max(8, Math.min(largura - w - 8, x - w / 2)), abaixo = topo < 8
+    setPos([esq, abaixo ? Math.min(window.innerHeight - h - 8, y + 22) : topo, Math.max(18, Math.min(w - 18, x - esq)), abaixo])
   }, [x, y, children])
   return createPortal(
-    <div ref={ref} className="ms-dica" role="status"
-      style={{ transform: pos ? `translate(${pos[0]}px, ${pos[1]}px)` : undefined, visibility: pos ? 'visible' : 'hidden' }}>
+    <div ref={ref} className="ms-dica" role="status" data-abaixo={pos?.[3] ? '' : undefined}
+      style={{ transform: pos ? `translate(${pos[0]}px, ${pos[1]}px)` : undefined, '--seta': pos ? `${pos[2]}px` : undefined, visibility: pos ? 'visible' : 'hidden' }}>
       {children}
     </div>, document.body)
 }

@@ -450,6 +450,8 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-graf .grande { font: 600 19px var(--f-titulo); }
 .ms-dica { position: fixed; left: 0; top: 0; z-index: 1100; pointer-events: none; max-width: min(300px, calc(100vw - 16px)); padding: 11px 14px; border-radius: 14px; background: #13211f; color: #fff; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; box-shadow: 0 16px 36px -10px rgb(0 0 0 / .45); }
 [data-mode=dark] .ms-dica { background: #f1f7f6; color: #13211f; }
+.ms-dica::after { content: ""; position: absolute; left: var(--seta, 50%); bottom: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 0 0 3px; background: inherit; rotate: 45deg; } /* bico: aponta o ponto lido */
+.ms-dica[data-abaixo]::after { bottom: auto; top: -5px; border-radius: 3px 0 0; }
 .ms-dica b { font: 600 17px var(--f-titulo); }
 .ms-dica .t { opacity: .82; }
 .ms-dica .ls { display: grid; grid-template-columns: auto auto; gap: 1px 16px; }
@@ -830,9 +832,9 @@ svg[data-graf] { user-select: none; -webkit-user-select: none; }
 .ms-medida em[data-sinal=down] { color: var(--down); }
 [data-regua] svg[data-mede] { cursor: crosshair; }
 [data-medindo]:has(> .ms-medida[data-preso]) .ms-cursor { visibility: hidden; }
-.ms-dica { position: absolute; z-index: 8; top: 6px; left: 50%; translate: -50% 0; pointer-events: none; padding: 9px 14px; border-radius: 12px; background: var(--tinta); color: var(--bloco); font: 600 13px/1 var(--font-sans); white-space: nowrap; animation: ms-medida .2s ease-out; }
+.ms-regua-dica { position: absolute; z-index: 8; top: 6px; left: 50%; translate: -50% 0; pointer-events: none; padding: 9px 14px; border-radius: 12px; background: var(--tinta); color: var(--bloco); font: 600 13px/1 var(--font-sans); white-space: nowrap; animation: ms-medida .2s ease-out; }
 /* sem espaço para os dois, o aviso cede lugar ao balão */
-@media (max-width: 719px) { .hover-card ~ .ms-dica { display: none; } }
+@media (max-width: 719px) { .hover-card ~ .ms-regua-dica { display: none; } }
 .ms-acoes button[hidden] { display: none; }
 .ms-acoes button[aria-pressed=true] { background: var(--accent); color: var(--bloco); }
 @keyframes ms-medida { from { opacity: 0; transform: translateY(4px); } }
@@ -880,7 +882,7 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 }
 @media (max-width: 719px) { .ms-medida { gap: 4px 8px; padding: 10px 11px; } .ms-medida :is(i, p, b) { white-space: normal; } .ms-medida :is(i, small, em) { font-size: 12px; } .hover-card { top: 0 !important; padding: 8px 11px; } .hover-row { font-size: 12px; } .main .card[data-cheio] { inset: 0; border-radius: 0; } .ciclo-legend { padding-right: 210px; } }
 @media print { .ms-fundo, .ms-acoes { display: none; } }
-@media (prefers-reduced-motion: reduce) { .ms-medida, .ms-dica, .ms-acoes button[data-aviso]::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ms-medida, .ms-regua-dica, .ms-acoes button[data-aviso]::after { animation: none; } }
 /* no celular a legenda usa a largura toda e as ferramentas ficam numa linha própria */
 @media (max-width: 719px) { .ciclo-legend { padding-right: 0; } .card:has(> .ds-card-host:not(.is-inline), > .ms-acoes-canto):has(.ciclo-legend):not(:has(.rx-recolhe[data-aberto])) { padding-bottom: 54px; } }
 /* no celular o cabeçalho mostra só o período; as outras opções abrem no botão (acoes.js) */
@@ -939,8 +941,6 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 @keyframes ms-nova { from { opacity: 0; translate: 0 10px; } }
 .ms-novas-lista a { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 14px 16px; border-radius: 20px; background: var(--bloco); box-shadow: var(--sombra); color: var(--tinta); text-decoration: none; transition: transform .2s var(--curva), box-shadow .2s; }
 .ms-novas-lista a:hover { box-shadow: var(--sombra-alta); }
-.ms-novas-lista a[data-inclina] { transition: box-shadow .2s; }
-.ms-novas-lista a[data-inclina] :is(.ms-selo, .ms-novas-valor) { translate: calc(var(--ix, 0) * 3px) calc(var(--iy, 0) * 2px); }
 @media (hover: hover) { .ms-novas-lista a:hover > .ms-luz { opacity: 1; } }
 .ms-novas-nome { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; line-height: 1.25; min-height: 36px; }
 .ms-novas-nome .ms-selo { flex: none; width: 28px; height: 28px; border-radius: 9px; }

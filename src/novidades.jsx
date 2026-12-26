@@ -33,7 +33,7 @@ function Cartao({ i, irPara, copia }) {
   return (
     <a data-setor={setorDe(i.ds)} href={rotaDe(destino)} draggable={false} tabIndex={copia ? -1 : undefined}
       onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); irPara(destino) }}>
-      <Luz/>
+      <Luz plana/>
       <span className="ms-novas-nome"><span className="ms-selo"><Icone nome={setorDe(i.ds)}/></span><span>{i.nome}</span></span>
       <span className="ms-novas-valor">{num(i.v, i.dec)}<small>{i.un} · {quando(i)}</small></span>
       <span className="ms-novas-pe"><Mudanca i={i}/>{m && <span className="ms-novas-marca">{m}</span>}</span>

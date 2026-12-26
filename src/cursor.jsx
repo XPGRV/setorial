@@ -38,7 +38,7 @@ function criar() {
 
 // Mudança na página causada só pela leitura do cursor (acontece a cada movimento
 // do mouse): quem vigia a página pode ignorar
-const LEITURA = '.hover-card, .ms-medida, .ms-medida-faixa, .ms-dica'
+const LEITURA = '.hover-card, .ms-medida, .ms-medida-faixa, .ms-dica, .ms-regua-dica'
 export const soLeitura = m => !!m.target.closest?.(`svg, ${LEITURA}`)
   || (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.matches(LEITURA)))
 

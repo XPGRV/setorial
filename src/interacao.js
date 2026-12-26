@@ -101,7 +101,7 @@ ${so}.legend-year { opacity: 1 !important; box-shadow: 0 0 0 1.5px var(--accent)
   const avisar = () => {
     dica?.remove()
     const svg = card.querySelector('svg[data-mede]'), ato = toque ? 'Toque' : 'Clique'
-    dica = criar('div', 'ms-dica', temAnos(svg) && !anoFixo(svg) ? `${ato} na linha do ano, no ponto inicial` : `${ato} no ponto inicial`)
+    dica = criar('div', 'ms-regua-dica', temAnos(svg) && !anoFixo(svg) ? `${ato} na linha do ano, no ponto inicial` : `${ato} no ponto inicial`)
     dica.setAttribute('role', 'status')
     svg?.parentElement.append(dica)
   }

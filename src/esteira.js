@@ -3,12 +3,13 @@ import { calmo } from './grafico.jsx'
 
 // Esteira 3D dos dados mais recentes: uma roda da qual só se vê a frente. Os
 // cartões passam grandes no meio, fazem a curva na ponta, por trás do vizinho, e
-// somem ali; quem está atrás não aparece. O giro é leve, para o texto seguir
-// legível. Com o cursor (ou o foco) em um deles, a esteira freia. Dá para arrastar.
+// somem ali; quem está atrás não aparece. De frente eles ficam retos: só viram, e
+// pouco, ao chegar na ponta. Com o cursor (ou o foco) em um deles, a esteira freia. Dá para arrastar.
 
 const LARGO = 244, PASSO = 258 // largura do cartão, e com o vão
 const RITMO = 38 // px por segundo
-const GIRO = 17 // graus que o cartão acompanha a curva
+const GIRO = 16 // graus que o cartão vira ao chegar na ponta
+const VIRA = [.5, 1.25] // ângulo (radianos) em que começa a virar e já virou
 const RECUO = .24 // quanto encolhe até sumir na ponta
 const SOME = [.95, 1.5] // ângulo (radianos) em que começa a sumir e já sumiu
 const EMBALO = 560 // entra correndo e assenta com o primeiro cartão no centro
@@ -53,8 +54,9 @@ export function useEsteira(n, tudo) {
         li.style.opacity = some.toFixed(3)
         li.style.pointerEvents = some < .3 ? 'none' : ''
         if (!some) return
-        const seno = Math.sin(a), x = larg / 2 - LARGO / 2 + raio * seno
-        li.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) scale(${(1 - RECUO * (1 - Math.cos(a)) + .03 * f).toFixed(4)}) perspective(900px) rotateY(${(seno * GIRO * (1 - f)).toFixed(2)}deg)`
+        const v = Math.min(1, Math.max(0, (Math.abs(a) - VIRA[0]) / (VIRA[1] - VIRA[0]))), giro = Math.sign(a) * GIRO * v * v * (3 - 2 * v)
+        const x = larg / 2 - LARGO / 2 + raio * Math.sin(a)
+        li.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) scale(${(1 - RECUO * (1 - Math.cos(a)) + .03 * f).toFixed(4)}) perspective(900px) rotateY(${(giro * (1 - f)).toFixed(2)}deg)`
         li.style.zIndex = Math.round(100 - 60 * Math.abs(a))
       })
     }

@@ -10,11 +10,12 @@ import { emAbertura } from './abertura.js'
 // ── 1. Luz que acompanha o cursor e leve inclinação do bloco (página inicial) ──
 const GRAUS = 3 // inclinação máxima; blocos largos inclinam menos
 
-export function Luz() {
+// `plana`: só a luz, sem inclinar
+export function Luz({ plana = false }) {
   const ref = React.useRef(null)
   React.useEffect(() => {
     const luz = ref.current, bloco = luz.parentElement
-    const quieto = calmo()
+    const quieto = plana || calmo()
     let quadro = 0, antes = 0, alvo = [0, 0], atual = [0, 0], graus = GRAUS
 
     // posição do bloco sem a inclinação, senão ele perseguiria a si mesmo

@@ -440,7 +440,7 @@ function miniatura(png, aviso) {
     if (calmo()) return tirar()
     el.animate({ opacity: [1, 0], transform: ['none', 'translateY(14px) scale(.97)'] }, { duration: 240, easing: 'ease-in', fill: 'forwards' }).finished.then(tirar, tirar)
   }
-  let prazo = setTimeout(sair, 2600)
+  let prazo = setTimeout(sair, 3200)
   el.onpointerenter = () => clearTimeout(prazo)
   el.onpointerleave = () => { prazo = setTimeout(sair, 900) }
   el.onclick = () => { clearTimeout(prazo); sair() }

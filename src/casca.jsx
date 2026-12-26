@@ -11,7 +11,6 @@ import { SidebarRefresh } from './upload.jsx'
 import { ligarAcoes } from './acoes.js'
 import { ligarInteracoes } from './interacao.js'
 import { ligarPilulas } from './pilulas.js'
-import { ligarRedesenho } from './redesenhar.js'
 import { Ambiente, Contexto, Trilho, useDock, useLegendaViva, useTrilho } from './efeitos.jsx'
 import { useNumeros } from './numeros.js'
 import { calmo } from './grafico.jsx'
@@ -390,7 +389,7 @@ export function Casca({ setor, dataset, tab, irPara, irInicio, modo, alternarMod
   useLegendaViva()
   useNumeros()
   React.useEffect(() => {
-    const fins = [ligarAcoes(), ligarInteracoes(), ligarPilulas(), ligarRedesenho()]
+    const fins = [ligarAcoes(), ligarInteracoes(), ligarPilulas()]
     return () => fins.forEach(f => f())
   }, [])
 

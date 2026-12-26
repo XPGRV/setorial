@@ -192,8 +192,6 @@ const PoultryBRTab = ({ data, accent, tab }) => {
         unit="R$/kg" decimals={2}
       />
 
-      <div className="section-header"><h2>Spreads</h2></div>
-
       <DailySeasonalCard
         data={data} accent={accent}
         dailyKey="frango_spread_mi_daily"

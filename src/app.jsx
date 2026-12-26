@@ -8,6 +8,8 @@ import { Luz, useSurgirCartoes } from './efeitos.jsx'
 import { desistirDaAba, entrarDeLado, fecharNoBloco, subirPagina, virarAba } from './abertura.js'
 import { topoDoCartao, useDestaque } from './destaque.js'
 import { useTrechoNovo } from './trecho-novo.js'
+import { Cenario } from './cenario.jsx'
+import { ProximaAba } from './proxima-aba.jsx'
 import { ThemePicker } from './reactive.js'
 import { DataStatusCards } from './status-signal.jsx'
 import { BeefUSTab } from './beef-us-tab.jsx'
@@ -255,6 +257,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
           <p className="ms-trilha">{nomeSetor(dashboardSection)}</p>
           <h1>{folha.grupo || folha.nome}{folha.grupo && <span>{folha.nome}</span>}</h1>
         </div>
+        {faixa && <Cenario setor={dashboardSection} dataset={activeDataset} tab={folha.tab}/>}
         {faixa && <Luz giro={[1.8, 7]}/>}
         {faixa && <b key={`${activeDataset}/${tab}`} className="ms-reflexo" aria-hidden="true"><i/></b>}
         {faixa && (empresa ? <Logo key={activeDataset} nome={activeDataset}/> : <IconeDesenhado nome={dashboardSection}/>)}
@@ -299,6 +302,7 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
           <AbatesTab data={data} accent={accent}/>
         )}
       </div>
+      <ProximaAba folha={folha} irPara={navigateTo}/>
       {editMode && <TweaksPanel tweaks={tweaks} updateTweak={updateTweak}/>}
     </Casca>
   );
@@ -360,8 +364,6 @@ function PrecosTab({ data, accent }) {
         title="Preço Boi Gordo" sub="Bloomberg · BACAINDX Index"
         unit="R$/@" decimals={2}
       />
-
-      <div className="section-header"><h2>Spreads</h2></div>
 
       <DailySeasonalCard
         data={data} accent={accent}

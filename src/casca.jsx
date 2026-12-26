@@ -12,6 +12,7 @@ import { ligarAcoes } from './acoes.js'
 import { ligarInteracoes } from './interacao.js'
 import { ligarPilulas } from './pilulas.js'
 import { Ambiente, Contexto, Trilho, useDock, useLegendaViva, useTrilho } from './efeitos.jsx'
+import { useHora } from './hora.js'
 import { useNumeros } from './numeros.js'
 import { calmo } from './grafico.jsx'
 import { virarModo } from './abertura.js'
@@ -354,6 +355,7 @@ function Menu({ setor, atual, irPara, irInicio, carregando }) {
   const compacto = useMenuCompacto()
   const trilho = useTrilho(setor, `${atual?.ds}/${atual?.tab}/${compacto}`)
   useDock(trilho.menu)
+  useHora()
   return (
     <>
       <a className="ms-pular" href="#conteudo">Ir para os gráficos</a>

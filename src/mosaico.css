@@ -264,8 +264,6 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .card-delta { top: 0; font: 700 14px var(--font-sans); padding: 6px 11px; border-radius: 10px; background: var(--poco); }
 .card-delta-label { font-size: 13px; font-weight: 500; color: inherit; }
 .card-date { top: 0; margin-left: 0; font: 600 14px var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--tinta2); }
-.section-header { border: 0; padding: 14px 4px 0; }
-.section-header h2 { font-size: 26px; font-weight: 600; letter-spacing: -.025em; }
 
 /* cartões com vários valores no cabeçalho */
 .card-price > span > .card-value { font-size: 28px; color: var(--fg) !important; } /* a cor da série fica na bolinha */
@@ -1278,3 +1276,46 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 @keyframes ms-acende { 35% { color: #fff; } }
 @keyframes ms-letras { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 @media print { .ms-reflexo { display: none; } }
+
+/* desenho do setor na faixa do topo */
+.ms-cenario { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: var(--r-bloco); pointer-events: none; color: var(--marca-tom); opacity: .26;
+  -webkit-mask-image: linear-gradient(90deg, transparent 26%, #000 66%, #000 80%, transparent 93%); mask-image: linear-gradient(90deg, transparent 26%, #000 66%, #000 80%, transparent 93%); }
+.ms-cenario svg { position: absolute; right: 0; top: 0; height: 100%; width: min(100%, 1000px); fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.ms-cenario .is-fraco { opacity: .5; }
+.ms-cenario .is-tracejado { stroke-dasharray: 14 12; }
+.ms-cenario .is-peca { stroke-width: 1.1; }
+.ms-cenario .is-bicho > * { vector-effect: non-scaling-stroke; }
+@media (max-width: 719px) { .ms-cenario { opacity: .16; } }
+@media (prefers-reduced-motion: no-preference) {
+  .ms-cenario path[pathLength] { stroke-dasharray: 1 1; animation: ms-cena 1.5s cubic-bezier(.45, 0, .2, 1) calc(.35s + var(--i, 0) * 35ms) backwards; }
+  .ms-cenario :is(.is-peca, .is-tracejado) { animation: ms-cena-surge .8s ease-out 1s backwards; }
+  .ms-cabeca[data-inclina] > .ms-cenario svg { translate: calc(var(--ix, 0) * -7px) 0; }
+}
+@keyframes ms-cena { from { stroke-dashoffset: 1; opacity: 0; } 15% { opacity: 1; } }
+@keyframes ms-cena-surge { from { opacity: 0; } }
+
+/* fim da página: cartão que leva à próxima aba */
+.ms-proxima { display: flex; align-items: center; gap: 16px; margin-top: var(--vao); padding: 18px 24px; border-radius: var(--r-bloco); background: var(--bloco); box-shadow: var(--sombra); color: var(--tinta); text-decoration: none; position: relative; isolation: isolate; overflow: hidden; }
+.ms-proxima::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--marca); clip-path: inset(0 100% 0 0); transition: clip-path .5s var(--curva); }
+.ms-proxima .ms-ic { width: 26px; height: 26px; flex: none; color: var(--ct); transition: color .25s, translate .4s var(--curva); }
+.ms-proxima span { display: grid; gap: 2px; min-width: 0; }
+.ms-proxima small { font-size: 13px; color: var(--tinta2); transition: color .25s; }
+.ms-proxima b { font: 600 20px/1.2 var(--f-titulo); letter-spacing: -.02em; }
+.ms-proxima .ir { margin-left: auto; }
+.ms-proxima:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
+@media (hover: hover) {
+  .ms-proxima:hover { color: #fff; }
+  .ms-proxima:hover::before { clip-path: inset(0); }
+  .ms-proxima:hover :is(.ms-ic, small) { color: var(--marca-tom); }
+  .ms-proxima:hover .ir { translate: 6px 0; }
+}
+@media (prefers-reduced-motion: reduce) { .ms-proxima::before, .ms-proxima .ms-ic { transition: none; } }
+@media print { .ms-proxima { display: none; } }
+
+/* luz da página inicial conforme a hora */
+.ms-fundo[data-setor=inicio]::before { background: radial-gradient(closest-side, color-mix(in oklab, var(--hora-a, #2fa79b) var(--luz), transparent), transparent); }
+.ms-fundo[data-setor=inicio]::after { background: radial-gradient(closest-side, color-mix(in oklab, var(--hora-b, #2fa79b) var(--luz), transparent), transparent); }
+[data-hora=manha] .ms-fundo[data-setor=inicio] { --hora-a: #f2a33a; --hora-b: #f4c46a; --luz: 30%; }
+[data-hora=tarde] .ms-fundo[data-setor=inicio] { --hora-a: #e8784a; --hora-b: #2fa79b; --luz: 24%; }
+[data-hora=noite] .ms-fundo[data-setor=inicio] { --hora-a: #4b62d6; --hora-b: #6a55c9; --luz: 24%; }
+[data-mode=dark][data-hora] .ms-fundo[data-setor=inicio] { --luz: 20%; }

@@ -20,8 +20,10 @@ export function Luz({ plana = false }) {
 
     // posição do bloco sem a inclinação, senão ele perseguiria a si mesmo
     const caixa = () => {
+      // sem inclinação, vale a posição na tela (na esteira o cartão anda e muda de tamanho)
+      if (plana) { const r = bloco.getBoundingClientRect(); return { left: r.left, top: r.top, w: r.width, h: r.height, z: r.width / bloco.offsetWidth } }
       const pai = bloco.parentElement, p = pai.getBoundingClientRect()
-      return { left: p.left + bloco.offsetLeft - pai.offsetLeft, top: p.top + bloco.offsetTop - pai.offsetTop, w: bloco.offsetWidth, h: bloco.offsetHeight }
+      return { left: p.left + bloco.offsetLeft - pai.offsetLeft, top: p.top + bloco.offsetTop - pai.offsetTop, w: bloco.offsetWidth, h: bloco.offsetHeight, z: 1 }
     }
     const passo = agora => {
       const k = 1 - Math.exp(-Math.min(48, agora - (antes || agora - 16)) / 90)
@@ -44,7 +46,7 @@ export function Luz({ plana = false }) {
     const mover = e => {
       if (e.pointerType !== 'mouse') return
       const b = caixa(), x = e.clientX - b.left, y = e.clientY - b.top
-      luz.firstChild.style.transform = `translate(${x}px, ${y}px)`
+      luz.firstChild.style.transform = `translate(${x / b.z}px, ${y / b.z}px)`
       if (quieto || bloco.hasAttribute('data-surgindo')) return
       graus = Math.min(GRAUS, 1300 / b.w)
       alvo = [x / b.w * 2 - 1, y / b.h * 2 - 1].map(v => Math.max(-1, Math.min(1, v)))

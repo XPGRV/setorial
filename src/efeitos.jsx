@@ -10,8 +10,9 @@ import { emAbertura } from './abertura.js'
 // ── 1. Luz que acompanha o cursor e leve inclinação do bloco (página inicial) ──
 const GRAUS = 3 // inclinação máxima; blocos largos inclinam menos
 
-// `plana`: só a luz, sem inclinar
-export function Luz({ plana = false }) {
+// `plana`: só a luz, sem inclinar. `giro`: graus na horizontal e na vertical, para
+// peças largas e baixas, em que a inclinação comum não se percebe
+export function Luz({ plana = false, giro }) {
   const ref = React.useRef(null)
   React.useEffect(() => {
     const luz = ref.current, bloco = luz.parentElement
@@ -37,7 +38,7 @@ export function Luz({ plana = false }) {
         bloco.style.removeProperty('--ix'); bloco.style.removeProperty('--iy')
         bloco.removeAttribute('data-inclina')
       } else {
-        bloco.style.transform = `perspective(1100px) rotateX(${(-y * graus).toFixed(3)}deg) rotateY(${(x * graus).toFixed(3)}deg)`
+        bloco.style.transform = `perspective(1100px) rotateX(${(-y * (giro ? giro[1] : graus)).toFixed(3)}deg) rotateY(${(x * (giro ? giro[0] : graus)).toFixed(3)}deg)`
         bloco.style.setProperty('--ix', x.toFixed(3)); bloco.style.setProperty('--iy', y.toFixed(3))
       }
       quadro = perto ? 0 : requestAnimationFrame(passo)
@@ -160,6 +161,16 @@ function viajar(el, de, alvo, fim) {
   return () => cancelAnimationFrame(quadro)
 }
 
+// Uma faixa de luz atravessa a marca uma vez, quando ela chega ao novo lugar
+const Reflexo = () => <b className="ms-reflexo"><i/></b>
+function refletir(el, atraso = 0) {
+  const luz = el.querySelector('.ms-reflexo > i')
+  if (calmo() || !luz) return
+  luz.getAnimations().forEach(a => a.cancel())
+  luz.animate({ transform: ['translateX(-110%) skewX(-18deg)', 'translateX(260%) skewX(-18deg)'], opacity: [1, 1] }, { duration: 760, delay: atraso, easing: 'cubic-bezier(.4, 0, .3, 1)' })
+}
+let refletido = null // setor já iluminado: a troca de aba só acende a marca da aba
+
 export function useTrilho(setor, aba) {
   const menu = React.useRef(null), marca = React.useRef(null), sub = React.useRef(null), rastro = React.useRef(null)
 
@@ -197,11 +208,11 @@ export function useTrilho(setor, aba) {
       ms.dataset.on = ''
       if (alvo !== alvoSub && !calmo()) {
         const de = ultimoSub?.setor === setor ? ultimoSub.topo : null
-        if (de == null) ms.animate({ opacity: [0, 1] }, { duration: 260, delay: 90, fill: 'backwards' })
+        if (de == null) ms.animate({ opacity: [0, 1] }, { duration: 260, delay: 90, fill: 'backwards' }), refletir(ms, 620)
         else if (Math.abs(de - l.top) > 1) {
           pararSub?.()
           const este = alvo
-          pararSub = viajar(ms, de, () => (este.isConnected ? lugar(este) : null), () => { pararSub = null; posicionarSub() })
+          pararSub = viajar(ms, de, () => (este.isConnected ? lugar(este) : null), () => { pararSub = null; posicionarSub(); refletir(ms) })
         }
       }
       alvoSub = alvo
@@ -215,8 +226,10 @@ export function useTrilho(setor, aba) {
       parar = viajar(m, ultimo.topo, () => {
         const alvo = nav.querySelector('.ms-item[aria-current]')
         return alvo?.offsetWidth ? lugar(alvo) : null
-      }, () => { parar = null; posicionar() })
+      }, () => { parar = null; posicionar(); refletir(m) })
     }
+    else if (chegada && refletido !== setor) refletir(m, 200)
+    refletido = setor
     posicionarSub()
     // as listas que abrem e fecham empurram os itens: os fundos vão junto
     const ro = new ResizeObserver(() => { posicionar(); posicionarSub() })
@@ -278,7 +291,7 @@ export function useTrilho(setor, aba) {
     return () => { nav.removeEventListener('pointermove', mover); nav.removeEventListener('pointerleave', apagar) }
   }, [])
 
-  return { menu, fundos: <><i ref={rastro} className="ms-rastro" aria-hidden="true"/><i ref={marca} className="ms-marcador" data-setor={setor} aria-hidden="true"><i className="ms-halo"/><i className="ms-borda"/></i><i ref={sub} className="ms-submarca" data-setor={setor} aria-hidden="true"/></> }
+  return { menu, fundos: <><i ref={rastro} className="ms-rastro" aria-hidden="true"/><i ref={marca} className="ms-marcador" data-setor={setor} aria-hidden="true"><i className="ms-halo"/><i className="ms-borda"/><Reflexo/></i><i ref={sub} className="ms-submarca" data-setor={setor} aria-hidden="true"><Reflexo/></i></> }
 }
 
 // ── 4. Topo compacto: nome do gráfico que está na tela ───────────────────────

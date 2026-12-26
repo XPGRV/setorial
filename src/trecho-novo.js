@@ -18,9 +18,24 @@ function linhasDe(svg) {
   return todas.filter(p => +p.closest('[data-ano]')?.dataset.ano === ano)
 }
 
+// o número grande acende junto com a ponta da linha
+function acender(card, atraso) {
+  card.querySelectorAll(':scope > .card-head :is(.card-value, .rental-latest-item b)').forEach(el => {
+    const luz = card.hasAttribute('data-destaque') ? 'color-mix(in oklab, var(--c) 62%, #fff)' : 'var(--c)'
+    const fixo = { backgroundImage: `linear-gradient(105deg, currentColor 40%, ${luz} 50%, currentColor 60%)`, backgroundSize: '300% 100%', backgroundClip: 'text' }
+    const a = el.animate([{ ...fixo, backgroundPosition: '100% 0' }, { ...fixo, backgroundPosition: '0% 0' }], { duration: 1300, delay: atraso, easing: 'ease-in-out', fill: 'both' })
+    // direto no elemento: há cabeçalhos em que a cor do número é travada no CSS
+    el.style.webkitTextFillColor = 'transparent'
+    // mexeu no gráfico: o número volta ao normal na hora
+    const sair = () => a.finish()
+    card.addEventListener('click', sair, { capture: true, once: true })
+    a.finished.catch(() => {}).then(() => { el.style.webkitTextFillColor = ''; a.cancel(); card.removeEventListener('click', sair, true) })
+  })
+}
+
 function desenhar(card, novos) {
   const svg = card.querySelector('svg[data-graf]')
-  if (!svg) return
+  if (!svg) return acender(card, 300)
   const planos = []
   for (const p of linhasDe(svg)) {
     const P = vertices(p.getAttribute('d')), n = Math.min(novos, P.length - 1)
@@ -28,6 +43,7 @@ function desenhar(card, novos) {
     const total = medida(P), fim = P.slice(-n - 1)
     if (total) planos.push({ p, f: medida(fim) / total, fim })
   }
+  let chega = planos.length ? 0 : 700
   for (const { p, f, fim } of planos) {
     const b = document.createElementNS(NS, 'path')
     b.setAttribute('class', 'ms-fantasma')
@@ -36,11 +52,13 @@ function desenhar(card, novos) {
     b.style.cssText = `fill:none;stroke:${getComputedStyle(p).stroke};stroke-width:11;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;animation:none`
     p.after(b)
     const a = brilhar(b, p, f, fim)
+    chega = Math.max(chega, a.falta || 0)
     // mexeu no gráfico: o brilho não fica para trás
     const sair = () => a.finish()
     card.addEventListener('click', sair, { capture: true, once: true })
     a.finished.catch(() => {}).then(() => { b.remove(); card.removeEventListener('click', sair, true) })
   }
+  acender(card, chega)
 }
 
 // andamento da entrada das linhas: cubic-bezier(.4, 0, .2, 1), a de rx-draw em reactive.css
@@ -65,6 +83,7 @@ function brilhar(b, p, f, fim) {
       const a = b.animate([{ ...off(1), offset: 0 }, { ...off(1), offset: chega / total }, ...passos, { ...on(0), offset: (D + FICA * ritmo) / total }, { ...off(0), offset: 1 }], { duration: total, delay, fill: 'both' })
       a.playbackRate = ritmo
       a.currentTime = entra.currentTime
+      a.falta = (delay + chega - (entra.currentTime || 0)) / ritmo
       return a
     }
   }

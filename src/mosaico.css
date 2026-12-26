@@ -1249,3 +1249,30 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 @keyframes ms-copiada { from { opacity: 0; transform: translateY(26px) scale(.9); } }
 @media (max-width: 719px) { .ms-achado-logos > :nth-child(n+2) { display: none; } .ms-copiada { width: min(320px, calc(100vw - 28px)); inset: auto 14px 96px auto; } }
 @media print { .ms-copiada { display: none; } }
+
+/* reflexo: uma faixa de luz que passa uma vez (menu, por efeitos.jsx, e faixa do topo) */
+.ms-reflexo { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.ms-reflexo > i { position: absolute; inset: -10% auto -10% 0; width: 42%; opacity: 0; transform: translateX(-110%) skewX(-18deg); background: linear-gradient(90deg, transparent, rgb(255 255 255 / var(--luz-f, .42)), transparent); }
+.ms-submarca .ms-reflexo { --luz-f: .75; }
+[data-mode=dark] .ms-submarca .ms-reflexo { --luz-f: .13; }
+.ms-cabeca[data-marca] { border-radius: var(--r-bloco); }
+.ms-cabeca[data-marca] > .ms-reflexo { z-index: -1; --luz-f: .2; }
+.ms-cabeca[data-marca] > .ms-reflexo > i { width: 24%; }
+.ms-cabeca[data-marca] > .ms-luz { --luz: color-mix(in oklab, var(--marca-tom) 30%, transparent); }
+@media (hover: hover) { .ms-cabeca[data-marca]:hover > .ms-luz { opacity: 1; } }
+/* 3D da faixa: título e logo ficam um pouco à frente do fundo */
+.ms-cabeca[data-inclina] { will-change: transform; }
+.ms-cabeca[data-inclina]::before { box-shadow: calc(var(--ix, 0) * -10px) calc(12px - var(--iy, 0) * 8px) 30px -14px color-mix(in oklab, var(--marca) 65%, transparent); }
+.ms-cabeca[data-inclina] > div { translate: calc(var(--ix, 0) * 5px) calc(var(--iy, 0) * 2px); }
+.ms-cabeca[data-inclina] > .ms-logo { translate: calc(var(--ix, 0) * 9px) calc(var(--iy, 0) * 4px); }
+@media (prefers-reduced-motion: no-preference) {
+  .ms-cabeca[data-marca] > .ms-reflexo > i { animation: ms-reflexo 1.15s cubic-bezier(.4, 0, .35, 1) .55s; }
+  .ms-cabeca[data-marca] > .ms-logo { animation: ms-acende .8s ease-out 1.3s; }
+  /* espera: a luz corre pelas letras enquanto carrega. A cor de verdade fica, para a cópia que voa até a página */
+  .ms-espera .ms-cabeca p { width: fit-content; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text;
+    background-image: linear-gradient(100deg, rgb(255 255 255 / .58) 38%, #fff 50%, rgb(255 255 255 / .58) 62%); background-size: 280% 100%; animation: ms-letras 1.7s linear infinite; }
+}
+@keyframes ms-reflexo { from { opacity: 1; transform: translateX(-110%) skewX(-18deg); } to { opacity: 1; transform: translateX(440%) skewX(-18deg); } }
+@keyframes ms-acende { 35% { color: #fff; } }
+@keyframes ms-letras { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+@media print { .ms-reflexo { display: none; } }

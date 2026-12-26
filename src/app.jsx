@@ -4,7 +4,7 @@ import { Casca, useModo } from './casca.jsx'
 import { DATASETS, FOLHAS, aplicarSetor, folhaAtual, guardarDestino, nomeSetor, retirarDestino, rotaDe, setorDe, marcaDe } from './setores.js'
 import { CONSULTA_CELULAR } from './tamanho-grafico.js'
 import { runRouteTransition } from './route-transition.js'
-import { useSurgirCartoes } from './efeitos.jsx'
+import { Luz, useSurgirCartoes } from './efeitos.jsx'
 import { desistirDaAba, entrarDeLado, fecharNoBloco, subirPagina, virarAba } from './abertura.js'
 import { topoDoCartao, useDestaque } from './destaque.js'
 import { useTrechoNovo } from './trecho-novo.js'
@@ -259,6 +259,8 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
           <p className="ms-trilha">{nomeSetor(dashboardSection)}</p>
           <h1>{folha.grupo || folha.nome}{folha.grupo && <span>{folha.nome}</span>}</h1>
         </div>
+        {faixa && <Luz giro={[1.8, 7]}/>}
+        {faixa && <b key={`${activeDataset}/${tab}`} className="ms-reflexo" aria-hidden="true"><i/></b>}
         {faixa && (empresa ? <Logo key={activeDataset} nome={activeDataset}/> : <IconeDesenhado nome={dashboardSection}/>)}
       </div>
       <div style={empresa?.cabecalho && { '--ancora': empresa.cabecalho }}>

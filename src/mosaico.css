@@ -157,6 +157,11 @@ button.ms-item { width: 100%; border: 0; background: none; color: inherit; font:
 .ms-grupo-topo:hover, .ms-folha:hover { background: color-mix(in oklab, var(--c) 9%, transparent); color: var(--tinta); }
 .ms-folha[aria-current] { background: var(--cs); color: var(--ct); font-weight: 700; }
 .ms-folha small { font-size: 12px; font-weight: 500; color: var(--tinta2); }
+.ms-ic-aba { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .72; transition: opacity .14s; }
+.ms-ic-aba.is-cheio { fill: currentColor; stroke: none; }
+:is(.ms-folha, .ms-grupo-topo) > span { display: flex; align-items: center; gap: 9px; min-width: 0; }
+:is(.ms-folha, .ms-grupo-topo) .ms-ponto { margin-left: 0; }
+:is(.ms-folha, .ms-grupo-topo, .ms-faixa button):hover .ms-ic-aba, [aria-current] > .ms-ic-aba, [aria-current] > span > .ms-ic-aba { opacity: 1; }
 .ms-folha.is-breve { cursor: default; color: var(--tinta2); background: none; }
 .ms-menu-rodape { margin-top: auto; padding: 18px 6px 0; }
 
@@ -685,7 +690,7 @@ svg [data-apagado] { opacity: .1 !important; }
   .ms-sub-titulo { margin: 0; padding: 4px 12px 8px; font: 600 16px var(--f-titulo); }
   @keyframes ms-painel { from { opacity: 0; transform: translateX(-10px); } }
   .ms-faixa { display: flex; gap: 8px; margin: 0 0 16px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
-  .ms-faixa button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--bloco); box-shadow: var(--sombra); color: var(--tinta2); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .ms-faixa button { display: flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--bloco); box-shadow: var(--sombra); color: var(--tinta2); font-size: 14px; font-weight: 600; cursor: pointer; }
   .ms-faixa button[aria-current] { background: var(--c); color: var(--cn); }
   .ms-mosaico { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: auto; grid-template-areas: "a a a a a a" "m m m m t t" "g g g f f f" "r r w w w w" "s s s s s s"; }
   .is-ancora .ms-graf { flex: none; height: 320px; }

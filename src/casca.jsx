@@ -1,6 +1,7 @@
 import React from 'react'
 import { flushSync } from 'react-dom'
 import { FOLHAS, SETORES, folhaAtual, nomeSetor, rotaDe, setorDe } from './setores.js'
+import { IconeAba } from './icones-abas.jsx'
 import { graficosDaAba, searchDestinations } from './search-catalog.js'
 import { DataStatusBadge, useAvisosDoMenu } from './status-signal.jsx'
 import { SidebarRefresh } from './upload.jsx'
@@ -52,13 +53,13 @@ const Ponto = ({ aviso }) => aviso
 function Folha({ item, atual, irPara, i, avisos }) {
   const on = atual && item.ds === atual.ds && item.tab === atual.tab
   if (!item.ds) {
-    return <span className="ms-folha is-breve" style={{ '--i': i }}>{item.nome}<small>em breve</small></span>
+    return <span className="ms-folha is-breve" style={{ '--i': i }}><span><IconeAba nome={item.ic}/>{item.nome}</span><small>em breve</small></span>
   }
   return (
     <a className="ms-folha" style={{ '--i': i }} href={rotaDe(item)} data-folha={`${item.ds}/${item.tab || ''}`}
       aria-current={on ? 'page' : undefined}
       onClick={e => { if (!teclaNovaAba(e)) { e.preventDefault(); irPara({ dataset: item.ds, tab: item.tab }) } }}>
-      <span>{item.nome}<Ponto aviso={avisos[`${item.ds}/${item.tab || ''}`]}/></span>{item.emBreve && <small>em breve</small>}
+      <span><IconeAba nome={item.ic}/>{item.nome}<Ponto aviso={avisos[`${item.ds}/${item.tab || ''}`]}/></span>{item.emBreve && <small>em breve</small>}
     </a>
   )
 }
@@ -82,7 +83,7 @@ function Grupo({ item, atual, irPara, i, avisos }) {
   return (
     <div className="ms-grupo" style={{ '--i': i }}>
       <button type="button" className="ms-grupo-topo" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto(a => !a)}>
-        <span>{item.nome}<Ponto aviso={avisos[`${item.itens[0].ds}/${aberto ? 'sem-aba' : '*'}`]}/></span><Icone nome="seta"/>
+        <span><IconeAba nome={item.ic}/>{item.nome}<Ponto aviso={avisos[`${item.itens[0].ds}/${aberto ? 'sem-aba' : '*'}`]}/></span><Icone nome="seta"/>
       </button>
       <Dobra aberta={aberto} id={id}>
         {item.itens.map((f, k) => <Folha key={f.tab} item={f} atual={atual} irPara={irPara} i={k} avisos={avisos}/>)}
@@ -93,7 +94,7 @@ function Grupo({ item, atual, irPara, i, avisos }) {
 
 // No menu, um grupo com uma página só vira link direto (Tupy abre Tupy, EUA)
 const ITENS_MENU = Object.fromEntries(SETORES.map(s => [s.id,
-  s.itens.map(i => (i.itens?.length === 1 ? { ...i.itens[0], nome: i.nome } : i))]))
+  s.itens.map(i => (i.itens?.length === 1 ? { ...i.itens[0], nome: i.nome, ic: i.ic } : i))]))
 
 function useAbertos(setor) {
   const [abertos, setAbertos] = React.useState([setor])
@@ -183,7 +184,7 @@ function useMenuCompacto() {
 function FaixaAbas({ setor, atual, irPara }) {
   const ref = React.useRef(null)
   const itens = (SETORES.find(s => s.id === setor)?.itens || [])
-    .flatMap(i => i.itens ? i.itens.map(f => ({ ...f, rotulo: i.itens.length > 1 ? `${i.nome} · ${f.nome}` : i.nome })) : i.ds ? [{ ...i, rotulo: i.nome }] : [])
+    .flatMap(i => i.itens ? i.itens.map(f => ({ ...f, rotulo: i.itens.length > 1 ? `${i.nome} · ${f.nome}` : i.nome, ic: i.itens.length > 1 ? f.ic : i.ic })) : i.ds ? [{ ...i, rotulo: i.nome }] : [])
   const chave = `${atual?.ds}/${atual?.tab}`
   React.useEffect(() => {
     const faixa = ref.current, on = faixa?.querySelector('[aria-current]')
@@ -195,7 +196,7 @@ function FaixaAbas({ setor, atual, irPara }) {
       {itens.map(f => (
         <button type="button" key={`${f.ds}/${f.tab}`}
           aria-current={atual && f.ds === atual.ds && f.tab === atual.tab ? 'page' : undefined}
-          onClick={() => irPara({ dataset: f.ds, tab: f.tab })}>{f.rotulo}</button>
+          onClick={() => irPara({ dataset: f.ds, tab: f.tab })}><IconeAba nome={f.ic}/>{f.rotulo}</button>
       ))}
     </nav>
   )

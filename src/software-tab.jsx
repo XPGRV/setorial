@@ -175,7 +175,7 @@ function SoftwarePeersCard({ data, metric }) {
         </div>
       </div>
 
-      <WegPeersChart marcas rows={rows} peers={peers} chartStyle={chartStyle}
+      <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle}
         pinnedKey={pinnedKey} setPinnedKey={setPinnedKey}
         chartId={m.chartId} decimals={m.decimals} notas={m.cardId} unidade={m.rebase ? 'Base 100' : 'x'}
         onZoom={applyZoom} onResetZoom={() => setZoom(null)}>

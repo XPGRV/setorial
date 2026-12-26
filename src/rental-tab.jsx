@@ -257,7 +257,7 @@ function RentalPeersCard({ data, metric }) {
         </div>
       </div>
     </div>
-    <WegPeersChart marcas rows={rows} peers={peers} chartStyle={chartStyle} pinnedKey={pinnedKey} setPinnedKey={setPinnedKey} chartId={config.chartId} decimals={1} notas={config.cardId} unidade={config.rebase ? 'Base 100' : 'x'} onZoom={applyZoom} onResetZoom={() => setZoom(null)}>
+    <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle} pinnedKey={pinnedKey} setPinnedKey={setPinnedKey} chartId={config.chartId} decimals={1} notas={config.cardId} unidade={config.rebase ? 'Base 100' : 'x'} onZoom={applyZoom} onResetZoom={() => setZoom(null)}>
     <BarraPeriodo linhas={allRows} vista={filtered} campo={(peers[0]?.key || 'localiza') + config.suffix} t={tOf}
       aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>
     </WegPeersChart>

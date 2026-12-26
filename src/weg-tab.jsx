@@ -83,7 +83,7 @@ export function Dropdown({ label, children, width = 200 }) {
 }
 
 // ── Gráfico multi-linha diário contínuo ──────────────────────────────────────
-export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey, chartId = 'weg', decimals = 1, onZoom, onResetZoom, children, notas = null, unidade = '', marcas = false }) {
+export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey, chartId = 'weg', decimals = 1, onZoom, onResetZoom, children, notas = null, unidade = '' }) {
   const cursor = useCursor();
   const { W, H } = useTamanho(340, cursor);
   const padL = MARGEM.esq, padR = MARGEM.dir, padT = 18, padB = 32;
@@ -320,7 +320,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
       })()}</Cursor>
 
       {children}
-      <div className={`ciclo-legend${marcas ? ' is-marcas' : ''}`} style={{ marginTop: 8 }}>
+      <div className="ciclo-legend is-marcas" style={{ marginTop: 8 }}>
         {peers.map(p => (
           <span key={p.key} className="legend-year"
             style={{
@@ -330,8 +330,8 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
             }}
             onClick={() => setPinnedKey(k => k === p.key ? null : p.key)}>
             <span className="legend-line" style={{ background: p.color }}/>
-            {LOGOS[p.key] && marcas && <Logo nome={p.key} cheia cor={p.color}/>}
-            <span className={marcas && LOGOS[p.key]?.nominal ? 'ms-oculto' : undefined}>{p.label}</span>
+            {LOGOS[p.key] && <Logo nome={p.key} cheia cor={p.color}/>}
+            <span className={LOGOS[p.key]?.nominal ? 'ms-oculto' : undefined}>{p.label}</span>
           </span>
         ))}
       </div>

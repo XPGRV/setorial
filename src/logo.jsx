@@ -18,7 +18,7 @@ export function Logo({ nome, gira, cheia, cor, className = '' }) {
   let k = 0
   return (
     <svg ref={ref} className={`ms-logo ${className}`.trim()} data-gira={gira ? '' : undefined} data-logo={nome} viewBox={l.caixa} aria-hidden="true"
-      style={{ '--fio': Math.max(w, h * 2) * .009, '--prop': w / h, color: cor }}>
+      style={{ '--fio': Math.max(w, h * 2) * .009, '--prop': w / h, '--alt': `${l.alt || 20}px`, color: cor }}>
       {l.partes.map((p, i) => (
         <g key={i} style={cheia && l.cores ? { '--cor-parte': l.cores[i] } : undefined}>
           <path className="ms-logo-tinta" d={p.join('')}/>

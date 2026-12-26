@@ -1198,7 +1198,10 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 .is-marcas .legend-year { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 7px !important; }
 /* .72: tamanho geral dos logos na legenda */
 .is-marcas .ms-logo { --a: calc(var(--alt) * .72); height: var(--a); width: calc(var(--a) * var(--prop)); flex: none; }
-[data-mode=dark] .is-marcas .ms-logo { --cor-parte: color-mix(in oklab, currentColor 72%, #fff); }
+/* logo e nome na cor da linha, para dizer qual é de quem */
+.is-marcas .legend-year { --tom: var(--serie); }
+[data-mode=dark] .is-marcas .legend-year { --tom: color-mix(in oklab, var(--serie) 72%, #fff); }
+.is-marcas :is(.ms-logo, .ms-nome-marca) { color: var(--tom); }
 [data-mode=dark] .is-marcas .ms-logo[data-logo=localiza] g + g { --cor-parte: #e9f3ea !important; }
 /* só se desenha quando a legenda chega à tela */
 .ms-logo[data-parado] * { animation-play-state: paused; }

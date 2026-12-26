@@ -324,14 +324,14 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
         {peers.map(p => (
           <span key={p.key} className="legend-year"
             style={{
-              userSelect: 'none', padding: '2px 6px', cursor: 'pointer',
+              '--serie': p.color, userSelect: 'none', padding: '2px 6px', cursor: 'pointer',
               opacity: pinnedKey && pinnedKey !== p.key ? 0.3 : 1,
               outline: pinnedKey === p.key ? `1px solid ${p.color}` : 'none', borderRadius: 4,
             }}
             onClick={() => setPinnedKey(k => k === p.key ? null : p.key)}>
             <span className="legend-line" style={{ background: p.color }}/>
-            {LOGOS[p.key] && <Logo nome={p.key} cheia cor={p.color}/>}
-            <span className={LOGOS[p.key]?.nominal ? 'ms-oculto' : undefined}>{p.label}</span>
+            {LOGOS[p.key] && <Logo nome={p.key} cheia/>}
+            <span className={LOGOS[p.key]?.nominal ? 'ms-oculto' : 'ms-nome-marca'}>{p.label}</span>
           </span>
         ))}
       </div>

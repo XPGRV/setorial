@@ -23,7 +23,7 @@ export const LOGOS = {
   adobe: { nome: "Adobe", caixa: "0 1.2 24 21.6", partes: [
     ['M13.97 22.62l-1.69-4.28h-4.16l3.89-9.14 5.67 13.42z', 'M8.88 1.38h-8.88v21.24z', 'M24 1.38h-8.88l8.88 21.24z']
   ] },
-  microsoft: { nome: "Microsoft", caixa: "0 0 24 24", cores: ["#f25022", "#7fba00", "#00a4ef", "#ffb900"], partes: [
+  microsoft: { nome: "Microsoft", caixa: "0 0 24 24", partes: [
     ['M0 0v11.41h11.41v-11.41z'],
     ['M12.59 0v11.41h11.41v-11.41z'],
     ['M0 12.59v11.41h11.41v-11.41z'],

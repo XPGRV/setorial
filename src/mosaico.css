@@ -1236,6 +1236,7 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 .ms-achados button[aria-selected=true] .ms-achado-logos { opacity: 1; }
 .ms-achado-logos .ms-logo { --a: calc(var(--alt) * .8); height: var(--a); width: calc(var(--a) * var(--prop)); }
 .ms-achado-logos .ms-logo * { animation: none !important; }
+.ms-achado-logos b { font: 600 13px var(--font-sans); font-variant-numeric: tabular-nums; }
 .ms-sem-achado { display: grid; place-items: center; padding-top: 26px; }
 .ms-achados p[data-vazio] { text-align: center; padding-top: 12px; }
 
@@ -1246,5 +1247,5 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 .ms-copiada svg { width: 17px; height: 17px; fill: none; stroke: var(--ct, currentColor); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: no-preference) { .ms-copiada { animation: ms-copiada .42s cubic-bezier(.2, .9, .25, 1); } }
 @keyframes ms-copiada { from { opacity: 0; transform: translateY(26px) scale(.9); } }
-@media (max-width: 719px) { .ms-achado-logos .ms-logo:nth-child(n+2) { display: none; } .ms-copiada { width: min(320px, calc(100vw - 28px)); inset: auto 14px 96px auto; } }
+@media (max-width: 719px) { .ms-achado-logos > :nth-child(n+2) { display: none; } .ms-copiada { width: min(320px, calc(100vw - 28px)); inset: auto 14px 96px auto; } }
 @media print { .ms-copiada { display: none; } }

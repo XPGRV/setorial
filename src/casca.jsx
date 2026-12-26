@@ -204,17 +204,20 @@ function anotarAba(atual) {
 const nomeDaAba = f => (f.grupo ? `${f.grupo} · ${f.nome}` : f.nome)
 const itemDaAba = f => ({ dataset: f.ds, tab: f.tab, label: nomeDaAba(f), breadcrumb: nomeSetor(f.setor) })
 
+// Quantas empresas ficaram de fora dos logos mostrados
+const restantes = (r, logos) => (logos.length > 1 ? TODAS[r.dataset].length - logos.length : 0)
+
 // Ícone da aba de cada resultado e, à direita, o logo das empresas que estão nela.
 // Quem digita o nome de uma empresa vê só o logo dela.
 const icDaAba = r => { const f = folhaAtual(r.dataset, r.tab); return (r.tab || !f?.grupo) && f?.ic !== r.dataset ? f?.ic : null }
 const simples = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
-const COMPARADAS = { rental: ['localiza', 'movida', 'vamos'], software: ['totvs', 'sap', 'oracle'], weg: ['weg'] }
+const COMPARADAS = { rental: ['localiza', 'movida', 'vamos'], software: ['totvs', 'sap', 'oracle'], weg: ['weg', 'abb', 'hitachi'] }
 const TODAS = { ...COMPARADAS, software: ['totvs', 'sap', 'sage', 'oracle', 'salesforce', 'adobe', 'microsoft'],
   weg: ['weg', 'abb', 'nidec', 'regal', 'eaton', 'siemens', 'schneider', 'gevernova', 'hitachi', 'hyosung'] }
 function logosDe(r, q) {
   const peers = folhaAtual(r.dataset, r.tab)?.tab === 'peers', p = simples(q)
   const pedida = p.length > 1 && peers && TODAS[r.dataset]?.find(k => simples(LOGOS[k].nome).startsWith(p))
-  return pedida ? [pedida] : LOGOS[r.dataset] ? [r.dataset] : peers ? COMPARADAS[r.dataset] || [] : []
+  return pedida ? [pedida] : peers && COMPARADAS[r.dataset] || (LOGOS[r.dataset] ? [r.dataset] : [])
 }
 
 // Antes de digitar: gráficos da aba aberta e últimas abas visitadas
@@ -313,13 +316,13 @@ function Busca({ aberta, fechar, irPara, atual }) {
             <div role="group" key={g.titulo || 'achados'} aria-label={g.titulo}>
               {g.titulo && <h3 aria-hidden="true">{g.titulo}</h3>}
               {g.itens.map((r, n) => {
-                const s = setorDe(r.dataset), i = antes + n
+                const s = setorDe(r.dataset), i = antes + n, logos = logosDe(r, q), mais = restantes(r, logos)
                 return (
                   <button type="button" role="option" id={`ms-op${i}`} key={`${r.dataset}/${r.tab}/${r.cardId || i}`} tabIndex={-1}
                     data-setor={s} aria-selected={i === sel} onMouseMove={() => setSel(i)} onClick={() => escolher(r)}>
                     <span className="ms-selo">{icDaAba(r) ? <IconeAba nome={icDaAba(r)}/> : <Icone nome={s}/>}</span>
                     <span>{r.label}<small>{r.breadcrumb}</small></span>
-                    <span className="ms-achado-logos">{logosDe(r, q).map(k => <Logo key={k} nome={k}/>)}</span>
+                    <span className="ms-achado-logos">{logos.map(k => <Logo key={k} nome={k}/>)}{mais > 0 && <b aria-label={`e mais ${mais} empresas`}>+{mais}</b>}</span>
                   </button>
                 )
               })}

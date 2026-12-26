@@ -601,7 +601,11 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
 
   const minV = Math.min(...allVals);
   const maxV = Math.max(...allVals);
-  const { ticks: yTicks, lo: yMin, hi: yMax } = niceYTicks(minV, maxV);
+  // Curvas com marcadores grandes ganham folga, para a primeira e a última forma saírem inteiras
+  const folga = showDots && fields.some(f => f.marker) ? 14 : 0;
+  const folgaY = folga ? (maxV - minV) * 0.04 : 0;
+  const { ticks: yTicks, lo: yMin, hi: yMax } = niceYTicks(minV - folgaY, maxV + folgaY);
+  const x0 = padL + folga, larg = chartW - 2 * folga;
 
   const tOf = row => row.year + (row.month - 1) / 12 + ((row.day || 1) - 1) / 365.25;
   // domainStart estende o eixo X p/ antes do 1º ponto da série — usado p/
@@ -613,12 +617,12 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
   const firstOrd  = startRow.year * 12 + startRow.month - 1;
   const lastOrd   = valid[valid.length - 1].year * 12 + valid[valid.length - 1].month - 1;
 
-  const xOf     = row => padL + ((tOf(row) - firstT) / totalT) * chartW;
+  const xOf     = row => x0 + ((tOf(row) - firstT) / totalT) * larg;
   const yOf     = v   => padT + chartH - ((v - yMin) / (yMax - yMin)) * chartH;
   const xOf_ord = ord => {
     const yr = Math.floor(ord / 12);
     const mo = (ord % 12) + 1;
-    return padL + ((yr + (mo - 1) / 12 - firstT) / totalT) * chartW;
+    return x0 + ((yr + (mo - 1) / 12 - firstT) / totalT) * larg;
   };
 
   // Séries escondidas (ex: toggle "linhas passadas") ficam montadas com
@@ -646,6 +650,8 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
       const key = `${r.year}-${r.month}`;
       if (seen.has(key)) continue;
       seen.add(key);
+      // Contratos em meses seguidos: sem espaço para os dois nomes, fica o primeiro
+      if (xTicks.length && xOf(r) - xTicks.at(-1).x < 42) continue;
       xTicks.push({ v: r.year * 12 + r.month - 1, x: xOf(r), label: `${MONTHS_PT_ABR[r.month - 1]}/${String(r.year).slice(-2)}` });
     }
   } else {
@@ -684,7 +690,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
 
   // ── Brush zoom (mesmo mecanismo do WegPeersChart) ──────────────────────────
   const clampX = px => Math.max(padL, Math.min(padL + chartW, px));
-  const tAtPx  = px => firstT + ((clampX(px) - padL) / chartW) * totalT;
+  const tAtPx  = px => firstT + ((clampX(px) - x0) / larg) * totalT;
   // Atualiza o retângulo direto no DOM — sem setState, sem re-render, zero lag.
   const drawRect = (x0, x1) => {
     const el = selRef.current; if (!el) return;
@@ -729,7 +735,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
   const onMouseMove = e => {
     if (!svgRef.current) return;
     const rect = svgRef.current.getBoundingClientRect();
-    const px = (e.clientX - rect.left - padL) / chartW;
+    const px = (e.clientX - rect.left - x0) / larg;
     const t = firstT + px * totalT;
     let best = null, bestD = Infinity;
     for (const r of valid) {
@@ -756,7 +762,7 @@ function MultiContinuousChart({ rows, fields, unit = '', decimals = 2, height = 
   const escalaNotas = notas && escalaContinua({
     linhas: valid, campos: fields.filter(f => !isHidden(f.key)), foco: pinnedSeries || null, t: tOf,
     area: [padL, padT, W - padR, H - padB], W, H, un: unit, casas: decimals, fmt,
-    xDe: t => padL + ((t - firstT) / totalT) * chartW, tEm: px => firstT + ((px - padL) / chartW) * totalT,
+    xDe: t => x0 + ((t - firstT) / totalT) * larg, tEm: px => firstT + ((px - x0) / larg) * totalT,
     y: yOf, valorEm: py => yMin + (1 - (py - padT) / chartH) * (yMax - yMin),
   });
 
@@ -1005,6 +1011,13 @@ function MultiContinuousCard({ cardId, title, sub, rows, fields, unit = '', deci
 
   const lastRow = filteredRows[filteredRows.length - 1] || null;
   const fmt = v => v == null ? '—' : Number(v).toFixed(decimals).replace('.', ',');
+  // Bolsas fecham em feriados diferentes: na série diária vale a última cotação de até 10 dias
+  const ultimo = key => {
+    if (lastRow?.[key] != null || !lastRow?.day) return lastRow?.[key];
+    for (let i = filteredRows.length - 2; i >= 0 && tOfRow(lastRow) - tOfRow(filteredRows[i]) < 10 / 365.25; i--)
+      if (filteredRows[i][key] != null) return filteredRows[i][key];
+    return null;
+  };
 
   return (
     <section className="card card-full" data-card-id={cardId}>
@@ -1017,7 +1030,7 @@ function MultiContinuousCard({ cardId, title, sub, rows, fields, unit = '', deci
               <span key={f.key} style={{display:'inline-flex', alignItems:'center', gap:4}}>
                 <span style={{width:8, height:8, borderRadius:'50%', background:f.color,
                   display:'inline-block', flexShrink:0}}/>
-                <span className="card-value" style={{color: f.color}}>{fmt(lastRow?.[f.key])}</span>
+                <span className="card-value" style={{color: f.color}}>{fmt(ultimo(f.key))}</span>
                 <span className="card-unit">{unit}</span>
                 <span style={{fontSize:11, color:'var(--fg-dim)', marginLeft:2}}>{f.label}</span>
               </span>

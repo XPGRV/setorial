@@ -383,15 +383,15 @@ const EdgebeeefChart = ({
         ))}
         {showStats && (
           <>
-            <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+            <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
               <span style={{display:'inline-block',width:16,height:2,borderTop:'2px dashed var(--fg)',opacity:0.5,verticalAlign:'middle',marginRight:2}}/>
               Média histórica
             </span>
-            <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+            <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
               <span style={{display:'inline-block',width:16,height:8,background:'var(--fg)',opacity:0.08,verticalAlign:'middle',marginRight:2,borderRadius:1}}/>
               P25–P75
             </span>
-            <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+            <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
               <span style={{display:'inline-block',width:16,height:8,background:'var(--fg)',opacity:0.05,verticalAlign:'middle',marginRight:2,borderRadius:1}}/>
               Mín–Máx
             </span>
@@ -709,7 +709,7 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true, notas = null
         ))}
         {(ehCelular() ? rarear(xTicks, chartW, 56) : xTicks).map(yr => (
           <g key={yr}>
-            <text x={xs(yr)} data-x={yr} y={H-padB+14} className="tick-label" textAnchor="middle">{yr}</text>
+            <text x={xs(yr)} data-x={yr} y={H-padB+14} className="tick-label" textAnchor={xs(yr) < padL + 12 ? 'start' : 'middle'}>{yr}</text>
           </g>
         ))}
 

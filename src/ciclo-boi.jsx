@@ -113,9 +113,10 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true, notas = null
         {latestMM && (
           <g>
             <circle cx={xs(latestMM.t)} cy={ys(latestMM.mm)} r={5} fill={accent}/>
-            <text x={xs(latestMM.t) - 10} y={ys(latestMM.mm) - 10}
+            {/* acima do ponto mais alto da linha no trecho que o texto ocupa */}
+            <text x={xs(latestMM.t)} y={Math.min(...mm12.filter(p => xs(p.t) > xs(latestMM.t) - 90).map(p => ys(p.mm))) - 11}
               textAnchor="end" fill={accent}
-              style={{fontFamily:'var(--font-mono)', fontSize:11, fontWeight:500}}>
+              style={{fontFamily:'var(--font-mono)', fontSize:12, fontWeight:600, stroke:'var(--bg-panel)', strokeWidth:4, paintOrder:'stroke'}}>
               MM12 {latestMM.mm.toFixed(1).replace('.', ',')}%
             </text>
           </g>

@@ -1,6 +1,6 @@
 import React from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Casca, useModo } from './casca.jsx'
+import { Casca, FalhaPagina, useModo } from './casca.jsx'
 import { DATASETS, FOLHAS, aplicarSetor, folhaAtual, guardarDestino, nomeSetor, retirarDestino, rotaDe, setorDe, marcaDe } from './setores.js'
 import { CONSULTA_CELULAR } from './tamanho-grafico.js'
 import { runRouteTransition } from './route-transition.js'
@@ -8,9 +8,9 @@ import { Luz, useSurgirCartoes } from './efeitos.jsx'
 import { desistirDaAba, entrarDeLado, fecharNoBloco, subirPagina, virarAba } from './abertura.js'
 import { topoDoCartao, useDestaque } from './destaque.js'
 import { useTrechoNovo } from './trecho-novo.js'
-import { THEMES, ThemePicker } from './reactive.js'
+import { ThemePicker } from './reactive.js'
 import { DataStatusCards } from './status-signal.jsx'
-import { BeefUSTab, EdgebeeefChart, EdgebeeefControls } from './beef-us-tab.jsx'
+import { BeefUSTab } from './beef-us-tab.jsx'
 import { PoultryBRTab } from './poultry-br-tab.jsx'
 import { PoultryUSTab } from './poultry-us-tab.jsx'
 import { MacroTab } from './macro-tab.jsx'
@@ -21,10 +21,10 @@ import { AgroTab } from './agro-tab.jsx'
 import { SoftwareTab } from './software-tab.jsx'
 import { TupyTab } from './tupy-tab.jsx'
 import { EmBreve } from './em-breve.jsx'
-import { Desenho, IconeDesenhado, Logo } from './logo.jsx'
+import { IconeDesenhado, Logo } from './logo.jsx'
 import { LOGOS } from './logos.js'
 import { CicloDoBoi } from './ciclo-boi.jsx'
-import { EVENTS, MONTHS_PT, availableYears, fmt, latestNonNull } from './data-utils.jsx'
+import { EVENTS, fmt } from './data-utils.jsx'
 import { PriceCard, DailySeasonalCard } from './price-card.jsx'
 
 // Main app — 2 tabs (Preços/Spreads, Abates)
@@ -239,14 +239,10 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
   // faixa do topo na cor do setor ou da empresa (as "em breve" já têm o painel)
   const empresa = LOGOS[activeDataset], faixa = folha.emBreve ? null : marcaDe(dashboardSection, activeDataset)
 
-  if (!data) {
+  if (!data || (!folha.emBreve && !window.temDados(activeDataset))) {
     return (
       <Casca {...casca}>
-        <main className="main ms-vazio">
-          <Desenho nome="semrede"/>
-          <h1>Nenhum dado encontrado</h1>
-          <p>Atualize os dados para buscar a versão mais recente.</p>
-        </main>
+        <main className="main"><FalhaPagina/></main>
       </Casca>
     );
   }

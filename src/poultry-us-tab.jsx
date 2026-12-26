@@ -395,15 +395,15 @@ const FrangoUSChart = ({
         ))}
         {showStats && (
           <>
-            <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+            <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
               <span style={{display:'inline-block',width:16,height:2,borderTop:'2px dashed var(--fg)',opacity:0.5,verticalAlign:'middle',marginRight:2}}/>
               Média histórica
             </span>
-            <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+            <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
               <span style={{display:'inline-block',width:16,height:8,background:'var(--fg)',opacity:0.08,verticalAlign:'middle',marginRight:2,borderRadius:1}}/>
               P25–P75
             </span>
-            <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+            <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
               <span style={{display:'inline-block',width:16,height:8,background:'var(--fg)',opacity:0.05,verticalAlign:'middle',marginRight:2,borderRadius:1}}/>
               Mín–Máx
             </span>
@@ -674,7 +674,7 @@ const FrangoUSPriceCard = ({ data, accent }) => {
         <div>
           <div className="card-eyebrow">
             Bloomberg · {seriesMeta.ticker || 'Proxy XPG'} · Preço Frango EUA
-            {seriesMeta.note && <span style={{marginLeft:8,opacity:0.6,fontSize:10}}>{seriesMeta.note}</span>}
+            {seriesMeta.note && <span style={{marginLeft:8,fontSize:10}}>{seriesMeta.note}</span>}
           </div>
           <h3 className="card-title">{seriesMeta.label}</h3>
           <div className="card-price">
@@ -1045,7 +1045,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, notas = nul
           <span className="legend-line" style={{background: RATIO_ACCENT}}/>
           Poultry / Beef
         </span>
-        <span className="legend-year" style={{opacity: 0.6, userSelect: 'none', padding: '2px 6px'}}>
+        <span className="legend-year" style={{opacity: 0.8, userSelect: 'none', padding: '2px 6px'}}>
           <span style={{display:'inline-block',width:16,height:2,borderTop:'2px dashed var(--fg)',opacity:0.5,verticalAlign:'middle',marginRight:2}}/>
           Média histórica
         </span>
@@ -1539,7 +1539,7 @@ function BroilerProductionSection({ data }) {
         seriesKey="ovos_incubados"
         cardId="us-ovos-incubados"
         title="Ovos Incubados"
-        eyebrow="BLOOMBERG · EGGSESUS Index · Broiler Eggs Set In Incubators"
+        eyebrow="Bloomberg · EGGSESUS Index · Broiler Eggs Set In Incubators"
         unit="mil ovos"
         decimals={0}
         events={EVENTS_FRANGO_US}
@@ -1553,7 +1553,7 @@ function BroilerProductionSection({ data }) {
         seriesKey="hatchability"
         cardId="us-hatchability"
         title="Hatchability"
-        eyebrow="BLOOMBERG · EGGSHCUS Index · Broiler Eggs Hatched Ratio"
+        eyebrow="Bloomberg · EGGSHCUS Index · Broiler Eggs Hatched Ratio"
         unit="%"
         decimals={2}
         scale={100}
@@ -1568,7 +1568,7 @@ function BroilerProductionSection({ data }) {
         seriesKey="chicks_placed"
         cardId="us-chicks-placed"
         title="Chicks Placed"
-        eyebrow="BLOOMBERG · EGGSCPUS Index · Broiler Chicks Placed"
+        eyebrow="Bloomberg · EGGSCPUS Index · Broiler Chicks Placed"
         unit="mil cab."
         decimals={0}
         events={EVENTS_FRANGO_US}
@@ -1596,7 +1596,7 @@ function BroilerProductionSection({ data }) {
         seriesKey="abates_frango"
         cardId="us-abates-frango"
         title="Abates de Frango"
-        eyebrow="BLOOMBERG · POSLHDYC Index · Poultry Slaughter Head Count"
+        eyebrow="Bloomberg · POSLHDYC Index · Poultry Slaughter Head Count"
         unit="mil cab."
         decimals={0}
         events={EVENTS_FRANGO_US}
@@ -1609,7 +1609,7 @@ function BroilerProductionSection({ data }) {
         seriesKey="peso_medio"
         cardId="us-peso-medio"
         title="Peso Médio"
-        eyebrow="BLOOMBERG · POSLAWYC Index · Poultry Slaughter Average Weight"
+        eyebrow="Bloomberg · POSLAWYC Index · Poultry Slaughter Average Weight"
         unit="lb"
         decimals={2}
         events={EVENTS_FRANGO_US}

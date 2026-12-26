@@ -73,6 +73,7 @@ const normalizeDashboardPayload = (data, meta) => {
   return { data, meta: meta || {} }
 }
 
+window.temDados = isDatasetLoaded
 function isDatasetLoaded(ds) {
   const data = window.__dashboardData
   if (!data) return false
@@ -171,6 +172,9 @@ async function ensureSectionData(section) {
       }
     } catch {}
   }
+
+  // Nada desta seção chegou: a página mostra a falha, com o botão de recarregar
+  if (wanted.length && !wanted.some(isDatasetLoaded)) throw new Error('sem dados: ' + section)
 
   // Modo offline: algum dataset da seção não veio fresco da rede — a UI mostra
   // um aviso de que os dados exibidos são os últimos salvos localmente

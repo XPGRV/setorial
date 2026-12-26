@@ -423,6 +423,12 @@ async function avisar(b, aviso) {
 
 // O que foi copiado aparece pequeno no canto por um instante, como o print do celular
 let mini = null
+// Com texto longo embaixo, o lápis fica longe do gráfico: a página sobe até ele
+function mostrarGrafico(card) {
+  const g = card.querySelector('.ms-notas')?.ownerSVGElement, r = g?.getBoundingClientRect()
+  if (r && (r.top < 70 || r.top + Math.min(r.height, 200) > window.innerHeight)) g.scrollIntoView({ block: 'center', behavior: calmo() ? 'instant' : 'smooth' })
+}
+
 function miniatura(png, aviso) {
   mini?.()
   const url = URL.createObjectURL(png), el = document.createElement('button')
@@ -498,7 +504,7 @@ export function ligarAcoes() {
       const sim = favorito(ficha)
       marcarEstrela(b, sim)
       avisar(b, sim ? 'Em Meus gráficos' : 'Tirado de Meus gráficos')
-    } else if (b.dataset.acao === 'lapis') { const id = nomeNotas(card); if (verNotas().graf === id) fecharLapis(); else abrirLapis(id) }
+    } else if (b.dataset.acao === 'lapis') { const id = nomeNotas(card); if (verNotas().graf === id) fecharLapis(); else { abrirLapis(id); mostrarGrafico(card) } }
     else if (b.dataset.acao === 'copiar') copiar(card, b)
     else if (b.dataset.acao === 'abrir') abrir(card)
     else if (b.dataset.acao === 'fechar') fechar()

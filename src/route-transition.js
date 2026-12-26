@@ -7,7 +7,9 @@ export function runRouteTransition(action) {
   }
 
   if (document.startViewTransition) {
-    document.startViewTransition(() => action())
+    // trocar de novo no meio da passagem cancela a anterior: é esperado, não é erro
+    const vt = document.startViewTransition(() => action())
+    vt.ready.catch(() => {}); vt.finished.catch(() => {})
     return
   }
 

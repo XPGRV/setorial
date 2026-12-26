@@ -497,7 +497,7 @@ const SeasonalChart = ({
           </span>
         ))}
         {showStats && !hideAvg && chartStyle !== 'bars' && (<>
-          <span className="legend-year" style={{opacity: 0.6, userSelect: 'none', padding: '2px 6px'}}>
+          <span className="legend-year" style={{opacity: 0.8, userSelect: 'none', padding: '2px 6px'}}>
             <span style={{
               display: 'inline-block', width: 16, height: 2,
               borderTop: '2px dashed var(--fg)', opacity: 0.5,
@@ -505,7 +505,7 @@ const SeasonalChart = ({
             }}/>
             Média histórica
           </span>
-          <span className="legend-year" style={{opacity: 0.6, userSelect: 'none', padding: '2px 6px'}}>
+          <span className="legend-year" style={{opacity: 0.8, userSelect: 'none', padding: '2px 6px'}}>
             <span style={{
               display: 'inline-block', width: 16, height: 8,
               background: 'var(--fg)', opacity: 0.08,
@@ -513,7 +513,7 @@ const SeasonalChart = ({
             }}/>
             P25–P75
           </span>
-          <span className="legend-year" style={{opacity: 0.6, userSelect: 'none', padding: '2px 6px'}}>
+          <span className="legend-year" style={{opacity: 0.8, userSelect: 'none', padding: '2px 6px'}}>
             <span style={{
               display: 'inline-block', width: 16, height: 8,
               background: 'var(--fg)', opacity: 0.05,

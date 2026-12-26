@@ -649,7 +649,7 @@ function FreightPanels({ rows, showAvg, notas = null }) {
         <path d={lPath} fill="none" stroke={L.color} strokeWidth="1.8" strokeLinejoin="round"/>
         {showAvg && (<>
           <line x1={padL} x2={W - padR} y1={yL(avg)} y2={yL(avg)} stroke="var(--fg)" strokeOpacity="0.45" strokeDasharray="4 4"/>
-          <text x={padL + 4} y={yL(avg) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: 'var(--fg-dim)' }}>média do período · {fmt2(avg)}</text>
+          <text x={padL + 4} y={yL(avg) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fill: 'var(--fg-dim)', stroke: 'var(--bg-panel)', strokeWidth: 4, paintOrder: 'stroke' }}>média do período · {fmt2(avg)}</text>
         </>)}
 
         <g className="x-ticks">
@@ -785,7 +785,7 @@ function FreightCard({ data }) {
               ))}
             </div>
             <div className="ctrl-btn-group">
-              <button className={`ctrl-btn ${showAvg ? 'is-on' : ''}`} onClick={() => setShowAvg(v => !v)}>MÉDIA</button>
+              <button className={`ctrl-btn ${showAvg ? 'is-on' : ''}`} onClick={() => setShowAvg(v => !v)}>Média</button>
             </div>
           </>)}
         </div>
@@ -926,7 +926,6 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
           <g key={i} data-eixo={l.axis === 'right' ? 'd' : undefined}>
             <line x1={padL} x2={W - padR} y1={(l.axis === 'right' ? yR : yL)(l.value)} y2={(l.axis === 'right' ? yR : yL)(l.value)}
               stroke="var(--fg)" strokeOpacity="0.45" strokeDasharray="4 4"/>
-            <text x={padL + 4} y={(l.axis === 'right' ? yR : yL)(l.value) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: ehCelular() ? 15 : 12, fill: 'var(--fg)', stroke: 'var(--bg-panel)', strokeWidth: 5, paintOrder: 'stroke' }}>{l.label}</text>
           </g>
         ))}
         {splitAt && (<>
@@ -1056,6 +1055,11 @@ function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, re
               ? <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: s.color, opacity: 0.7 }}/>
               : <span className="legend-line" style={{ background: s.color }}/>}
             {s.label}{s.desc ? ` · ${s.desc}` : ''}
+          </span>
+        ))}
+        {refLines?.map(l => (
+          <span key={l.label} className="legend-year" style={{ padding: '2px 6px' }}>
+            <span style={{ display: 'inline-block', width: 16, borderTop: '2px dashed var(--fg-dim)', verticalAlign: 'middle', marginRight: 6 }}/>{l.label}
           </span>
         ))}
         <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>

@@ -731,15 +731,15 @@ function ProductionChart({
           );
         })}
         {showStats && (<>
-          <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+          <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
             <span style={{display:'inline-block',width:16,height:2,borderTop:'2px dashed var(--fg)',opacity:0.5,verticalAlign:'middle',marginRight:2}}/>
             Média histórica
           </span>
-          <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+          <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
             <span style={{display:'inline-block',width:16,height:8,background:'var(--fg)',opacity:0.08,verticalAlign:'middle',marginRight:2,borderRadius:1}}/>
             P25–P75
           </span>
-          <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+          <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
             <span style={{display:'inline-block',width:16,height:8,background:'var(--fg)',opacity:0.05,verticalAlign:'middle',marginRight:2,borderRadius:1}}/>
             Mín–Máx
           </span>
@@ -1221,7 +1221,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
         ))}
         <span style={{flex:'1 0 100%', height:0}}/>
         {showForecast && (
-          <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+          <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
             <span style={{
               display:'inline-block', width:14, height:10,
               background:'repeating-linear-gradient(45deg, var(--fg) 0, var(--fg) 1.2px, transparent 0, transparent 4px)',
@@ -1231,7 +1231,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
           </span>
         )}
         {compYears.length > 0 && (
-          <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+          <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
             <span style={{
               display:'inline-block', width:14, height:10,
               border:'1.5px dashed var(--fg)', opacity:0.45,
@@ -1340,7 +1340,7 @@ function AnnualProductionCard({
                 className={`year-seg-btn ${pairDropOpen ? 'is-active' : ''}`}
                 style={{ minWidth: 148, justifyContent: 'space-between', opacity: pairLocked ? 0.6 : 1, cursor: pairLocked ? 'not-allowed' : 'pointer' }}
                 onClick={() => { if (!pairLocked) setPairDropOpen(o => !o); }}
-                title={pairLocked ? 'Controlado pelo gráfico trimestral' : undefined}>
+                aria-disabled={pairLocked || undefined} title={pairLocked ? 'Controlado pelo gráfico trimestral' : undefined}>
                 {fmtPair(pair)} ▾
               </button>
               {pairDropOpen && !pairLocked && (

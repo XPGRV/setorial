@@ -1,4 +1,4 @@
-// Planilhas que a p·gina inicial consulta: as dos blocos e as das novidades
+// Planilhas que a p√°gina inicial consulta: as dos blocos e as das novidades
 import { DATASETS_RESUMO } from './resumo-home.js'
 import { DATASETS_RECENTES } from './recentes.js'
 

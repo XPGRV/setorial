@@ -57,8 +57,9 @@ function DiscountCard({ series, cardId, title, sub, nominalUnit, nominalLabel, c
   const rows = React.useMemo(() => series
     .map(r => ({
       year: r.year, month: r.month, day: r.day,
+      // Em feriado sem CBOT a planilha devolve o preço cheio como desconto (e o % vazio)
       value: metric === 'usd'
-        ? r.discount_usd
+        ? (r.discount_pct == null ? null : r.discount_usd)
         : r.discount_pct == null ? null : r.discount_pct * 100,
     }))
     .filter(r => r.value != null), [series, metric])

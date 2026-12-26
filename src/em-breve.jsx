@@ -1,5 +1,6 @@
 import React from 'react'
 import { IconeAba } from './icones-abas.jsx'
+import { Logo } from './logo.jsx'
 
 // Página das empresas ainda sem dados: o logo se desenha na cor da empresa e, ao
 // lado, sugestões de gráficos (ainda não decididos). Quando a aba ganhar dados, ela sai daqui.
@@ -18,15 +19,10 @@ const EMPRESAS = {
 
 export function EmBreve({ id }) {
   const { nome, itens } = EMPRESAS[id]
-  const logo = React.useRef(null)
-  // comprimento 1 em cada traço, para todos se desenharem no mesmo tempo
-  React.useLayoutEffect(() => {
-    logo.current.querySelectorAll('path').forEach((p, i) => { p.setAttribute('pathLength', 1); p.style.setProperty('--k', i) })
-  }, [id])
   return (
     <main className="main ms-breve" data-empresa={id} key={id}>
       <section className="ms-breve-marca">
-        <div ref={logo} className="ms-breve-logo"><IconeAba nome={id}/></div>
+        <div className="ms-breve-logo"><Logo nome={id}/></div>
         <div><h2>Em breve</h2><p>Os dados e gráficos da {nome} vão entrar aqui.</p></div>
       </section>
       <section className="ms-breve-lista" aria-labelledby="ms-breve-t">

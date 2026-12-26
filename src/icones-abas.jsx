@@ -26,8 +26,11 @@ const TRACOS = {
   graos: <><path d="M2 22 16 8M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94ZM7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94ZM11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94ZM20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4ZM11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0ZM15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0ZM19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"/></>,
 }
 
+// comprimento 1 em cada traço: ao abrir a aba, o ícone se redesenha por CSS
+const medirTracos = svg => svg?.querySelectorAll('path, rect, circle, polygon').forEach(p => p.setAttribute('pathLength', 1))
+
 export function IconeAba({ nome }) {
   const cheio = CHEIOS[nome]
   if (!cheio && !TRACOS[nome]) return null
-  return <svg className={`ms-ic-aba${cheio ? ' is-cheio' : ''}`} viewBox={cheio ? cheio[0] : '0 0 24 24'} aria-hidden="true">{cheio ? cheio[1] : TRACOS[nome]}</svg>
+  return <svg ref={medirTracos} style={cheio && { '--fio': cheio[0].split(' ')[2] / 34 }} className={`ms-ic-aba${cheio ? ' is-cheio' : ''}`} viewBox={cheio ? cheio[0] : '0 0 24 24'} aria-hidden="true">{cheio ? cheio[1] : TRACOS[nome]}</svg>
 }

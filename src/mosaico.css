@@ -1148,10 +1148,6 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 [data-mode=dark] .ms-breve[data-empresa=marcopolo] { --emp-s: color-mix(in oklab, #f48120 22%, transparent); --emp-t: #ffb06b; }
 .ms-breve-marca { display: flex; flex-direction: column; justify-content: space-between; gap: 48px; min-height: 440px; padding: 36px; border-radius: var(--r-bloco); background: radial-gradient(120% 90% at 85% 0%, color-mix(in oklab, var(--emp) 72%, var(--traco-emp)), var(--emp) 62%); color: #fff; box-shadow: var(--sombra); }
 .ms-breve-logo svg { width: clamp(120px, 15vw, 210px); height: auto; color: var(--traco-emp); opacity: 1; overflow: visible; }
-.ms-breve-logo path { stroke: currentColor; stroke-width: 14; stroke-dasharray: 1; fill-opacity: 1;
-  animation: ms-breve-traco 1.3s cubic-bezier(.5, 0, .2, 1) calc(380ms + var(--k, 0) * 90ms) backwards, ms-breve-cheio .7s ease-out calc(1280ms + var(--k, 0) * 90ms) backwards; }
-@keyframes ms-breve-traco { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes ms-breve-cheio { from { fill-opacity: 0; } }
 .ms-breve-marca h2 { margin: 0; font: 600 34px/1.1 var(--f-titulo); letter-spacing: -.02em; }
 .ms-breve-marca p { margin: 8px 0 0; font-size: 16px; color: rgb(255 255 255 / .84); }
 .ms-breve-lista { padding: 28px; border-radius: var(--r-bloco); background: var(--bloco); box-shadow: var(--sombra); }
@@ -1164,4 +1160,56 @@ html[data-cheio] { overflow: hidden; scrollbar-gutter: stable; }
 .ms-breve-lista b { font-size: 16px; font-weight: 600; }
 .ms-breve-lista li p { margin: 3px 0 0; font-size: 14px; color: var(--tinta2); }
 @media (max-width: 900px) { .ms-breve { grid-template-columns: minmax(0, 1fr); } .ms-breve-marca { min-height: 320px; padding: 26px; } .ms-breve-lista { padding: 22px; } }
-@media (prefers-reduced-motion: reduce) { .ms-breve-logo path, .ms-breve-lista li { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ms-breve-lista li { animation: none; } }
+
+/* ---------- Logo que se desenha ---------- */
+.ms-logo { display: block; overflow: visible; fill: none; --cor-parte: currentColor; --dura: 1.25s; --passo: .55s; }
+.ms-logo-tinta { fill: var(--cor-parte); }
+.ms-logo-traco { stroke: var(--cor-parte); stroke-width: var(--fio); stroke-linejoin: round; stroke-dasharray: 1; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ms-logo-traco { animation: ms-logo-traco var(--dura) cubic-bezier(.5, 0, .2, 1) calc(var(--espera, 0s) + var(--k) * var(--passo)) backwards, ms-logo-some .5s ease-out calc(var(--espera, 0s) + var(--dura) + var(--passo)) backwards; }
+  .ms-logo-tinta { animation: ms-logo-tinta .7s ease-out calc(var(--espera, 0s) + var(--dura) * .72 + var(--passo) * .6) backwards; }
+  /* carregando: desenha, segura e recolhe, até os dados chegarem */
+  .ms-logo[data-gira] .ms-logo-tinta { fill-opacity: .1; animation: none; }
+  .ms-logo[data-gira] :is(.ms-logo-traco, path:not(.ms-logo-tinta), circle, rect) { opacity: 1; stroke-dasharray: 1; animation: ms-logo-gira 2.4s cubic-bezier(.5, 0, .3, 1) calc(var(--k, 0) * .4s) infinite backwards; }
+}
+.ms-logo.is-icone { stroke: currentColor; stroke-width: 1.1; stroke-linejoin: round; }
+@keyframes ms-logo-traco { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ms-logo-tinta { from { fill-opacity: 0; } }
+@keyframes ms-logo-some { from { opacity: 1; } }
+@keyframes ms-logo-gira { 0% { stroke-dashoffset: 1; } 45%, 60% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+
+/* topo das páginas de empresa, na cor dela */
+.ms-cabeca[data-marca] { position: relative; isolation: isolate; align-items: center; flex-wrap: nowrap; padding: 20px 28px; color: #fff; --ct: var(--marca-tom); }
+.ms-cabeca[data-marca] > div { min-width: 0; }
+.ms-cabeca[data-marca]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: var(--r-bloco); background: radial-gradient(90% 160% at 92% 0%, color-mix(in oklab, var(--marca) 74%, var(--marca-tom)), var(--marca) 62%); box-shadow: var(--sombra); }
+.ms-cabeca[data-marca] p:not(.ms-trilha) { color: rgb(255 255 255 / .84); }
+.ms-cabeca > .ms-logo { flex: none; height: 72px; width: calc(72px * var(--prop)); color: var(--marca-tom); --espera: .25s; }
+.ms-breve-logo .ms-logo { width: clamp(120px, 15vw, 210px); height: auto; color: var(--traco-emp); --espera: .38s; }
+
+/* carregando */
+.ms-espera { position: relative; }
+.ms-espera-logo { position: absolute; z-index: 1; left: 0; right: 0; top: 250px; display: grid; place-items: center; color: var(--ct); pointer-events: none; }
+.ms-espera-logo .ms-logo { height: 104px; width: auto; max-width: 60%; }
+.ms-espera .ms-osso i { opacity: .05; }
+
+/* legenda com o logo de cada empresa */
+.ciclo-legend.is-marcas { gap: 8px 12px; align-items: center; }
+.is-marcas .legend-year { display: inline-flex; align-items: center; gap: 9px; min-height: 36px; padding: 4px 10px !important; }
+.is-marcas .ms-logo { height: 20px; width: calc(20px * var(--prop)); flex: none; }
+.is-marcas .ms-logo:is([data-logo=localiza], [data-logo=vamos]) { height: 19px; width: calc(19px * var(--prop)); }
+.is-marcas .ms-logo[data-logo=movida] { height: 27px; width: calc(27px * var(--prop)); }
+[data-mode=dark] .is-marcas .ms-logo { --cor-parte: color-mix(in oklab, currentColor 72%, #fff); }
+[data-mode=dark] .is-marcas .ms-logo[data-logo=localiza] g + g { --cor-parte: #e9f3ea !important; }
+/* só se desenha quando a legenda chega à tela */
+.ms-logo[data-parado] * { animation-play-state: paused; }
+.ms-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* menu: o ícone se redesenha ao entrar na aba */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.ms-folha[aria-current] > span, .ms-faixa [aria-current], .ms-grupo[data-ativo] > .ms-grupo-topo > span) > .ms-ic-aba:not(.is-cheio) > * { animation: ms-ic-traco .8s cubic-bezier(.5, 0, .2, 1) backwards; }
+  :is(.ms-folha[aria-current] > span, .ms-faixa [aria-current], .ms-grupo[data-ativo] > .ms-grupo-topo > span) > .ms-ic-aba.is-cheio > * { animation: ms-ic-cheio 1.1s cubic-bezier(.5, 0, .2, 1) backwards; }
+}
+@keyframes ms-ic-traco { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes ms-ic-cheio { 0% { stroke: currentColor; stroke-width: var(--fio); stroke-dasharray: 1; stroke-dashoffset: 1; fill-opacity: 0; } 60% { stroke: currentColor; stroke-width: var(--fio); stroke-dasharray: 1; stroke-dashoffset: 0; fill-opacity: .15; } 100% { stroke: currentColor; stroke-width: 0; stroke-dasharray: 1; stroke-dashoffset: 0; fill-opacity: 1; } }
+@media (max-width: 719px) { .ms-cabeca[data-marca] { padding: 18px 20px; } .ms-cabeca[data-marca] h1 { display: flex; flex-wrap: wrap; column-gap: .35em; font-size: 23px; } .ms-cabeca[data-marca] h1 span { margin: 0; } .ms-cabeca > .ms-logo { height: 38px; width: calc(38px * var(--prop)); } .ms-espera-logo .ms-logo { height: 84px; } .ms-espera-logo { top: 230px; } }

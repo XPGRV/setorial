@@ -252,7 +252,7 @@ function SetorRoute({ setor }) {
   }, [setor])
 
   if (falhou) return <SetorEspera setor={setor}><FalhaPagina /></SetorEspera>
-  if (!ready) return <SetorEspera setor={setor} carregando><Carregando titulo={nomeSetor(setor)} /></SetorEspera>
+  if (!ready) return <SetorEspera setor={setor} carregando/>
   const { Component } = ready
   return (
     <Protecao reserva={<SetorEspera setor={setor}><FalhaPagina /></SetorEspera>}>
@@ -274,7 +274,7 @@ function SetorEspera({ setor, carregando, children }) {
   return (
     <Casca setor={setor} dataset={dataset} tab={params.get('aba')} carregando={carregando} modo={modo} alternarModo={alternarModo}
       irPara={d => { guardarDestino(d); ir(rotaDe(d)) }} irInicio={() => { if (!fecharNoBloco(setor, () => navigate('/home'))) ir('/home') }}>
-      <main className="main">{children}</main>
+      <main className="main">{children || <Carregando titulo={nomeSetor(setor)} setor={setor} dataset={dataset}/>}</main>
     </Casca>
   )
 }
@@ -302,11 +302,15 @@ setTimeout(() => { import('./proteinas-entry.jsx') }, 2500)
 
 // Esconde loading screen após o browser pintar o React
 requestAnimationFrame(() => requestAnimationFrame(() => {
-  setTimeout(() => {
-    const ls = document.getElementById('loading-screen')
+  const ls = document.getElementById('loading-screen')
+  // primeira entrada do dia: o logo termina de se desenhar antes de a página aparecer
+  const falta = document.documentElement.hasAttribute('data-abertura') ? Math.max(120, 1750 - performance.now() + (window.__abertura || 0)) : 120
+  const sai = setTimeout(sair, falta)
+  ls?.addEventListener('pointerdown', () => { clearTimeout(sai); sair() }, { once: true })
+  function sair() {
     if (ls) {
       ls.classList.add('is-hidden')
       ls.addEventListener('transitionend', () => ls.remove(), { once: true })
     }
-  }, 120)
+  }
 }))

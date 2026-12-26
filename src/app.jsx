@@ -21,6 +21,8 @@ import { AgroTab } from './agro-tab.jsx'
 import { SoftwareTab } from './software-tab.jsx'
 import { TupyTab } from './tupy-tab.jsx'
 import { EmBreve } from './em-breve.jsx'
+import { Logo } from './logo.jsx'
+import { LOGOS } from './logos.js'
 import { CicloDoBoi } from './ciclo-boi.jsx'
 import { EVENTS, MONTHS_PT, availableYears, fmt, latestNonNull } from './data-utils.jsx'
 import { PriceCard, DailySeasonalCard } from './price-card.jsx'
@@ -234,6 +236,9 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
       lastUpdate: metaDoDataset(meta, activeDataset)?.updated, currentSource: metaDoDataset(meta, activeDataset)?.source },
   };
 
+  // empresa com página própria: o topo ganha a cor e o logo dela (as "em breve" já têm o painel)
+  const faixa = !folha.emBreve && LOGOS[activeDataset]?.cor ? LOGOS[activeDataset] : null
+
   if (!data) {
     return (
       <Casca {...casca}>
@@ -248,11 +253,12 @@ function App({ data: propData, initialData, initialMeta, initialDataset = 'beef_
   return (
     <Casca {...casca}>
       <DataStatusCards/>
-      <div className="ms-cabeca">
+      <div className="ms-cabeca" data-marca={faixa ? activeDataset : undefined} style={faixa ? { '--marca': faixa.cor, '--marca-tom': faixa.tom } : undefined}>
         <div>
           <p className="ms-trilha">{nomeSetor(dashboardSection)}</p>
           <h1>{folha.grupo || folha.nome}{folha.grupo && <span>{folha.nome}</span>}</h1>
         </div>
+        {faixa && <Logo key={activeDataset} nome={activeDataset}/>}
       </div>
       <div>
         {offline && (

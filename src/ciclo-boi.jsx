@@ -1,11 +1,15 @@
+import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
-import { MONTHS_PT, useFadeOut } from './data-utils.jsx'
+import { Lapis, Notas, escalaContinua } from './notas-grafico.jsx'
+import { Cursor, useCursor, useTamanho } from './cursor.jsx'
+import { MONTHS_PT, useFadeOut, MARGEM, rotuloEixo } from './data-utils.jsx'
 
 // Ciclo do Boi — série temporal contínua: %Fêmeas no abate + MM12
 
-const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
-  const W = 1000, H = 260;
-  const padL = 52, padR = 24, padT = 20, padB = 40;
+const CicloDoBoi = ({ data, accent, events = [], showEvents = true, notas = null }) => {
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -24,7 +28,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
     }).filter(Boolean);
   }, [points]);
 
-  const [hover, setHover] = React.useState(null);
+  const setHover = cursor.definir;
 
   if (!points.length) return null;
 
@@ -48,7 +52,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
     if (yr % 2 === 0) xTicks.push(yr);
   }
 
-  const [mouseY, setMouseY] = React.useState(0);
+  const setMouseY = cursor.definirY;
 
   const onMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -67,35 +71,35 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
   const latestMM = mm12[mm12.length - 1];
   const latest   = points[points.length - 1];
 
-  function accentHue(c) {
-    const m = /oklch\([^)]+\)/.exec(c);
-    if (!m) return 160;
-    const parts = m[0].match(/[\d.]+/g);
-    return parts ? parseFloat(parts[2]) : 160;
-  }
-  const rawColor = `oklch(0.60 0.07 ${accentHue(accent) + 200})`;
-  const EVENT_COLOR = 'oklch(0.85 0.18 80)';
+  const rawColor = 'var(--serie-bruta)';
+  const EVENT_COLOR = 'var(--evento)';
   const { shouldRender: showEventsRender, isLeaving: eventsLeaving } = useFadeOut(showEvents, 400);
-  const nearEvent = hover && showEvents
+  const acharEvento = hover => hover && showEvents
     ? events.find(ev => { const evT = ev.year + (ev.month - 1) / 12; return Math.abs(hover.t - evT) < 0.09; })
     : null;
 
+  const escalaNotas = notas && escalaContinua({
+    linhas: points.map((p, i) => ({ ...p, mm: mm12[i - 11]?.mm })), campos: [{ key: 'v', label: '%Fêmeas', color: rawColor, fmt: v => v.toFixed(0) }, { key: 'mm', label: 'MM12', color: accent }], foco: null,
+    area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: '%', casas: 1, fmt: v => v.toFixed(1).replace('.', ','),
+    t: r => r.year + (r.month - 1) / 12, xDe: xs, tEm: px => tMin + ((px - padL) / chartW) * (tMax - tMin),
+    y: ys, valorEm: py => vMin + (1 - (py - padT) / chartH) * (vMax - vMin),
+  });
+
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
 
         {yTicks.map(t => (
           <g key={t}>
-            <line x1={padL} x2={W - padR} y1={ys(t)} y2={ys(t)} className="grid-line"/>
-            <text x={padL - 6} y={ys(t)} className="tick-label" textAnchor="end" dominantBaseline="middle">{t}%</text>
+            <line x1={padL} x2={W - padR} y1={ys(t)} y2={ys(t)} data-y={t} className="grid-line"/>
+            <text x={W - padR + 8} y={ys(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">{rotuloEixo(yTicks, '%')(t)}</text>
           </g>
         ))}
 
-        {xTicks.map(yr => (
+        {(ehCelular() ? rarear(xTicks, chartW, 56) : xTicks).map(yr => (
           <g key={yr}>
-            <line x1={xs(yr)} x2={xs(yr)} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
-            <text x={xs(yr)} y={H - padB + 14} className="tick-label" textAnchor="middle">{yr}</text>
+            <text x={xs(yr)} data-x={yr} y={H - padB + 14} className="tick-label" textAnchor="middle">{yr}</text>
           </g>
         ))}
 
@@ -109,16 +113,18 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
         {latestMM && (
           <g>
             <circle cx={xs(latestMM.t)} cy={ys(latestMM.mm)} r={5} fill={accent}/>
-            <text x={xs(latestMM.t) - 10} y={ys(latestMM.mm) - 10}
+            {/* acima do ponto mais alto da linha no trecho que o texto ocupa */}
+            <text x={xs(latestMM.t)} y={Math.min(...mm12.filter(p => xs(p.t) > xs(latestMM.t) - 90).map(p => ys(p.mm))) - 11}
               textAnchor="end" fill={accent}
-              style={{fontFamily:'var(--font-mono)', fontSize:11, fontWeight:500}}>
-              MM12 {latestMM.mm.toFixed(1)}%
+              style={{fontFamily:'var(--font-mono)', fontSize:12, fontWeight:600, stroke:'var(--bg-panel)', strokeWidth:4, paintOrder:'stroke'}}>
+              MM12 {latestMM.mm.toFixed(1).replace('.', ',')}%
             </text>
           </g>
         )}
 
         {/* Hover */}
-        {hover && (
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover && (
           <g>
             <line x1={xs(hover.t)} x2={xs(hover.t)} y1={padT} y2={H - padB}
               stroke="var(--fg)" strokeOpacity="0.15" strokeWidth="1"/>
@@ -129,13 +135,13 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
               return <circle cx={xs(mm.t)} cy={ys(mm.mm)} r={4} fill="var(--bg)" stroke={accent} strokeWidth="2"/>;
             })()}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
         <line x1={padL} x2={padL} y1={padT} y2={H - padB} className="axis-line"/>
 
         {/* Event markers — after axis lines so dots sit on top */}
-        {showEventsRender && events.map((ev, i) => {
+        <Cursor de={cursor}>{hover => { const nearEvent = acharEvento(hover); return showEventsRender && events.map((ev, i) => {
           const evT = ev.year + (ev.month - 1) / 12;
           if (evT < tMin || evT > tMax) return null;
           const cx = xs(evT);
@@ -160,10 +166,11 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
               )}
             </g>
           );
-        })}
+        }) }}</Cursor>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
-      {hover && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => { const nearEvent = acharEvento(hover); return hover && (() => {
         const xPos = xs(hover.t);
         const isRightSide = xPos > chartW * 0.75;
         const style = {
@@ -177,7 +184,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
             <div className="hover-rows">
               <div className="hover-row">
                 <span className="hover-year" style={{color: rawColor}}>%Fêmeas</span>
-                <span className="hover-val">{hover.v.toFixed(0)}<span className="hover-unit"> %</span></span>
+                <span className="hover-val" data-v={hover.v}>{hover.v.toFixed(0)}<span className="hover-unit"> %</span></span>
               </div>
               {(() => {
                 const mm = mm12.find(p => p.year === hover.year && p.month === hover.month);
@@ -185,7 +192,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
                 return (
                   <div className="hover-row">
                     <span className="hover-year" style={{color: accent}}>MM12</span>
-                    <span className="hover-val">{mm.mm.toFixed(1)}<span className="hover-unit"> %</span></span>
+                    <span className="hover-val" data-v={mm.mm}>{mm.mm.toFixed(1).replace('.', ',')}<span className="hover-unit"> %</span></span>
                   </div>
                 );
               })()}
@@ -200,7 +207,7 @@ const CicloDoBoi = ({ data, accent, events = [], showEvents = true }) => {
             )}
           </div>
         );
-      })()}
+      })() }}</Cursor>
 
       <div className="ciclo-legend">
         <span className="legend-year" style={{userSelect:'none', padding:'2px 6px'}}>

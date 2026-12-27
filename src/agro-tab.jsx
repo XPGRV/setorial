@@ -52,12 +52,14 @@ const PAST_KEYS = ['week_ago', 'month_ago']
 function DiscountCard({ series, cardId, title, sub, nominalUnit, nominalLabel, color }) {
   const [metric, setMetric] = React.useState('usd')    // 'usd' | 'pct'
   const [view, setView]     = React.useState('continuo') // 'continuo' | 'sazonal'
+  const guarda = React.useRef({ continuo: {}, sazonal: {} }).current // cada visão lembra as próprias escolhas
 
   const rows = React.useMemo(() => series
     .map(r => ({
       year: r.year, month: r.month, day: r.day,
+      // Em feriado sem CBOT a planilha devolve o preço cheio como desconto (e o % vazio)
       value: metric === 'usd'
-        ? r.discount_usd
+        ? (r.discount_pct == null ? null : r.discount_usd)
         : r.discount_pct == null ? null : r.discount_pct * 100,
     }))
     .filter(r => r.value != null), [series, metric])
@@ -102,7 +104,7 @@ function DiscountCard({ series, cardId, title, sub, nominalUnit, nominalLabel, c
         zeroBaseline
         domainStart={domainStart}
         headerExtra={<>{viewToggle}{metricToggle}</>}
-        showLegend={false}
+        guarda={guarda.continuo}
       />
     )
   }
@@ -111,6 +113,7 @@ function DiscountCard({ series, cardId, title, sub, nominalUnit, nominalLabel, c
       rows={rows} unit={unit} decimals={decimals}
       cardId={cardId} title={title} sub={sub} accent={color}
       chartId={`${cardId}-${metric}`}
+      guarda={guarda.sazonal}
       toggles={<>{viewToggle}{metricToggle}</>}
     />
   )
@@ -118,12 +121,12 @@ function DiscountCard({ series, cardId, title, sub, nominalUnit, nominalLabel, c
 
 // Visão sazonal do desconto — mesma mecânica do DailySeasonalCard (EdgeBeef):
 // uma linha por ano sobre o dia-do-ano, com presets de anos, média+faixa etc.
-function DiscountSeasonal({ rows, unit, decimals, cardId, title, sub, accent, chartId, toggles }) {
+function DiscountSeasonal({ rows, unit, decimals, cardId, title, sub, accent, chartId, toggles, guarda }) {
   const byYear = React.useMemo(() => {
     const out = {}
     for (const r of rows) {
       if (!out[r.year]) out[r.year] = []
-      out[r.year].push({ doy: MONTH_DOY[r.month - 1] + r.day, value: r.value })
+      out[r.year].push({ doy: MONTH_DOY[r.month - 1] + r.day, mes: r.month, dia: r.day, value: r.value })
     }
     for (const yr of Object.keys(out)) out[yr].sort((a, b) => a.doy - b.doy)
     return out
@@ -138,9 +141,10 @@ function DiscountSeasonal({ rows, unit, decimals, cardId, title, sub, accent, ch
     ).at(-1)
   }, [rows])
 
-  const [selectedYears, setSelectedYears] = React.useState(() => allYears.slice(-5))
-  const [chartStyle, setChartStyle]       = React.useState('line')
-  const [showStats, setShowStats]         = React.useState(false)
+  const [selectedYears, setSelectedYears] = React.useState(() => guarda.anos || allYears.slice(-5))
+  const [chartStyle, setChartStyle]       = React.useState(guarda.estilo || 'line')
+  const [showStats, setShowStats]         = React.useState(!!guarda.media)
+  Object.assign(guarda, { anos: selectedYears, estilo: chartStyle, media: showStats })
   const [pinnedYear, setPinnedYear]       = React.useState(null)
 
   React.useEffect(() => {
@@ -167,7 +171,7 @@ function DiscountSeasonal({ rows, unit, decimals, cardId, title, sub, accent, ch
             </>)}
           </div>
         </div>
-        <div style={{display:'flex', flexDirection:'column', alignItems:'flex-end', gap:8}}>
+        <div className="card-head-right">
           <EdgebeeefControls
             years={allYears}
             selectedYears={selectedYears} setSelectedYears={setSelectedYears}
@@ -187,7 +191,7 @@ function DiscountSeasonal({ rows, unit, decimals, cardId, title, sub, accent, ch
         accent={accent}
         unit={unit}
         decimals={decimals}
-        chartId={chartId}
+        chartId={chartId} notas={`${cardId}|s`}
       />
     </section>
   )
@@ -279,7 +283,7 @@ function FuturesCurveCard({ series, cardId, title, sub, unit, scale = 1 }) {
         <div className="card-controls" style={{alignSelf:'center'}}>
           <div className="ctrl-btn-group">
             <button className={`ctrl-btn ${showPast ? 'is-on' : ''}`} onClick={() => setShowPast(v => !v)}>
-              LINHAS PASSADAS
+              Linhas passadas
             </button>
           </div>
         </div>
@@ -291,7 +295,7 @@ function FuturesCurveCard({ series, cardId, title, sub, unit, scale = 1 }) {
         unit={unit}
         decimals={2}
         height={330}
-        chartId={cardId}
+        chartId={cardId} notas={cardId}
         chartStyle="line"
         showDots
         monthlyTicks
@@ -354,14 +358,14 @@ function CottonCharts({ data }) {
         sub="Bloomberg · CT1 Comdty × BACRBARR Index"
         rows={rows}
         fields={COTTON_PRICE_FIELDS}
-        unit={currency === 'usd' ? 'USd/lp' : 'BRL/lp'}
+        unit={currency === 'usd' ? 'US¢/lp' : 'R$/lp'}
         decimals={2}
         height={330}
         defaultRange="5"
         enableZoom
         headerExtra={
           <div className="currency-toggle">
-            <button className={`cur-btn ${currency==='usd'?'is-on':''}`} onClick={() => setCurrency('usd')}>USd</button>
+            <button className={`cur-btn ${currency==='usd'?'is-on':''}`} onClick={() => setCurrency('usd')}>US¢</button>
             <button className={`cur-btn ${currency==='brl'?'is-on':''}`} onClick={() => setCurrency('brl')}>R$</button>
           </div>
         }
@@ -372,7 +376,7 @@ function CottonCharts({ data }) {
         cardId="card-agro-cotton-discount"
         title="Desconto do Algodão"
         sub="Bloomberg · Desconto Algodão Barreiras vs. CBOT"
-        nominalUnit="USd/lp" nominalLabel="USd"
+        nominalUnit="US¢/lp" nominalLabel="US¢"
         color={COTTON_LINE_GREEN}
       />
 
@@ -381,7 +385,7 @@ function CottonCharts({ data }) {
         cardId="card-agro-cotton-futures"
         title="Futuros do Algodão"
         sub="Bloomberg · CT Comdty · Contratos Futuros"
-        unit="USd/lp"
+        unit="US¢/lp"
       />
 
       <FuturesCurveCard
@@ -400,7 +404,7 @@ function SojaCharts({ data }) {
   const [currency, setCurrency] = React.useState('usd')
 
   // Mesmas chaves nas duas moedas — trocar US$↔R$ preserva range, estilo e
-  // série pinada. Atenção: a unidade muda junto (USD/bu ↔ BRL/sc).
+  // série pinada. Atenção: a unidade muda junto (US$/bu ↔ R$/sc).
   const rows = React.useMemo(() => {
     const usd = currency === 'usd'
     return (data.agro_soy_daily || [])
@@ -429,7 +433,7 @@ function SojaCharts({ data }) {
         sub="Bloomberg · S 1 Comdty × BASMSBPA Index × BASMSBSO Index"
         rows={rows}
         fields={SOY_PRICE_FIELDS}
-        unit={currency === 'usd' ? 'USD/bu' : 'BRL/sc'}
+        unit={currency === 'usd' ? 'US$/bu' : 'R$/sc'}
         decimals={2}
         height={330}
         defaultRange="5"
@@ -447,7 +451,7 @@ function SojaCharts({ data }) {
         cardId="card-agro-soy-discount"
         title="Desconto da Soja"
         sub="Bloomberg · Desconto Soja Paranaguá vs. CBOT"
-        nominalUnit="USD/bu" nominalLabel="US$"
+        nominalUnit="US$/bu" nominalLabel="US$"
         color={COTTON_LINE_GREEN}
       />
 
@@ -456,7 +460,7 @@ function SojaCharts({ data }) {
         cardId="card-agro-soy-futures"
         title="Futuros da Soja"
         sub="Bloomberg · S Comdty · Contratos Futuros"
-        unit="USD/bu"
+        unit="US$/bu"
         scale={0.01}
       />
 
@@ -475,7 +479,7 @@ function SojaCharts({ data }) {
 function MilhoCharts({ data }) {
   const [currency, setCurrency] = React.useState('usd')
 
-  // Milho: USd/bu (cents) ou BRL/sc — a unidade muda com a moeda.
+  // Milho: US¢/bu (cents) ou R$/sc — a unidade muda com a moeda.
   const rows = React.useMemo(() => {
     const usd = currency === 'usd'
     return (data.agro_corn_daily || [])
@@ -504,14 +508,14 @@ function MilhoCharts({ data }) {
         sub="Bloomberg · C 1 Comdty × BAINCORN Index × BACNSORR Index"
         rows={rows}
         fields={CORN_PRICE_FIELDS}
-        unit={currency === 'usd' ? 'USd/bu' : 'BRL/sc'}
+        unit={currency === 'usd' ? 'US¢/bu' : 'R$/sc'}
         decimals={2}
         height={330}
         defaultRange="5"
         enableZoom
         headerExtra={
           <div className="currency-toggle">
-            <button className={`cur-btn ${currency==='usd'?'is-on':''}`} onClick={() => setCurrency('usd')}>USd</button>
+            <button className={`cur-btn ${currency==='usd'?'is-on':''}`} onClick={() => setCurrency('usd')}>US¢</button>
             <button className={`cur-btn ${currency==='brl'?'is-on':''}`} onClick={() => setCurrency('brl')}>R$</button>
           </div>
         }
@@ -522,7 +526,7 @@ function MilhoCharts({ data }) {
         cardId="card-agro-corn-discount"
         title="Desconto do Milho"
         sub="Bloomberg · Desconto Milho Campinas vs. CBOT"
-        nominalUnit="USd/bu" nominalLabel="USd"
+        nominalUnit="US¢/bu" nominalLabel="US¢"
         color={COTTON_LINE_GREEN}
       />
 
@@ -531,7 +535,7 @@ function MilhoCharts({ data }) {
         cardId="card-agro-corn-futures"
         title="Futuros do Milho"
         sub="Bloomberg · CRD Comdty · Contratos Futuros B3"
-        unit="BRL/sc"
+        unit="R$/sc"
       />
 
       <FuturesCurveCard

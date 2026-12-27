@@ -1,6 +1,10 @@
+import { BarraPeriodo } from './barra-periodo.jsx'
+import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
+import { Lapis, Notas, escalaContinua } from './notas-grafico.jsx'
+import { Cursor, useCheio, useCursor } from './cursor.jsx'
 import { WegPeersChart } from './weg-tab.jsx'
-import { fmt } from './data-utils.jsx'
+import { fmt, MARGEM, rotuloEixo } from './data-utils.jsx'
 
 const MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 const BLUE = '#4387d9'
@@ -19,25 +23,28 @@ const pathFor = (rows, field, x, y) => {
   return d
 }
 
-function RentalPriceChart({ rows, mode }) {
-  const [hover, setHover] = React.useState(null)
-  const [mouseY, setMouseY] = React.useState(0)
+function RentalPriceChart({ rows, mode, notas = null }) {
+  const cursor = useCursor(), setHover = cursor.definir, setMouseY = cursor.definirY
   const isMom = mode === 'mom'
-  const W = 1100, H = 390
-  const pad = { l: 58, r: 62, t: 24, b: 48 }
+  const cheia = useCheio(cursor)
+  const [W, H] = cheia ? [cheia.largura, cheia.altura] : ehCelular() ? [520, 440] : [1100, 390]
+  const pad = { l: isMom ? MARGEM.esq : MARGEM.dupla, r: MARGEM.dir, t: 24, b: 48 }
   const innerW = W - pad.l - pad.r, innerH = H - pad.t - pad.b
   const newField = isMom ? 'new_price_mom' : 'new_price_index'
   const usedField = isMom ? 'used_price_mom' : 'used_price_index'
   const priceValues = rows.flatMap(r => [r[newField], r[usedField]]).filter(Number.isFinite)
   const spreadValues = rows.map(r => r.used_new_spread).filter(Number.isFinite)
-  const priceMin = isMom ? Math.floor(Math.min(...priceValues, 0) / .02) * .02 : Math.floor(Math.min(...priceValues, 0) / 20) * 20
-  const priceMax = isMom ? Math.ceil(Math.max(...priceValues, 0) / .02) * .02 : Math.ceil(Math.max(...priceValues) / 20) * 20
+  // %MoM: passo redondo que passa pelo zero, para o rótulo dizer o valor exato
+  const momLo = Math.min(...priceValues, 0), momHi = Math.max(...priceValues, 0)
+  const passo = [.005, .01, .02, .05, .1, .2].find(p => (momHi - momLo) / p <= 7) || .5
+  const priceMin = isMom ? Math.floor(momLo / passo - 1e-9) * passo : Math.floor(Math.min(...priceValues, 0) / 20) * 20
+  const priceMax = isMom ? Math.ceil(momHi / passo + 1e-9) * passo : 5 * ([10, 20, 30, 40, 50, 60, 80].find(p => 5 * p >= Math.max(...priceValues)) || Math.ceil(Math.max(...priceValues) / 500) * 100)
   const spreadMin = Math.floor(Math.min(...spreadValues) * 20) / 20
   const spreadMax = 0
   const x = i => pad.l + (rows.length <= 1 ? 0 : i / (rows.length - 1)) * innerW
   const yPrice = v => pad.t + (priceMax - v) / (priceMax - priceMin || 1) * innerH
   const ySpread = v => pad.t + (spreadMax - v) / (spreadMax - spreadMin || 1) * innerH
-  const priceTicks = Array.from({ length: 6 }, (_, i) => priceMin + (priceMax - priceMin) * i / 5)
+  const priceTicks = isMom ? Array.from({ length: Math.round((priceMax - priceMin) / passo) + 1 }, (_, i) => Math.round((priceMin / passo + i)) * passo) : Array.from({ length: 6 }, (_, i) => priceMin + (priceMax - priceMin) * i / 5)
   const spreadTicks = Array.from({ length: 6 }, (_, i) => spreadMin + (spreadMax - spreadMin) * i / 5)
   const yearTicks = rows.map((r, i) => ({ ...r, i })).filter(r => r.month === 1 && (rows.length < 150 || r.year % 2 === 0))
   const spreadPath = pathFor(rows, 'used_new_spread', x, ySpread)
@@ -52,32 +59,45 @@ function RentalPriceChart({ rows, mode }) {
     setMouseY(current => Math.abs(current - py) < 12 ? current : py)
   }
 
+  const ord0 = rows.length ? rows[0].year * 12 + rows[0].month : 0
+  const preco = { casas: isMom ? 3 : 1, mult: isMom ? 100 : 1, fmt: v => fmt(v * (isMom ? 100 : 1), { decimals: 1 }) + (isMom ? '%' : ''), y: yPrice, valorEm: py => priceMax - (py - pad.t) / innerH * (priceMax - priceMin) }
+  const escalaNotas = notas && escalaContinua({
+    linhas: rows, foco: null, area: [pad.l, pad.t, W - pad.r, H - pad.b], W, H, fixo: true,
+    campos: [{ key: newField, label: 'Novo', color: BLUE }, { key: usedField, label: 'Usado', color: RED }, !isMom && { key: 'used_new_spread', label: 'Spread', color: GRAY, eixo: 1 }].filter(Boolean),
+    t: r => r.year * 12 + r.month, xDe: t => x(t - ord0), tEm: px => ord0 + (px - pad.l) / innerW * (rows.length - 1),
+    eixos: isMom ? [{ ...preco, un: '%MoM' }] : [
+      { ...preco, un: 'Base 100', lado: 'e' },
+      { chave: 'spread', un: '%', casas: 3, mult: 100, fmt: v => fmt(v * 100, { decimals: 1 }) + '%', y: ySpread, valorEm: py => spreadMax - (py - pad.t) / innerH * (spreadMax - spreadMin) },
+    ],
+  })
+
   return <div className="rental-chart-wrap">
-    <svg className="rental-chart" viewBox={`0 0 ${W} ${H}`} role="img"
+    <svg {...cursor.svg(rows.length > 0)} data-area={`${pad.l} ${pad.t} ${W - pad.r} ${H - pad.b}`} className="chart-svg rental-chart" viewBox={`0 0 ${W} ${H}`} role="img"
       aria-label="Preço de automóveis novos e usados e spread usado sobre novo"
-      onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
+      onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
       {priceTicks.map((v, i) => {
         const yy = yPrice(v)
-        return <g key={v}><line x1={pad.l} x2={W-pad.r} y1={yy} y2={yy} className="rental-grid"/><text x={pad.l-10} y={yy+4} textAnchor="end" className="rental-axis">{isMom ? `${(v*100).toFixed(0)}%` : v.toFixed(0)}</text>{!isMom && <text x={W-pad.r+10} y={yy+4} className="rental-axis">{(spreadTicks[i]*100).toFixed(0)}%</text>}</g>
+        return <g key={v}><line x1={pad.l} x2={W-pad.r} y1={yy} y2={yy} data-y={v} className="rental-grid"/><text data-y={v} x={isMom ? W-pad.r+8 : pad.l-8} y={yy+4} textAnchor={isMom ? 'start' : 'end'} className="rental-axis">{isMom ? rotuloEixo(priceTicks.map(t => t*100), '%')(v*100) : rotuloEixo(priceTicks)(v)}</text>{!isMom && <text data-y={spreadTicks[i]} data-eixo="d" x={W-pad.r+8} y={yy+4} className="rental-axis">{rotuloEixo(spreadTicks.map(t => Math.round(t*100)), '%')(Math.round(spreadTicks[i]*100))}</text>}</g>
       })}
       <line x1={pad.l} x2={W-pad.r} y1={H-pad.b} y2={H-pad.b} className="rental-axis-line"/>
-      {yearTicks.map(r => <g key={`${r.year}-${r.i}`}>
-        <line x1={x(r.i)} x2={x(r.i)} y1={pad.t} y2={H-pad.b} className="rental-grid rental-grid-x"/>
-        <line x1={x(r.i)} x2={x(r.i)} y1={H-pad.b} y2={H-pad.b+5} className="rental-axis-line"/>
-        <text x={x(r.i)} y={H-18} textAnchor="middle" className="rental-axis">{String(r.year).slice(-2)}</text>
+      {(ehCelular() ? rarear(yearTicks, innerW, 44) : yearTicks).map(r => <g key={`${r.year}-${r.i}`}>
+        <line x1={x(r.i)} x2={x(r.i)} y1={H-pad.b} y2={H-pad.b+5} data-x={r.year} className="rental-axis-line"/>
+        <text x={x(r.i)} data-x={r.year} y={H-18} textAnchor="middle" className="rental-axis">{String(r.year).slice(-2)}</text>
       </g>)}
-      {!isMom && <path d={areaPath} fill="color-mix(in srgb, var(--fg-dim) 14%, transparent)"/>}
-      {!isMom && <path d={spreadPath} fill="none" stroke={GRAY} strokeWidth="1.5"/>}
+      {!isMom && <path data-eixo="d" d={areaPath} fill="color-mix(in srgb, var(--fg-dim) 14%, transparent)"/>}
+      {!isMom && <path data-eixo="d" d={spreadPath} fill="none" stroke={GRAY} strokeWidth="1.5"/>}
       {isMom && <line x1={pad.l} x2={W-pad.r} y1={yPrice(0)} y2={yPrice(0)} className="rental-zero-line"/>}
       <path d={pathFor(rows, newField, x, yPrice)} fill="none" stroke={BLUE} strokeWidth="2.5"/>
       <path d={pathFor(rows, usedField, x, yPrice)} fill="none" stroke={RED} strokeWidth="2.5"/>
-      {hover != null && <>
+      {notas && <Notas graf={notas} escala={escalaNotas}/>}
+      <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => rows[hover] && <>
         <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H-pad.b} className="rental-crosshair"/>
         {rows[hover][newField] != null && <circle cx={x(hover)} cy={yPrice(rows[hover][newField])} r="4" fill={BLUE}/>}
         {rows[hover][usedField] != null && <circle cx={x(hover)} cy={yPrice(rows[hover][usedField])} r="4" fill={RED}/>}
-      </>}
+      </>}</Cursor></g>
     </svg>
-    {hover != null && (() => {
+    {notas && <Lapis graf={notas} escala={escalaNotas}/>}
+    <Cursor de={cursor}>{(hover, mouseY) => rows[hover] && (() => {
       const row = rows[hover]
       const xPos = x(hover)
       const isRight = xPos > W * .68
@@ -88,12 +108,12 @@ function RentalPriceChart({ rows, mode }) {
       }}>
         <div className="hover-month">{MONTHS[row.month-1]}/{row.year}</div>
         <div className="hover-rows">
-          <div className="hover-row"><span className="hover-year" style={{color:BLUE}}>Novo</span><span className="hover-val">{row[newField] == null ? '—' : `${fmt(row[newField] * (isMom ? 100 : 1),{decimals:1})}${isMom ? '%' : ''}`}</span></div>
-          <div className="hover-row"><span className="hover-year" style={{color:RED}}>Usado ajustado</span><span className="hover-val">{row[usedField] == null ? '—' : `${fmt(row[usedField] * (isMom ? 100 : 1),{decimals:1})}${isMom ? '%' : ''}`}</span></div>
-          {!isMom && <div className="hover-row"><span className="hover-year" style={{color:GRAY}}>Spread</span><span className="hover-val">{row.used_new_spread == null ? '—' : `${fmt(row.used_new_spread*100,{decimals:1})}%`}</span></div>}
+          <div className="hover-row"><span className="hover-year" style={{color:BLUE}}>Novo</span><span className="hover-val" data-v={row[newField] == null ? undefined : row[newField] * (isMom ? 100 : 1)}>{row[newField] == null ? '—' : `${fmt(row[newField] * (isMom ? 100 : 1),{decimals:1})}${isMom ? '%' : ''}`}</span></div>
+          <div className="hover-row"><span className="hover-year" style={{color:RED}}>Usado ajustado</span><span className="hover-val" data-v={row[usedField] == null ? undefined : row[usedField] * (isMom ? 100 : 1)}>{row[usedField] == null ? '—' : `${fmt(row[usedField] * (isMom ? 100 : 1),{decimals:1})}${isMom ? '%' : ''}`}</span></div>
+          {!isMom && <div className="hover-row"><span className="hover-year" style={{color:GRAY}}>Spread</span><span className="hover-val" data-v={row.used_new_spread == null ? undefined : row.used_new_spread * 100}>{row.used_new_spread == null ? '—' : `${fmt(row.used_new_spread*100,{decimals:1})}%`}</span></div>}
         </div>
       </div>
-    })()}
+    })()}</Cursor>
   </div>
 }
 
@@ -133,7 +153,7 @@ function RentalCarPrices({ data }) {
           </div></div>
         </div>
       </div>
-      <RentalPriceChart rows={visibleRows} mode={mode}/>
+      <RentalPriceChart rows={visibleRows} mode={mode} notas="card-rental-car-prices"/>
       <div className="ciclo-legend">
         <span className="legend-year" style={{padding:'2px 6px'}}><span className="legend-line" style={{background:BLUE}}/>Automóvel novo</span>
         <span className="legend-year" style={{padding:'2px 6px'}}><span className="legend-line" style={{background:RED}}/>Automóvel usado ajustado</span>
@@ -237,7 +257,10 @@ function RentalPeersCard({ data, metric }) {
         </div>
       </div>
     </div>
-    <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle} pinnedKey={pinnedKey} setPinnedKey={setPinnedKey} chartId={config.chartId} decimals={1} onZoom={applyZoom} onResetZoom={() => setZoom(null)}/>
+    <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle} pinnedKey={pinnedKey} setPinnedKey={setPinnedKey} chartId={config.chartId} decimals={1} notas={config.cardId} unidade={config.rebase ? 'Base 100' : 'x'} onZoom={applyZoom} onResetZoom={() => setZoom(null)}>
+    <BarraPeriodo linhas={allRows} vista={filtered} campo={(peers[0]?.key || 'localiza') + config.suffix} t={tOf}
+      aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>
+    </WegPeersChart>
   </section>
 }
 

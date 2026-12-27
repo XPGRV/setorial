@@ -1,5 +1,8 @@
+import { ehCelular, rarear } from './tamanho-grafico.js'
+import { Lapis, Notas, escalaAnual, escalaContinua } from './notas-grafico.jsx'
 import React from 'react'
-import { EVENTS_US, EventDot, MONTHS_PT, useFadeOut, useTrackedYears } from './data-utils.jsx'
+import { Cursor, useCursor, useTamanho } from './cursor.jsx'
+import { pesoDoAno, EVENTS_US, EventDot, MONTHS_PT, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { AnnualProductionCard, ProductionCard } from './production-chart.jsx'
 
 // Beef US Tab — Edgebeef sazonal diário + Ciclo do Boi US
@@ -34,10 +37,11 @@ function buildDailyStats(byYear, histYears) {
 const EdgebeeefChart = ({
   byYear, allYears, selectedYears, pinnedYear, setPinnedYear,
   chartStyle, showStats, showEvents, events, accent, chartId = 'edgebeef',
-  unit = 'USD/cwt', decimals = 1,
+  unit = 'US$/cwt', decimals = 1, notas = null, // notas: nome do gráfico, se ele aceita anotações
 }) => {
-  const W = 1000, H = 260;
-  const padL = 64, padR = 24, padT = 20, padB = 32;
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -47,7 +51,7 @@ const EdgebeeefChart = ({
   const { shouldRender: showAreaRender, isLeaving: areaLeaving } = useFadeOut(chartStyle === 'area', 400);
   const { shouldRender: showStatsRender, isLeaving: statsLeaving } = useFadeOut(showStats, 500);
 
-  const [hover, setHover] = React.useState(null);
+  const setHover = cursor.definir;
   React.useEffect(() => { setHover(null); }, [selectedYears.join(',')]);
 
   // Y range
@@ -84,19 +88,19 @@ const EdgebeeefChart = ({
   // (ii) Cada ano mantém sua cor de paleta ao ser pinado; só o latestYear recebe
   // o accent quando nenhum ano está pinado — igual ao SeasonalChart do BeefBR.
   const yearColor = yr => {
-    const palette = ['oklch(0.75 0.15 200)','oklch(0.68 0.16 255)','oklch(0.74 0.15 310)','oklch(0.78 0.17 35)','oklch(0.80 0.15 60)','oklch(0.72 0.16 0)','oklch(0.76 0.13 170)'];
+    const palette = ['var(--ano-1)','var(--ano-2)','var(--ano-3)','var(--ano-4)','var(--ano-5)','var(--ano-6)','var(--ano-7)'];
     const age = latestYear - yr;
-    if (age === 0) return accent;                        // ano mais recente = accent
-    return age - 1 < palette.length ? palette[age - 1] : 'oklch(0.48 0.01 260)';
+    if (age <= 0) return accent;                        // ano mais recente = accent
+    return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
 
   const seriesOpacity = yr => {
-    if (!pinnedYear) return yr === latestYear ? 1 : 0.7;
+    if (!pinnedYear) return pesoDoAno(yr, selectedYears).opacidade;
     return yr === pinnedYear ? 1 : 0.1;
   };
   const seriesWidth = yr => {
     if (pinnedYear) return yr === pinnedYear ? 2.5 : 1;
-    return yr === latestYear ? 2 : 1.25;
+    return pesoDoAno(yr, selectedYears).largura;
   };
 
   const buildPath = pts =>
@@ -126,7 +130,7 @@ const EdgebeeefChart = ({
     return (events || []).filter(e => selectedYears.includes(e.year) && (!pinnedYear || e.year === pinnedYear));
   }, [showEventsRender, selectedYears, pinnedYear, events]);
 
-  const EVENT_COLOR = 'oklch(0.85 0.18 80)';
+  const EVENT_COLOR = 'var(--evento)';
 
   const getHoverPoint = (yr, doy) => {
     const pts = byYear[yr] || [];
@@ -144,7 +148,7 @@ const EdgebeeefChart = ({
     return `${doy - MONTH_DOY[mo]} ${MONTHS_PT[mo]}`;
   };
 
-  const [mouseY, setMouseY] = React.useState(0);
+  const setMouseY = cursor.definirY;
 
   const onMove = e => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -156,13 +160,20 @@ const EdgebeeefChart = ({
   };
 
   const gradId = `edge-grad-${chartId}`;
+  const escala = notas && escalaAnual({
+    porAno: byYear, anos: sortedAsc, corDe: yearColor, foco: pinnedYear ? String(pinnedYear) : null,
+    area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: unit, casas: decimals,
+    fmt: v => v.toFixed(decimals).replace('.', ','),
+    xDe: x, doyEm: px => 1 + ((px - padL) / chartW) * 364,
+    y, valorEm: py => vMin + (1 - (py - padT) / chartH) * (vMax - vMin),
+  });
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, pinnedYear)} data-volta={364 / 365.25} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
-          {sortedAsc.map(yr => {
+          {displayYears.map(yr => {
             const pts = byYear[yr] || [];
             const zeroY = y(0);
             const extremeY = pts.length ? pts.reduce((best, p) => {
@@ -178,25 +189,24 @@ const EdgebeeefChart = ({
             );
           })}
           <clipPath id={`clip-${gradId}`}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
         </defs>
 
         {/* Y grid */}
         {yTicks.map(v => (
           <g key={v}>
-            <line x1={padL} x2={W-padR} y1={y(v)} y2={y(v)} className="grid-line"/>
-            <text x={padL-6} y={y(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">{v}</text>
+            <line x1={padL} x2={W-padR} y1={y(v)} y2={y(v)} data-y={v} className="grid-line"/>
+            <text x={W-padR+8} y={y(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">{rotuloEixo(yTicks)(v)}</text>
           </g>
         ))}
         {vMin < 0 && vMax > 0 && (
-          <line x1={padL} x2={W-padR} y1={y(0)} y2={y(0)} stroke="var(--fg)" strokeWidth={1.5} strokeOpacity={0.6}/>
+          <line x1={padL} x2={W-padR} y1={y(0)} y2={y(0)} data-y={0} stroke="var(--fg)" strokeWidth={1.5} strokeOpacity={0.6}/>
         )}
 
         {/* X ticks — months */}
         {MONTH_DOY.map((doy, mi) => (
           <g key={mi}>
-            <line x1={x(doy+1)} x2={x(doy+1)} y1={padT} y2={H-padB} className="grid-line" opacity="0.3"/>
             <text x={x(doy+16)} y={H-padB+16} className="tick-label" textAnchor="middle">{MONTHS_PT[mi]}</text>
           </g>
         ))}
@@ -216,7 +226,7 @@ const EdgebeeefChart = ({
           const pts = byYear[yr] || [];
           if (!pts.length) return null;
           const leaving = isLeaving(yr);
-          return <path key={yr} d={buildArea(pts)} fill={`url(#${gradId}-${yr})`}
+          return <path key={yr} data-ano={yr} d={buildArea(pts)} fill={`url(#${gradId}-${yr})`}
             style={{'--rx-area-op': seriesOpacity(yr)}}
             className={`rx-area ${leaving ? 'rx-leaving' : ''} ${areaLeaving ? 'rx-area-leaving' : ''}`}/>;
         })}
@@ -228,11 +238,11 @@ const EdgebeeefChart = ({
           const stroke = yearColor(yr);
           const leaving = isLeaving(yr);
           return (
-            <g key={yr}>
+            <g key={yr} data-ano={yr}>
               <path
                 d={buildPath(pts)} fill="none" stroke={stroke}
                 strokeWidth={seriesWidth(yr)} strokeLinejoin="round" strokeLinecap="round"
-                opacity={seriesOpacity(yr)}
+                strokeOpacity={seriesOpacity(yr)}
                 className={leaving ? 'rx-leaving' : ''}/>
               {!leaving && (
                 <path d={buildPath(pts)} fill="none" stroke="transparent" strokeWidth={12}
@@ -262,7 +272,7 @@ const EdgebeeefChart = ({
           // delay synced with line draw (1.2s over 365 days)
           const dotDelay = `${((best.doy - 1) / 364 * 1.1).toFixed(2)}s`;
           return (
-            <g key={`ev-${ev.year}-${ev.month}`} className={eventsLeaving ? 'rx-events-leaving' : ''}>
+            <g key={`ev-${ev.year}-${ev.month}`} data-ano={ev.year} className={eventsLeaving ? 'rx-events-leaving' : ''}>
               <EventDot cx={cx} cy={cy} r={isPinned ? 5 : 3}
                 fill={isPinned ? 'var(--bg)' : EVENT_COLOR} stroke={EVENT_COLOR} strokeWidth={1.5}
                 delaySec={parseFloat(dotDelay)}/>
@@ -277,8 +287,10 @@ const EdgebeeefChart = ({
           );
         })}
 
+        {notas && <Notas graf={notas} escala={escala}/>}
+
         {/* Hover */}
-        {hover != null && (
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover != null && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={padT} y2={H-padB}
               stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
@@ -287,7 +299,7 @@ const EdgebeeefChart = ({
               if (!pt) return null;
               const isPinned = yr === pinnedYear, isCurrent = yr === latestYear;
               return (
-                <circle key={yr} cx={x(pt.doy)} cy={y(pt.value)}
+                <circle key={yr} data-ano={yr} cx={x(pt.doy)} cy={y(pt.value)}
                   r={isPinned ? 5 : isCurrent ? 4 : 3}
                   fill="var(--bg)" stroke={yearColor(yr)}
                   strokeWidth={isPinned ? 2.5 : isCurrent ? 2 : 1.25}
@@ -297,14 +309,16 @@ const EdgebeeefChart = ({
               );
             })}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W-padR} y1={H-padB} y2={H-padB} className="axis-line"/>
         <line x1={padL} x2={padL} y1={padT} y2={H-padB} className="axis-line"/>
       </svg>
 
+      {notas && <Lapis graf={notas} escala={escala}/>}
+
       {/* Hover card */}
-      {hover != null && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => hover != null && (() => {
         const rows = [...sortedAsc].reverse()
           .map(yr => ({ yr, pt: getHoverPoint(yr, hover) }))
           .filter(r => r.pt);
@@ -326,15 +340,15 @@ const EdgebeeefChart = ({
             <div className="hover-month">{doyToLabel(hover)}</div>
             <div className="hover-rows">
               {rows.map(({yr, pt}) => (
-                <div key={yr} className="hover-row">
+                <div key={yr} data-ano={yr} className="hover-row">
                   <span className="hover-year" style={{color: yearColor(yr)}}>{yr}</span>
-                  <span className="hover-val">{pt.value.toFixed(decimals)}<span className="hover-unit"> {unit}</span></span>
+                  <span className="hover-val" data-v={pt.value}>{pt.value.toFixed(decimals).replace('.', ',')}<span className="hover-unit"> {unit}</span></span>
                 </div>
               ))}
               {showStats && statEntry && (
                 <div className="hover-row hover-stat">
                   <span className="hover-year">média {statEntry.n}a</span>
-                  <span className="hover-val">{statEntry.mean.toFixed(decimals)}</span>
+                  <span className="hover-val">{statEntry.mean.toFixed(decimals).replace('.', ',')}</span>
                 </div>
               )}
             </div>
@@ -350,12 +364,12 @@ const EdgebeeefChart = ({
             )}
           </div>
         );
-      })()}
+      })()}</Cursor>
 
       {/* Legend */}
       <div className="ciclo-legend">
         {[...selectedYears].sort((a,b)=>b-a).map(yr => (
-          <span key={yr} className="legend-year"
+          <span key={yr} data-ano={yr} className="legend-year"
             onClick={() => setPinnedYear(p => p === yr ? null : yr)}
             style={{
               cursor:'pointer', userSelect:'none', padding:'2px 6px',
@@ -369,15 +383,15 @@ const EdgebeeefChart = ({
         ))}
         {showStats && (
           <>
-            <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+            <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
               <span style={{display:'inline-block',width:16,height:2,borderTop:'2px dashed var(--fg)',opacity:0.5,verticalAlign:'middle',marginRight:2}}/>
               Média histórica
             </span>
-            <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+            <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
               <span style={{display:'inline-block',width:16,height:8,background:'var(--fg)',opacity:0.08,verticalAlign:'middle',marginRight:2,borderRadius:1}}/>
               P25–P75
             </span>
-            <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+            <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
               <span style={{display:'inline-block',width:16,height:8,background:'var(--fg)',opacity:0.05,verticalAlign:'middle',marginRight:2,borderRadius:1}}/>
               Mín–Máx
             </span>
@@ -462,10 +476,10 @@ function EdgebeeefControls({
       {/* Row 2: toggles + estilo */}
       <div className="card-ctrl-row">
         <div className="ctrl-btn-group">
-          <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>MÉDIA + FAIXA</button>
+          <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>Média + faixa</button>
           {/* Sem setShowEvents (ex: descontos do Agro, que não têm eventos), o botão some */}
           {setShowEvents && (
-            <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>EVENTOS</button>
+            <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>Eventos</button>
           )}
         </div>
         <div style={{marginLeft: 16}}>
@@ -485,7 +499,7 @@ const EdgebeeefCard = ({ data, accent, events }) => {
     const out = {};
     for (const r of (data.edgebeef_daily || [])) {
       if (!out[r.year]) out[r.year] = [];
-      out[r.year].push({ doy: MONTH_DOY[r.month - 1] + r.day, value: r.value });
+      out[r.year].push({ doy: MONTH_DOY[r.month - 1] + r.day, mes: r.month, dia: r.day, value: r.value });
     }
     for (const yr of Object.keys(out)) out[yr].sort((a, b) => a.doy - b.doy);
     return out;
@@ -517,7 +531,7 @@ const EdgebeeefCard = ({ data, accent, events }) => {
   const yoy = latestRaw && yoyRaw
     ? (latestRaw.value - yoyRaw.value) / Math.abs(yoyRaw.value)
     : null;
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
 
   const [selectedYears, setSelectedYears] = React.useState(() => allYears.slice(-5));
   const [chartStyle, setChartStyle]       = React.useState('line');
@@ -542,8 +556,8 @@ const EdgebeeefCard = ({ data, accent, events }) => {
           <h3 className="card-title">EdgeBeef</h3>
           <div className="card-price">
             {latestRaw && (<>
-              <span className="card-value">{latestRaw.value.toFixed(1)}</span>
-              <span className="card-unit">USD/cwt</span>
+              <span className="card-value">{latestRaw.value.toFixed(1).replace('.', ',')}</span>
+              <span className="card-unit">US$/cwt</span>
               <span className={`card-delta ${yoy == null ? '' : yoy >= 0 ? 'is-up' : 'is-down'}`}>
                 {fmtPct(yoy)}<span className="card-delta-label"> YoY</span>
               </span>
@@ -569,27 +583,22 @@ const EdgebeeefCard = ({ data, accent, events }) => {
         showStats={showStats} showEvents={showEvents}
         events={events || []}
         accent={accent}
-        chartId="us-edgebeef"
+        chartId="us-edgebeef" notas="us-edgebeef"
       />
     </section>
   );
 };
 
 // ── Ciclo do Boi US ───────────────────────────────────────────────────────────
-const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
-  const W = 1000, H = 260;
-  const padL = 56, padR = 64, padT = 20, padB = 40;
+const CicloBoiUS = ({ data, accent, events = [], showEvents = true, notas = null }) => {
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
+  const padL = MARGEM.dupla, padR = MARGEM.dir, padT = 20, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
   // Mesma lógica de cores do CicloDoBoi do BeefBR
-  function accentHue(c) {
-    const m = /oklch\([^)]+\)/.exec(c);
-    if (!m) return 160;
-    const parts = m[0].match(/[\d.]+/g);
-    return parts ? parseFloat(parts[2]) : 160;
-  }
-  const rawColor = `oklch(0.60 0.07 ${accentHue(accent) + 200})`;
+  const rawColor = 'var(--serie-bruta)';
 
   const femPoints = React.useMemo(() => {
     return (data.beef_us || [])
@@ -605,7 +614,7 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
       .map(r => ({ year: r.year, month: r.month, t: r.year + (r.month - 1) / 12, v: r.boi_bezerro_mm12 }));
   }, [data]);
 
-  const [hover, setHover] = React.useState(null);
+  const setHover = cursor.definir;
   const { shouldRender: showEventsRender, isLeaving: eventsLeaving } = useFadeOut(showEvents, 400);
 
   const tMin = femPoints.length ? femPoints[0].t : 2000;
@@ -646,7 +655,7 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
     if (yr % 2 === 0) xTicks.push(yr);
   }
 
-  const [mouseY, setMouseY] = React.useState(0);
+  const setMouseY = cursor.definirY;
 
   const onMove = e => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -662,36 +671,45 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
     setMouseY(prev => Math.abs(prev - py) < 16 ? prev : py);
   };
 
-  const hoverBoi = hover ? boiPoints.find(p => p.year === hover.year && p.month === hover.month) : null;
+  const acharBoi = hover => hover ? boiPoints.find(p => p.year === hover.year && p.month === hover.month) : null;
 
-  const EVENT_COLOR = 'oklch(0.85 0.18 80)';
+  const EVENT_COLOR = 'var(--evento)';
 
   // Evento mais próximo do hover (tolerância ±1 mês)
-  const nearEvent = hover && showEvents
+  const acharEvento = hover => hover && showEvents
     ? events.find(ev => {
         const evT = ev.year + (ev.month - 1) / 12;
         return Math.abs(hover.t - evT) < 0.09;
       })
     : null;
 
+  const boiDe = notas && new Map(boiPoints.map(p => [p.year * 12 + p.month, p.v]));
+  const escalaNotas = notas && escalaContinua({
+    linhas: femPoints.map(p => ({ ...p, boi: boiDe.get(p.year * 12 + p.month) })), campos: [{ key: 'v', label: '%Fêmeas', color: rawColor }, { key: 'boi', label: 'Boi/Bezerro', color: accent, eixo: 1 }], foco: null,
+    area: [padL, padT, W - padR, H - padB], W, H, fixo: true, t: r => r.year + (r.month - 1) / 12, xDe: xs, tEm: px => tMin + ((px - padL) / chartW) * (tMax - tMin),
+    eixos: [
+      { un: '%', lado: 'e', casas: 1, fmt: v => v.toFixed(1).replace('.', ','), y: ysLeft, valorEm: py => vLeftMin + (1 - (py - padT) / chartH) * (vLeftMax - vLeftMin) },
+      { chave: 'boi/bezerro', casas: 3, fmt: v => v.toFixed(3).replace('.', ','), y: ysRight, valorEm: py => vRightMin + (1 - (py - padT) / chartH) * (vRightMax - vRightMin) },
+    ],
+  });
+
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
 
         {leftTicks.map(v => (
           <g key={`l${v}`}>
-            <line x1={padL} x2={W-padR} y1={ysLeft(v)} y2={ysLeft(v)} className="grid-line"/>
-            <text x={padL-6} y={ysLeft(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">{v}%</text>
+            <line x1={padL} x2={W-padR} y1={ysLeft(v)} y2={ysLeft(v)} data-y={v} className="grid-line"/>
+            <text x={padL-8} y={ysLeft(v)} data-y={v} className="tick-label" textAnchor="end" dominantBaseline="middle">{rotuloEixo(leftTicks, '%')(v)}</text>
           </g>
         ))}
-        {rightTicks.map(v => (
-          <text key={`r${v}`} x={W-padR+6} y={ysRight(v)} className="tick-label" textAnchor="start" dominantBaseline="middle">{v.toFixed(2)}</text>
+        {rarear(rightTicks, chartH, ehCelular() ? 24 : 14).map(v => (
+          <text key={`r${v}`} x={W-padR+8} y={ysRight(v)} data-y={v} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle">{rotuloEixo(rightTicks)(v)}</text>
         ))}
-        {xTicks.map(yr => (
+        {(ehCelular() ? rarear(xTicks, chartW, 56) : xTicks).map(yr => (
           <g key={yr}>
-            <line x1={xs(yr)} x2={xs(yr)} y1={padT} y2={H-padB} className="grid-line" opacity="0.3"/>
-            <text x={xs(yr)} y={H-padB+14} className="tick-label" textAnchor="middle">{yr}</text>
+            <text x={xs(yr)} data-x={yr} y={H-padB+14} className="tick-label" textAnchor={xs(yr) < padL + 12 ? 'start' : 'middle'}>{yr}</text>
           </g>
         ))}
 
@@ -702,20 +720,21 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
         <path
           d={boiPath} fill="none" stroke={accent} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"/>
 
-        {hover && (
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => { const hoverBoi = acharBoi(hover); return hover && (
           <g>
             <line x1={xs(hover.t)} x2={xs(hover.t)} y1={padT} y2={H-padB} stroke="var(--fg)" strokeOpacity="0.15" strokeWidth="1"/>
             <circle cx={xs(hover.t)} cy={ysLeft(hover.v)} r={4} fill="var(--bg)" stroke={rawColor} strokeWidth="1.5" className="rx-no-anim"/>
             {hoverBoi && <circle cx={xs(hoverBoi.t)} cy={ysRight(hoverBoi.v)} r={4} fill="var(--bg)" stroke={accent} strokeWidth="2" className="rx-no-anim"/>}
           </g>
-        )}
+        ) }}</Cursor></g>
 
         <line x1={padL} x2={W-padR} y1={H-padB} y2={H-padB} className="axis-line"/>
         <line x1={padL} x2={padL}   y1={padT}    y2={H-padB} className="axis-line"/>
         <line x1={W-padR} x2={W-padR} y1={padT}  y2={H-padB} className="axis-line" strokeOpacity="0.4"/>
 
         {/* Event markers — after axis lines so dots sit on top */}
-        {showEventsRender && events.map((ev, i) => {
+        <Cursor de={cursor}>{hover => { const nearEvent = acharEvento(hover); return showEventsRender && events.map((ev, i) => {
           const evT = ev.year + (ev.month - 1) / 12;
           if (evT < tMin || evT > tMax) return null;
           const cx      = xs(evT);
@@ -740,10 +759,11 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
               )}
             </g>
           );
-        })}
+        }) }}</Cursor>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
-      {hover && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => { const hoverBoi = acharBoi(hover), nearEvent = acharEvento(hover); return hover && (() => {
         const xPos = xs(hover.t);
         const isRightSide = xPos > chartW * 0.75;
         const style = {
@@ -758,12 +778,12 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
             <div className="hover-rows">
               <div className="hover-row">
                 <span className="hover-year" style={{color:rawColor}}>%Fêmeas</span>
-                <span className="hover-val">{hover.v.toFixed(1)}<span className="hover-unit"> %</span></span>
+                <span className="hover-val" data-v={hover.v}>{hover.v.toFixed(1).replace('.', ',')}<span className="hover-unit"> %</span></span>
               </div>
               {hoverBoi && (
                 <div className="hover-row">
                   <span className="hover-year" style={{color:accent}}>Boi/Bezerro</span>
-                  <span className="hover-val">{hoverBoi.v.toFixed(3)}</span>
+                  <span className="hover-val" data-v={hoverBoi.v}>{hoverBoi.v.toFixed(3).replace('.', ',')}</span>
                 </div>
               )}
             </div>
@@ -777,7 +797,7 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
             )}
           </div>
         );
-      })()}
+      })() }}</Cursor>
 
       <div className="ciclo-legend">
         <span className="legend-year" style={{userSelect:'none', padding:'2px 6px'}}>
@@ -795,7 +815,7 @@ const CicloBoiUS = ({ data, accent, events = [], showEvents = true }) => {
 
 // ── Tab ───────────────────────────────────────────────────────────────────────
 function BeefUSTab({ data, accent }) {
-  const chartAccent = 'oklch(0.78 0.15 160)';
+  const chartAccent = 'var(--accent)';
   const [showEventsCiclo, setShowEventsCiclo] = React.useState(true);
   const [prodPairIdx, setProdPairIdx] = React.useState(0);
   return (
@@ -810,11 +830,11 @@ function BeefUSTab({ data, accent }) {
           </div>
           <div className="card-controls" style={{alignSelf:'center'}}>
             <div className="ctrl-btn-group">
-              <button className={`ctrl-btn ${showEventsCiclo ? 'is-on' : ''}`} onClick={() => setShowEventsCiclo(v => !v)}>EVENTOS</button>
+              <button className={`ctrl-btn ${showEventsCiclo ? 'is-on' : ''}`} onClick={() => setShowEventsCiclo(v => !v)}>Eventos</button>
             </div>
           </div>
         </div>
-        <CicloBoiUS data={data} accent={chartAccent} events={EVENTS_US || []} showEvents={showEventsCiclo}/>
+        <CicloBoiUS data={data} accent={chartAccent} events={EVENTS_US || []} showEvents={showEventsCiclo} notas="us-ciclo"/>
       </section>
       <ProductionCard data={data} accent={chartAccent} events={EVENTS_US || []}
         pairIdx={prodPairIdx} onPairChange={setProdPairIdx}/>

@@ -26,7 +26,7 @@ function DailySeasonalCard({ data, accent, dailyKey, usdDailyKey, cardId, title,
     const out = {};
     for (const r of rows) {
       if (!out[r.year]) out[r.year] = [];
-      out[r.year].push({ doy: _MONTH_DOY[r.month - 1] + r.day, value: r.value });
+      out[r.year].push({ doy: _MONTH_DOY[r.month - 1] + r.day, mes: r.month, dia: r.day, value: r.value });
     }
     for (const yr of Object.keys(out)) out[yr].sort((a, b) => a.doy - b.doy);
     return out;
@@ -55,7 +55,7 @@ function DailySeasonalCard({ data, accent, dailyKey, usdDailyKey, cardId, title,
   const yoy = latestRaw && yoyRaw
     ? (latestRaw.value - yoyRaw.value) / Math.abs(yoyRaw.value)
     : null;
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
 
   const [selectedYears, setSelectedYears] = useState(() => allYears.slice(-5));
   const [chartStyle, setChartStyle]       = useState('line');
@@ -107,7 +107,7 @@ function DailySeasonalCard({ data, accent, dailyKey, usdDailyKey, cardId, title,
             </>)}
           </div>
         </div>
-        <div style={{display:'flex', flexDirection:'column', alignItems:'flex-end', gap:8}}>
+        <div className="card-head-right">
           <EdgebeeefControls
             years={allYears}
             selectedYears={selectedYears} setSelectedYears={setSelectedYears}
@@ -134,6 +134,7 @@ function DailySeasonalCard({ data, accent, dailyKey, usdDailyKey, cardId, title,
         unit={activeUnit}
         decimals={decimals}
         chartId={`${cardId}-${currency}`}
+        notas={cardId}
       />
     </section>
   );
@@ -176,7 +177,7 @@ function PriceCard({
   const pctChange = (a, b) => (a == null || b == null || b === 0) ? null : (a - b) / Math.abs(b);
   const mom = pctChange(latestValue, prevMonthRow?.[activeField]);
   const yoy = pctChange(latestValue, yoyRow?.[activeField]);
-  const fmtPct = (v) => v == null ? '—' : (v >= 0 ? '+' : '') + (v*100).toFixed(1) + '%';
+  const fmtPct = (v) => v == null ? '—' : (v >= 0 ? '+' : '') + (v*100).toFixed(1).replace('.', ',') + '%';
 
   return (
     <section className={`card ${fullWidth ? 'card-full' : ''}`} data-card-id={cardId}>
@@ -219,7 +220,7 @@ function PriceCard({
         showStats={showStats} showEvents={showEvents}
         events={eventsData} chartStyle={chartStyle}
         accent={accent} unit={activeUnit} decimals={decimals} big={big}
-        height={height}
+        height={height} notas={cardId}
       />
       {footerNote && (
         <div style={{padding:'6px 0 4px',fontSize:11,color:'var(--fg-dim)',lineHeight:1.6}}>
@@ -288,6 +289,12 @@ function ChartControls({
     <div className="card-controls">
       {/* Row 1: year presets as unified segmented control */}
       <div className="card-ctrl-row">
+        {hasUSD && (
+          <div className="currency-toggle">
+            <button className={`cur-btn ${currency==='brl'?'is-on':''}`} onClick={() => setCurrency('brl')}>R$</button>
+            <button className={`cur-btn ${currency==='usd'?'is-on':''}`} onClick={() => setCurrency('usd')}>US$</button>
+          </div>
+        )}
         <div className="year-seg">
           {presets.map(p => (
             <button key={p.label} className={`year-seg-btn ${activePreset?.label === p.label ? 'is-on' : ''}`} onClick={() => applyPreset(p.yrs)}>{p.label}</button>
@@ -317,11 +324,11 @@ function ChartControls({
           <button
             className={`ctrl-btn ${showStats && chartStyle !== 'bars' ? 'is-on' : ''} ${chartStyle === 'bars' ? 'is-disabled' : ''}`}
             onClick={() => chartStyle !== 'bars' && setShowStats(v => !v)}>
-            MÉDIA + FAIXA
+            Média + faixa
           </button>
           <div className="events-toggle-wrap" onMouseEnter={onEventsEnter} onMouseLeave={onEventsLeave}>
             <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(v => !v)}>
-              EVENTOS
+              Eventos
             </button>
           {showEventsList && (
             <div className="events-list-popup">
@@ -345,12 +352,6 @@ function ChartControls({
             ))}
           </div>
         </div>
-        {hasUSD && (
-          <div className="currency-toggle" style={{marginLeft: 16}}>
-            <button className={`cur-btn ${currency==='brl'?'is-on':''}`} onClick={() => setCurrency('brl')}>R$</button>
-            <button className={`cur-btn ${currency==='usd'?'is-on':''}`} onClick={() => setCurrency('usd')}>US$</button>
-          </div>
-        )}
       </div>
     </div>
   );

@@ -69,7 +69,9 @@ function useRelativeTime(iso) {
 // Sub-abas que ainda não têm planilha (tela "Em breve"): não há o que atualizar.
 const NO_SPREADSHEET = new Set(['embraer', 'marcopolo']);
 
-const RefreshWidget = ({ onLoad, dataset, lastUpdate, currentSource }) => {
+// O andamento mora fora do painel: fechar o painel não perde a mensagem.
+export function useAtualizar(planilha) {
+  const { onLoad, dataset, lastUpdate } = planilha || {};
   const noSheet = NO_SPREADSHEET.has(dataset);
   const [status, setStatus] = React.useState(null);
   const relativeTime = useRelativeTime(lastUpdate);
@@ -91,25 +93,22 @@ const RefreshWidget = ({ onLoad, dataset, lastUpdate, currentSource }) => {
     }
   };
 
+  return { status, relativeTime, noSheet, handleRefresh };
+}
+
+export const PlanilhaDaAba = ({ planilha, atualizar }) => {
+  const { status, relativeTime, noSheet, handleRefresh } = atualizar;
   return (
-    <div className="upload-widget">
-      <button className="upload-btn" onClick={handleRefresh} disabled={noSheet || status?.kind === 'loading'}
-        title={noSheet ? 'Esta aba ainda não tem planilha' : undefined}>
-        <RefreshIcon/>
-        <span>Atualizar planilha</span>
-      </button>
-      <div className="upload-meta">
-        {status ? (
-          <span className={`upload-status is-${status.kind}`} title={status.msg}>{status.msg}</span>
-        ) : lastUpdate ? (
-          <span className="upload-last">
-            <span className="upload-last-src">{currentSource || 'data.json'}</span>
-            <span className="upload-last-time">atualizado {relativeTime}</span>
-          </span>
-        ) : (
-          <span className="upload-hint">{noSheet ? 'sem planilha' : 'buscar Drive'}</span>
-        )}
+    <div className="ms-planilha">
+      <div className="ms-planilha-texto">
+        <strong>{noSheet ? 'Esta aba ainda não tem planilha' : planilha.currentSource || 'Planilha desta aba'}</strong>
+        <span role="status" className={status ? `upload-status is-${status.kind}` : undefined}>
+          {status ? status.msg : noSheet ? 'Nada para atualizar' : relativeTime ? `Atualizada ${relativeTime.replace(/(.+) atrás$/, 'há $1')}` : 'Buscar a versão do Drive'}
+        </span>
       </div>
+      <button type="button" className="upload-btn" onClick={handleRefresh} disabled={noSheet || status?.kind === 'loading'}>
+        <RefreshIcon/><span>Atualizar planilha</span>
+      </button>
     </div>
   );
 };
@@ -128,24 +127,32 @@ const ALL_DATASETS = [
   { key: 'tupy',      label: 'Tupy'     },
 ];
 
-const SidebarRefresh = ({ onLoad }) => {
-  const [status, setStatus] = React.useState(null);
+// O andamento fica fora do componente: trocar de página no meio não perde a
+// mensagem nem deixa começar outra atualização por cima.
+let andamentoGeral = null;
+const ouvintes = new Set();
+const setStatus = s => { andamentoGeral = s; ouvintes.forEach(f => f()); };
+const ouvir = f => { ouvintes.add(f); return () => ouvintes.delete(f); };
+
+// "Atualizar tudo", sempre no pé do menu. Cada planilha que chega já avisa a página
+// aberta (evento dashboard-data-updated); no fim, dashboard-refresh-success.
+const SidebarRefresh = () => {
+  const status = React.useSyncExternalStore(ouvir, () => andamentoGeral);
 
   const handleRefresh = async () => {
-    let lastData = null, lastMeta = null, failed = [];
+    if (andamentoGeral?.kind === 'loading') return;
+    let chegou = false, failed = [];
     for (let i = 0; i < ALL_DATASETS.length; i++) {
       const { key, label } = ALL_DATASETS[i];
       setStatus({ kind: 'loading', msg: `${label} (${i + 1}/${ALL_DATASETS.length})…` });
       try {
-        const result = await refreshDashboard(null, key);
-        lastData = result.data;
-        lastMeta = result.meta;
+        await refreshDashboard(null, key);
+        chegou = true;
       } catch (e) {
         failed.push({ label, reason: e?.message || 'falhou' });
       }
     }
-    if (lastData && onLoad) onLoad(lastData, lastMeta);
-    if (lastData) window.dispatchEvent(new CustomEvent('dashboard-refresh-success'));
+    if (chegou) window.dispatchEvent(new CustomEvent('dashboard-refresh-success'));
     if (failed.length) {
       // Com uma so' falhando, cabe o motivo na linha; com varias, os nomes.
       // O title leva a lista completa com os motivos nos dois casos.
@@ -166,12 +173,13 @@ const SidebarRefresh = ({ onLoad }) => {
 
   return (
     <div className="sidebar-upload-zone">
-      <button className="sidebar-upload-btn" onClick={handleRefresh} disabled={status?.kind === 'loading'}>
+      <button type="button" className="sidebar-upload-btn" onClick={handleRefresh} disabled={status?.kind === 'loading'} data-andamento={status?.kind}
+        aria-label="Atualizar tudo" title={status?.detail || status?.msg || 'Atualizar todas as planilhas'}>
         <RefreshIcon size={15}/>
         <span>Atualizar tudo</span>
       </button>
       {status && (
-        <div className="sidebar-upload-hint">
+        <div className="sidebar-upload-hint" role="status">
           <span className={`upload-status is-${status.kind}`} title={status.detail || status.msg}>{status.msg}</span>
         </div>
       )}
@@ -179,4 +187,4 @@ const SidebarRefresh = ({ onLoad }) => {
   );
 };
 
-export { RefreshWidget, SidebarRefresh };
+export { SidebarRefresh };

@@ -1,5 +1,9 @@
 import React from 'react'
-import { EventDot, useFadeOut, useTrackedYears } from './data-utils.jsx'
+import { Lapis, Notas, escalaAnual, gradeDe, naGrade, periodoDe } from './notas-grafico.jsx'
+import { LinhaDoTempo } from './linha-do-tempo.jsx'
+import { Cursor, useCursor, useTamanho } from './cursor.jsx'
+import { registrarTabela } from './tabela.js'
+import { pesoDoAno, EventDot, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 
 // Production USDA — quarterly forecast comparison chart
 
@@ -120,13 +124,13 @@ function ProductionControls({
       <div className="card-ctrl-row">
         <div className="ctrl-btn-group">
           <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>
-            MÉDIA + FAIXA
+            Média + faixa
           </button>
           <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>
-            EVENTOS
+            Eventos
           </button>
           <button className={`ctrl-btn ${!showForecast ? 'is-on' : ''}`} onClick={() => setShowForecast(s => !s)}>
-            SEM FORECAST
+            Sem forecast
           </button>
         </div>
         <div style={{marginLeft: 16}}>
@@ -141,6 +145,12 @@ function ProductionControls({
   );
 }
 
+const quebrar = (texto, max) => texto.split(' ').reduce((ls, p) => {
+  const u = ls[ls.length - 1];
+  if (u && (u + ' ' + p).length <= max) ls[ls.length - 1] = u + ' ' + p; else ls.push(p);
+  return ls;
+}, []);
+
 // ── ProductionChart ───────────────────────────────────────────────────────────
 function ProductionChart({
   histSeries,
@@ -151,9 +161,11 @@ function ProductionChart({
   showForecast,
   events = [],
   showEvents = true,
+  notas = null,
 }) {
-  const W = 1000, H = 260;
-  const padL = 72, padR = 24, padT = 20, padB = 32;
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
   const { shouldRender: showEventsRender, isLeaving: eventsLeaving } = useFadeOut(showEvents, 400);
@@ -168,23 +180,25 @@ function ProductionChart({
   const latestYear    = allShownYears.length ? Math.max(...allShownYears) : 0;
   const yearColor = yr => {
     const palette = [
-      'oklch(0.75 0.15 200)',
-      'oklch(0.68 0.16 255)',
-      'oklch(0.74 0.15 310)',
-      'oklch(0.78 0.17 35)',
-      'oklch(0.80 0.15 60)',
-      'oklch(0.72 0.16 0)',
-      'oklch(0.76 0.13 170)',
+      'var(--ano-1)',
+      'var(--ano-2)',
+      'var(--ano-3)',
+      'var(--ano-4)',
+      'var(--ano-5)',
+      'var(--ano-6)',
+      'var(--ano-7)',
     ];
     const age = latestYear - yr;
-    if (age === 0) return accent;
-    return age - 1 < palette.length ? palette[age - 1] : 'oklch(0.48 0.01 260)';
+    if (age <= 0) return accent;
+    return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
 
   // ── ALL hooks must come before any early return ──────────────────────────────
   // (iii) Selected year for data labels
-  const [hover,   setHover]   = React.useState(null);
+  const setHover = cursor.definir;
   const [selYear, setSelYear] = React.useState(null);
+  // ano fixado que sai da seleção solta o destaque
+  React.useLayoutEffect(() => { if (selYear && !selectedHistYears.includes(selYear) && !compYears.includes(selYear)) setSelYear(null); }, [selectedHistYears, compYears, selYear]);
 
   // Stats band
   const stats = React.useMemo(() => {
@@ -240,11 +254,7 @@ function ProductionChart({
   for (let v = Math.ceil(yMin / step) * step; v <= yMax + step * 0.01; v += step)
     yTicks.push(parseFloat(v.toPrecision(10)));
 
-  const tickFmt = v => {
-    if (step >= 1000) return (v / 1000).toFixed(0) + 'k';
-    if (step >= 100)  return (v / 1000).toFixed(1) + 'k';
-    return Math.round(v).toLocaleString('pt-BR');
-  };
+  const tickFmt = rotuloEixo(yTicks);
 
   // ── Path builders ─────────────────────────────────────────────────────────────
   const buildPath = vals => {
@@ -292,7 +302,7 @@ function ProductionChart({
 
   // ── Helpers ───────────────────────────────────────────────────────────────────
   const toggleSelYear = yr => setSelYear(prev => prev === yr ? null : yr);
-  const [mouseY, setMouseY] = React.useState(0);
+  const setMouseY = cursor.definirY;
 
   const onMove = e => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -309,16 +319,26 @@ function ProductionChart({
   const fmtLabel = v => v == null ? '' : Math.round(v).toLocaleString('pt-BR');
 
   const gradId = 'prod-grad';
-  const EVENT_COLOR = 'oklch(0.85 0.18 80)';
+  const EVENT_COLOR = 'var(--evento)';
   // Events that fall in the hovered quarter among visible years
-  const eventsInHoverQ = hover != null && showEvents
+  const eventosDoTri = hover => hover != null && showEvents
     ? events.filter(ev => Math.ceil(ev.month / 3) - 1 === hover && allShownYears.includes(ev.year))
     : [];
+
+  // no ano em comparação, as anotações se prendem à revisão mais nova, a que a linha cheia mostra
+  const doAno = (yr, edicao = indexedB) => { const s = compYears.includes(yr) ? edicao[yr] : histSeries[yr]; return (s?.values || []).map((v, i) => (showForecast || !compYears.includes(yr) || !s.forecast[i] ? v : null)); };
+  const escalaNotas = notas && escalaAnual({
+    porAno: Object.fromEntries(allShownYears.map(yr => [yr, naGrade(doAno(yr))])), anos: allShownYears, corDe: yearColor, foco: selYear ? String(selYear) : null,
+    extras: compYears.filter(yr => indexedA[yr]).map(yr => ({ nome: `${yr}, edição ${nomeEdicao(pair?.a)}`, depois: String(yr), pontos: naGrade(doAno(yr, indexedA)) })),
+    nomeAno: id => (compYears.includes(+id) ? `${id}, edição ${nomeEdicao(pair?.b)}` : id),
+    grade: gradeDe(QUARTERS), area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: 'mi lb', casas: 0, fmt: fmtVal, xDe: doy => x(periodoDe(doy, 4)),
+    y, valorEm: py => yMin + (1 - (py - padT) / chartH) * (yMax - yMin),
+  });
 
   return (
     <div className="chart-wrap">
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, selYear)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}
         onClick={onSvgClick} style={{cursor:'default'}}>
 
@@ -330,15 +350,15 @@ function ProductionChart({
             </linearGradient>
           ))}
           <clipPath id={`clip-${gradId}`}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
         </defs>
 
         {/* Y grid + ticks */}
         {yTicks.map(v => (
           <g key={v}>
-            <line x1={padL} x2={W-padR} y1={y(v)} y2={y(v)} className="grid-line"/>
-            <text x={padL-6} y={y(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">
+            <line x1={padL} x2={W-padR} y1={y(v)} y2={y(v)} data-y={v} className="grid-line"/>
+            <text x={W-padR+8} y={y(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
               {tickFmt(v)}
             </text>
           </g>
@@ -347,7 +367,6 @@ function ProductionChart({
         {/* X axis — quarters (centered in each slot) */}
         {QUARTERS.map((q, i) => (
           <g key={q}>
-            <line x1={x(i)} x2={x(i)} y1={padT} y2={H-padB} className="grid-line" opacity="0.35"/>
             <text x={x(i)} y={H-padB+16} className="tick-label" textAnchor="middle">{q}</text>
           </g>
         ))}
@@ -383,30 +402,31 @@ function ProductionChart({
           const isSel   = selYear === yr;
           const dimmed  = selYear != null && !isSel;
           const leaving = isLeaving(yr);
+          const peso    = pesoDoAno(yr, sortedHist);
           const { solidPath, dashedPath, splitFraction } = buildMixed(vals.values, vals.forecast);
           const dashedDelay    = `${(splitFraction * 1.2).toFixed(3)}s`;
           const dashedDuration = `${((1 - splitFraction) * 1.2).toFixed(3)}s`;
           return (
-            <g key={yr}>
+            <g key={yr} data-ano={yr}>
               {showAreaRender && (
                 <path d={buildAreaPath(vals.values)} fill={`url(#${gradId}-${yr})`}
                   pointerEvents="none"
-                  style={{'--rx-area-op': dimmed ? 0.15 : (isLast ? 0.9 : 0.6)}}
+                  style={{'--rx-area-op': dimmed ? 0.15 : (isLast ? 0.9 : 0.75 * peso.opacidade)}}
                   className={`rx-area ${leaving ? 'rx-leaving' : ''} ${areaLeaving ? 'rx-area-leaving' : ''}`}/>
               )}
               {solidPath && (
                 <path
                   d={solidPath} fill="none" stroke={clr}
-                  strokeWidth={isSel ? 2.5 : (isLast ? 2 : 1.25)}
-                  opacity={dimmed ? 0.15 : (isLast ? 1 : 0.8)}
+                  strokeWidth={isSel ? 2.5 : Math.min(2, peso.largura)}
+                  strokeOpacity={dimmed ? 0.15 : peso.opacidade}
                   strokeLinejoin="round" strokeLinecap="round"
                   className={leaving ? 'rx-leaving' : ''}/>
               )}
               {dashedPath && (
                 <path
                   d={dashedPath} fill="none" stroke={clr}
-                  strokeWidth={isSel ? 3 : (isLast ? 2.5 : 1.5)}
-                  opacity={dimmed ? 0.2 : (isLast ? 1 : 0.8)}
+                  strokeWidth={isSel ? 3 : peso.largura}
+                  strokeOpacity={dimmed ? 0.2 : peso.opacidade}
                   strokeDasharray="10 8"
                   strokeLinejoin="round" strokeLinecap="round"
                   className={`rx-dashed-line ${leaving ? 'rx-leaving' : ''}`}
@@ -433,6 +453,7 @@ function ProductionChart({
         </g>
 
         {/* ── Comparison years (A = older muted, B = newer full) ── */}
+        <g clipPath={`url(#clip-${gradId})`}>
         {compYears.map(yr => {
           const clr   = yearColor(yr);
           const a     = indexedA[yr];
@@ -444,19 +465,19 @@ function ProductionChart({
           const dashedStyle = f => f != null ? { animationDelay: `${(f * 1.2).toFixed(3)}s`, animationDuration: `${((1 - f) * 1.2).toFixed(3)}s` } : {};
           // no bFullPath needed — click targets built individually below
           return (
-            <g key={yr}>
+            <g key={yr} data-ano={yr}>
               {/* Line A — older snapshot, muted */}
               {a && (
-                <g opacity={dimmed ? 0.08 : 0.38}>
-                  {aSolid  && <path d={aSolid}  fill="none" stroke={clr} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round"/>}
-                  {aDashed && <path d={aDashed} fill="none" stroke={clr} strokeWidth={2} strokeDasharray="10 8" strokeLinejoin="round" strokeLinecap="round" strokeOpacity="0.9" className="rx-dashed-line" style={dashedStyle(aFrac)}/>}
+                <g>
+                  {aSolid  && <path strokeOpacity={dimmed ? 0.08 : 0.38} d={aSolid}  fill="none" stroke={clr} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round"/>}
+                  {aDashed && <path d={aDashed} fill="none" stroke={clr} strokeWidth={2} strokeDasharray="10 8" strokeLinejoin="round" strokeLinecap="round" strokeOpacity={dimmed ? 0.07 : 0.34} className="rx-dashed-line" style={dashedStyle(aFrac)}/>}
                 </g>
               )}
               {/* Line B — newer snapshot, full opacity */}
               {b && (
-                <g opacity={dimmed ? 0.12 : 1}>
-                  {bSolid  && <path d={bSolid}  fill="none" stroke={clr} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round"/>}
-                  {bDashed && <path d={bDashed} fill="none" stroke={clr} strokeWidth={3} strokeDasharray="10 8" strokeLinejoin="round" strokeLinecap="round" className="rx-dashed-line" style={dashedStyle(bFrac)}/>}
+                <g>
+                  {bSolid  && <path strokeOpacity={dimmed ? 0.12 : 1} d={bSolid}  fill="none" stroke={clr} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round"/>}
+                  {bDashed && <path strokeOpacity={dimmed ? 0.12 : 1} d={bDashed} fill="none" stroke={clr} strokeWidth={3} strokeDasharray="10 8" strokeLinejoin="round" strokeLinecap="round" className="rx-dashed-line" style={dashedStyle(bFrac)}/>}
                 </g>
               )}
               {/* (iii) Click targets — cover solid + dashed for BOTH A and B */}
@@ -506,6 +527,7 @@ function ProductionChart({
             </g>
           );
         })}
+        </g>
 
         {/* Event markers — BEFORE hover crosshair so hover dots naturally cover them */}
         {showEventsRender && allShownYears
@@ -526,30 +548,34 @@ function ProductionChart({
               const cx       = x(qi);
               const cy       = y(v);
               const isPinned = yr === selYear;
-              const labelY   = padT + 2;
-              const nearRight = cx > W - padR - 100;
-              const nearLeft  = cx < padL + 100;
+              // o texto quebra em linhas que cabem no gráfico e encosta na borda mais próxima
+              const linhas   = quebrar(ev.label, Math.floor((chartW - 12) / 6.3));
+              const antes    = yearEvents.slice(0, i).reduce((n, e) => n + quebrar(e.label, Math.floor((chartW - 12) / 6.3)).length, 0);
+              const labelY   = padT + 2 + (isPinned ? antes * 12 : 0);
+              const meia     = Math.max(...linhas.map(l => l.length)) * 3.15;
+              const nearLeft  = cx - meia < padL + 4;
+              const nearRight = !nearLeft && cx + meia > W - padR - 4;
               const anchor   = nearRight ? 'end' : nearLeft ? 'start' : 'middle';
-              const lx       = nearRight ? cx - 8 : nearLeft ? cx + 8 : cx;
+              const lx       = nearRight ? W - padR - 4 : nearLeft ? padL + 4 : cx;
 
               // delay synced with line draw (1.2s over 4 quarters)
               const dotDelay = `${(qi / 3 * 1.1).toFixed(2)}s`;
               return [(
-                <g key={`ev-${yr}-${i}`} className={eventsLeaving ? 'rx-events-leaving' : ''}>
+                <g key={`ev-${yr}-${i}`} data-ano={yr} className={eventsLeaving ? 'rx-events-leaving' : ''}>
                   <EventDot cx={cx} cy={cy}
                     r={isPinned ? 5 : 3}
                     fill={isPinned ? 'none' : EVENT_COLOR}
                     stroke={EVENT_COLOR} strokeWidth={1.5}
                     delaySec={parseFloat(dotDelay)}/>
                   {isPinned && (
-                    <line className="rx-event-beam" x1={cx} y1={labelY + 12} x2={cx} y2={cy - 6}
+                    <line className="rx-event-beam" x1={cx} y1={labelY + linhas.length * 12} x2={cx} y2={cy - 6}
                       stroke={EVENT_COLOR} strokeWidth={1} strokeDasharray="2 3" strokeOpacity={0.6}/>
                   )}
                   {isPinned && (
                     <text x={lx} y={labelY}
                       textAnchor={anchor} dominantBaseline="hanging"
                       style={{fontFamily:'var(--font-mono)', fontSize:10, fill:EVENT_COLOR, fontWeight:600, letterSpacing:'0.01em'}}>
-                      {ev.label}
+                      {linhas.map((l, k) => <tspan key={k} x={lx} dy={k ? 12 : 0}>{l}</tspan>)}
                     </text>
                   )}
                 </g>
@@ -558,7 +584,8 @@ function ProductionChart({
           })}
 
         {/* Hover crosshair + dots — rendered after events, so dots cover event markers */}
-        {hover != null && (
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover != null && (
           <g pointerEvents="none">
             <line x1={x(hover)} x2={x(hover)} y1={padT} y2={H-padB} stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
             {sortedHist.map(yr => {
@@ -566,7 +593,7 @@ function ProductionChart({
               if (v == null) return null;
               const isFC = histSeries[yr]?.forecast[hover];
               return (
-                <circle key={yr} cx={x(hover)} cy={y(v)} 
+                <circle key={yr} data-ano={yr} cx={x(hover)} cy={y(v)} 
                   r={3.5} 
                   fill={isFC ? 'transparent' : 'var(--bg)'} 
                   stroke={yearColor(yr)} 
@@ -581,7 +608,7 @@ function ProductionChart({
               const fcA = indexedA[yr]?.forecast[hover];
               const fcB = indexedB[yr]?.forecast[hover];
               return (
-                <g key={yr}>
+                <g key={yr} data-ano={yr}>
                   {va != null && (showForecast || !fcA) && (
                     <circle cx={x(hover)} cy={y(va)} r={4} 
                       fill={fcA ? 'transparent' : 'var(--bg)'} 
@@ -598,14 +625,15 @@ function ProductionChart({
               );
             })}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W-padR} y1={H-padB} y2={H-padB} className="axis-line"/>
         <line x1={padL} x2={padL}   y1={padT}    y2={H-padB} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
       {/* Hover card */}
-      {hover != null && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => { const eventsInHoverQ = eventosDoTri(hover); return hover != null && (() => {
         const rows = [];
         for (const yr of [...compYears].reverse()) {
           const clr = yearColor(yr);
@@ -632,9 +660,9 @@ function ProductionChart({
             <div className="hover-month">{QUARTERS[hover]}</div>
             <div className="hover-rows">
               {rows.map((r, i) => (
-                <div key={i} className="hover-row" style={r.muted ? {opacity:0.5} : {}}>
+                <div key={i} data-ano={r.label.slice(0, 4)} className="hover-row" style={r.muted ? {opacity:0.5} : {}}>
                   <span className="hover-year" style={{color: r.color}}>{r.label}</span>
-                  <span className="hover-val">{fmtVal(r.val)}<span className="hover-unit"> 000 lb</span></span>
+                  <span className="hover-val" data-v={r.val}>{fmtVal(r.val)}<span className="hover-unit"> mi lb</span></span>
                 </div>
               ))}
             </div>
@@ -650,7 +678,7 @@ function ProductionChart({
             )}
           </div>
         );
-      })()}
+      })() }}</Cursor>
 
       {/* Legend — clicking also selects year */}
       <div className="ciclo-legend" style={{flexWrap:'wrap', gap:4}}>
@@ -658,10 +686,10 @@ function ProductionChart({
           const isSel  = selYear === yr;
           const dimmed = selYear != null && !isSel;
           return (
-            <span key={yr} className="legend-year"
+            <span key={yr} data-ano={yr} className="legend-year"
               style={{
                 padding:'2px 6px',
-                opacity: dimmed ? 0.25 : (yr===Math.max(...sortedHist)?1:0.75),
+                opacity: dimmed ? 0.25 : 1,
                 cursor:'pointer', userSelect:'none',
                 outline: isSel ? `1px solid ${yearColor(yr)}` : 'none',
                 borderRadius: 4,
@@ -680,7 +708,7 @@ function ProductionChart({
           const hasFcB = indexedB[yr]?.forecast.some(f => f);
           return (
             <React.Fragment key={yr}>
-              <span className="legend-year"
+              <span data-ano={yr} className="legend-year"
                 style={{padding:'2px 6px', opacity: dimmed ? 0.1 : 1, cursor:'pointer', userSelect:'none',
                   outline: isSel ? `1px solid ${clr}` : 'none', borderRadius: 4}}
                 onClick={() => toggleSelYear(yr)}>
@@ -691,8 +719,8 @@ function ProductionChart({
                 }}/>
                 {yr} {fmtSnap(pair?.b)}
               </span>
-              <span className="legend-year"
-                style={{padding:'2px 6px', opacity: dimmed ? 0.05 : 0.45, cursor:'pointer', userSelect:'none',
+              <span data-ano={yr} className="legend-year"
+                style={{padding:'2px 6px', opacity: dimmed ? 0.05 : 0.7, cursor:'pointer', userSelect:'none',
                   outline: isSel ? `1px solid ${clr}` : 'none', borderRadius: 4}}
                 onClick={() => toggleSelYear(yr)}>
                 <span style={{
@@ -706,15 +734,15 @@ function ProductionChart({
           );
         })}
         {showStats && (<>
-          <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+          <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
             <span style={{display:'inline-block',width:16,height:2,borderTop:'2px dashed var(--fg)',opacity:0.5,verticalAlign:'middle',marginRight:2}}/>
             Média histórica
           </span>
-          <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+          <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
             <span style={{display:'inline-block',width:16,height:8,background:'var(--fg)',opacity:0.08,verticalAlign:'middle',marginRight:2,borderRadius:1}}/>
             P25–P75
           </span>
-          <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+          <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
             <span style={{display:'inline-block',width:16,height:8,background:'var(--fg)',opacity:0.05,verticalAlign:'middle',marginRight:2,borderRadius:1}}/>
             Mín–Máx
           </span>
@@ -852,7 +880,18 @@ function ProductionCard({
   }, [indexedA, indexedB, compYears]);
 
   const [selectedHistYears, setSelectedHistYears] = useState(() => histYears.slice(-5));
-  useEffect(() => { setSelectedHistYears(histYears.slice(-5)); }, [pairIdx, histYears.join(',')]);
+  // Outro par de revisão pode mudar quais anos são históricos: mantém o período escolhido
+  const anosAntes = React.useRef(histYears);
+  React.useLayoutEffect(() => {
+    const era = anosAntes.current; anosAntes.current = histYears;
+    if (era.join() === histYears.join()) return;
+    setSelectedHistYears(sel => {
+      if (sel.length && sel.length === era.length) return histYears;
+      if (sel.length && sel.join() === era.slice(-sel.length).join()) return histYears.slice(-sel.length);
+      const ficam = sel.filter(y => histYears.includes(y));
+      return ficam.length ? ficam : histYears.slice(-5);
+    });
+  }, [histYears.join(',')]);
 
   // Inclui TODOS os anos históricos para suportar animação reversa de undraw
   // (anos saindo precisam ter seus dados disponíveis durante a animação)
@@ -880,7 +919,7 @@ function ProductionCard({
     <section className="card card-full" data-card-id={cardId}>
       <div className="card-head">
         <div>
-          <div className="card-eyebrow">{eyebrowProp || 'USDA · Produção bovina trimestral · 000 lb'}</div>
+          <div className="card-eyebrow">{eyebrowProp || 'USDA · Produção bovina trimestral · milhões de libras'}</div>
           <h3 className="card-title">{titleProp || 'Revisão de Forecast'}</h3>
           <div className="card-sub">
             {pair ? `${fmtSnap(pair.b)} vs ${fmtSnap(pair.a)}` : ''}
@@ -897,6 +936,10 @@ function ProductionCard({
           showForecast={showForecast} setShowForecast={setShowForecast}
         />
       </div>
+      {pairs.length > 1 && (
+        <LinhaDoTempo edicoes={[...pairs].reverse().map(p => fmtSnap(p.b))} valor={pairs.length - 1 - Math.min(pairIdx, pairs.length - 1)}
+          aoMudar={i => setPairIdx(pairs.length - 1 - i)}/>
+      )}
       <ProductionChart
         histSeries={histSeries}
         indexedA={indexedA} indexedB={indexedB}
@@ -908,9 +951,10 @@ function ProductionCard({
         showForecast={showForecast}
         events={events}
         showEvents={showEvents}
+        notas={cardId}
       />
-      {showForecast && pair?.b && summaries[normalizeSummaryKey(pair.b)] && (
-        <div className="forecast-summary">
+      {pair?.b && summaries[normalizeSummaryKey(pair.b)] && (
+        <div className="rx-recolhe" data-aberto={showForecast || undefined}><div><div className="forecast-summary">
           <div className="forecast-summary-label">
             Motivo da revisão · {fmtSnap(pair.b)}
             {summaries[normalizeSummaryKey(pair.b)].pdf && (
@@ -920,7 +964,7 @@ function ProductionCard({
             )}
           </div>
           <p className="forecast-summary-text">{summaries[normalizeSummaryKey(pair.b)].text}</p>
-        </div>
+        </div></div></div>
       )}
     </section>
   );
@@ -940,11 +984,14 @@ function buildAnnualSeries(records) {
 }
 
 // ── AnnualProductionChart ─────────────────────────────────────────────────────
+const nomeEdicao = s => { const [m, a] = (s || '').split('-'); return `${(PT_MON_ABBR[m] || m).toLowerCase()}/${a}` }
+
 function AnnualProductionChart({ annualB, annualA, compYears, allYears, showForecast, accent, pair }) {
   const fmtSnap = s => { if (!s) return ''; const [mo, yr] = s.split('-'); return (PT_MON_ABBR[mo]||mo)+'-'+yr; };
   const { useState } = React;
-  const W = 1000, H = 260;
-  const padL = 72, padR = 24, padT = 20, padB = 40;
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 40;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -963,17 +1010,17 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
   const latestYear = Math.max(...allYears);
   const yearColor  = yr => {
     const palette = [
-      'oklch(0.75 0.15 200)',
-      'oklch(0.68 0.16 255)',
-      'oklch(0.74 0.15 310)',
-      'oklch(0.78 0.17 35)',
-      'oklch(0.80 0.15 60)',
-      'oklch(0.72 0.16 0)',
-      'oklch(0.76 0.13 170)',
+      'var(--ano-1)',
+      'var(--ano-2)',
+      'var(--ano-3)',
+      'var(--ano-4)',
+      'var(--ano-5)',
+      'var(--ano-6)',
+      'var(--ano-7)',
     ];
     const age = latestYear - yr;
-    if (age === 0) return accent;
-    return age - 1 < palette.length ? palette[age - 1] : 'oklch(0.48 0.01 260)';
+    if (age <= 0) return accent;
+    return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
 
   // Y range
@@ -1001,13 +1048,16 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
   const yTicks = [];
   for (let v = Math.ceil(yMin / step) * step; v <= yMax + step * 0.01; v += step) yTicks.push(parseFloat(v.toPrecision(10)));
 
-  const tickFmt = v => {
-    if (step >= 1000000) return (v / 1000000).toFixed(0) + 'M';
-    if (step >= 1000)    return (v / 1000).toFixed(0) + 'k';
-    if (step >= 100)     return (v / 1000).toFixed(1) + 'k';
-    return Math.round(v).toLocaleString('pt-BR');
-  };
+  const tickFmt = rotuloEixo(yTicks);
   const fmtVal = v => v == null ? '—' : Math.round(v).toLocaleString('pt-BR');
+
+  registrarTabela(cursor, () => {
+    const total = d => (d ? (showForecast ? d.total : d.realized) : null), revisto = allYears.some(yr => compYears.includes(yr) && annualA[yr]);
+    return {
+      cabeca: 'Ano', colunas: [`Edição ${nomeEdicao(pair?.b)}`, revisto && `Edição ${nomeEdicao(pair?.a)}`].filter(Boolean).map(nome => ({ nome, un: 'mi lb', casas: 0 })),
+      linhas: [...allYears].reverse().map(yr => ({ rotulo: String(yr), copia: String(yr), valores: [total(annualB[yr]), revisto && (compYears.includes(yr) ? total(annualA[yr]) : null)].filter(v => v !== false) })),
+    };
+  });
 
   const gradId    = 'annual-prod';
   const patId     = yr => `hatch-ann-${yr}`;
@@ -1024,12 +1074,12 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
 
   return (
     <div className="chart-wrap" style={{ position: 'relative' }}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg()} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
 
         <defs>
           <clipPath id={`clip-${gradId}`}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
           {allYears.map(yr => (
             <pattern key={yr} id={patId(yr)} patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
@@ -1041,8 +1091,8 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
         {/* Y grid + ticks */}
         {yTicks.map(v => (
           <g key={v}>
-            <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} className="grid-line"/>
-            <text x={padL - 6} y={y(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">
+            <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} data-y={v} className="grid-line"/>
+            <text x={W - padR + 8} y={y(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
               {tickFmt(v)}
             </text>
           </g>
@@ -1110,7 +1160,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
 
         {/* Year labels */}
         {allYears.map((yr, di) => (
-          <text key={yr} x={xCenter(di)} y={yBase + 16} textAnchor="middle"
+          <text key={yr} x={xCenter(di)} data-x={yr} y={yBase + 16} textAnchor="middle"
             className="tick-label" style={{ fontSize: numYears > 13 ? 9 : 11 }}>
             {yr}
           </text>
@@ -1154,7 +1204,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
               {rows.map((r, i) => (
                 <div key={i} className="hover-row" style={r.muted ? { opacity: 0.55 } : {}}>
                   <span className="hover-year" style={{ color: r.color }}>{r.label}</span>
-                  <span className="hover-val">{fmtVal(r.val)}<span className="hover-unit"> 000 lb</span></span>
+                  <span className="hover-val" data-v={r.val}>{fmtVal(r.val)}<span className="hover-unit"> mi lb</span></span>
                 </div>
               ))}
               {delta != null && (
@@ -1184,7 +1234,7 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
         ))}
         <span style={{flex:'1 0 100%', height:0}}/>
         {showForecast && (
-          <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+          <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
             <span style={{
               display:'inline-block', width:14, height:10,
               background:'repeating-linear-gradient(45deg, var(--fg) 0, var(--fg) 1.2px, transparent 0, transparent 4px)',
@@ -1194,13 +1244,13 @@ function AnnualProductionChart({ annualB, annualA, compYears, allYears, showFore
           </span>
         )}
         {compYears.length > 0 && (
-          <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+          <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
             <span style={{
               display:'inline-block', width:14, height:10,
               border:'1.5px dashed var(--fg)', opacity:0.45,
               borderRadius:2, verticalAlign:'middle', marginRight:4,
             }}/>
-            Forecast {fmtSnap(pair?.a)}
+            {showForecast ? 'Forecast' : 'Edição'} {fmtSnap(pair?.a)}
           </span>
         )}
       </div>
@@ -1284,7 +1334,7 @@ function AnnualProductionCard({
     <section className="card card-full" data-card-id={cardId}>
       <div className="card-head">
         <div>
-          <div className="card-eyebrow">{eyebrowProp || 'USDA · Produção bovina anual · 000 lb'}</div>
+          <div className="card-eyebrow">{eyebrowProp || 'USDA · Produção bovina anual · milhões de libras'}</div>
           <h3 className="card-title">{titleProp || 'Revisão de Forecast · Anual'}</h3>
           <div className="card-sub">
             {pair ? `${fmtSnap(pair.b)} vs ${fmtSnap(pair.a)}` : ''}
@@ -1301,9 +1351,9 @@ function AnnualProductionCard({
             <div className="year-drop-wrap" ref={pairRef} style={{ marginLeft: 12 }}>
               <button
                 className={`year-seg-btn ${pairDropOpen ? 'is-active' : ''}`}
-                style={{ minWidth: 148, justifyContent: 'space-between', opacity: pairLocked ? 0.35 : 1, cursor: pairLocked ? 'not-allowed' : 'pointer' }}
+                style={{ minWidth: 148, justifyContent: 'space-between', opacity: pairLocked ? 0.6 : 1, cursor: pairLocked ? 'not-allowed' : 'pointer' }}
                 onClick={() => { if (!pairLocked) setPairDropOpen(o => !o); }}
-                title={pairLocked ? 'Controlado pelo gráfico trimestral' : undefined}>
+                aria-disabled={pairLocked || undefined} title={pairLocked ? 'Controlado pelo gráfico trimestral' : undefined}>
                 {fmtPair(pair)} ▾
               </button>
               {pairDropOpen && !pairLocked && (
@@ -1322,7 +1372,7 @@ function AnnualProductionCard({
           <div className="card-ctrl-row">
             <div className="ctrl-btn-group">
               <button className={`ctrl-btn ${!showForecast ? 'is-on' : ''}`}
-                onClick={() => setShowForecast(s => !s)}>SEM FORECAST</button>
+                onClick={() => setShowForecast(s => !s)}>Sem forecast</button>
             </div>
           </div>
         </div>

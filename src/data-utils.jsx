@@ -19,9 +19,9 @@ const EVENTS = [
 function fmt(n, opts = {}) {
   if (n == null || !isFinite(n)) return '—';
   if (opts.big) {
-    if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(2) + ' bi';
-    if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(2) + ' mi';
-    if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(1) + ' k';
+    if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(2).replace('.', ',') + ' bi';
+    if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(2).replace('.', ',') + ' mi';
+    if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(1).replace('.', ',') + ' mil';
     return Math.round(n).toLocaleString('pt-BR');
   }
   const d = opts.decimals ?? 2;
@@ -30,12 +30,24 @@ function fmt(n, opts = {}) {
 function fmtCompact(n, opts = {}) {
   if (n == null || !isFinite(n)) return '—';
   if (opts.big) {
-    if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(1) + 'B';
-    if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(1) + 'M';
+    if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(1).replace('.', ',') + 'B';
+    if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(1).replace('.', ',') + 'M';
     if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(0) + 'k';
   }
   return fmt(n, opts);
 }
+
+// Números do eixo Y, iguais em todos os gráficos: só as casas decimais necessárias
+// para o valor ser exato, ponto de milhar e "mi" quando a escala é de milhões.
+// `todos` é a lista de marcas do eixo; `suf`, o que vem colado (%).
+const casasDe = (vs, por) => [0, 1, 2, 3].find(c => vs.every(v => Math.abs(v / por * 10 ** c - Math.round(v / por * 10 ** c)) < 1e-4))
+function rotuloEixo(todos, suf = '') {
+  const max = Math.max(0, ...todos.map(Math.abs)), mi = max >= 1e6 && casasDe(todos, 1e6) <= 1, por = mi ? 1e6 : 1, casas = casasDe(todos, por) ?? 2
+  return v => (v ? (v / por).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }).replace(/^-/, '−') + (mi ? ' mi' : '') : '0') + suf
+}
+// Margens do desenho: eixo Y sempre à direita, ao lado do dado mais recente. Só
+// gráfico com duas escalas usa também a esquerda.
+const MARGEM = { esq: 20, dir: 64, dupla: 58 }
 
 function availableYears(data, dataset, field) {
   const ys = new Set();
@@ -110,28 +122,27 @@ const EVENTS_US = [
 
 // Hook que rastreia anos saindo: mantém-os renderizados por 700ms para
 // permitir a animação reversa de "desenhar" a linha (className rx-leaving)
+//
+// A lista é decidida na própria passada em que a seleção muda. Se ficasse para
+// depois, a linha sumiria por um quadro e voltaria já na escala nova.
 function useTrackedYears(selectedYears) {
-  const [leavingYears, setLeavingYears] = React.useState([]);
-  const prevRef = React.useRef(selectedYears);
+  const chave = selectedYears.join(',');
+  const [estado, setEstado] = React.useState({ chave, anos: selectedYears, saindo: [] });
+  let atual = estado;
+  if (estado.chave !== chave) {
+    const saindo = [...new Set([...estado.saindo, ...estado.anos])].filter(y => !selectedYears.includes(y));
+    atual = { chave, anos: selectedYears, saindo };
+    setEstado(atual);
+  }
+  const leavingYears = atual.saindo;
   React.useEffect(() => {
-    const prev = prevRef.current;
-    const removed = prev.filter(y => !selectedYears.includes(y));
-    setLeavingYears(curr => {
-      let next = curr.filter(y => !selectedYears.includes(y));
-      if (removed.length) next = [...new Set([...next, ...removed])];
-      return next;
-    });
-    prevRef.current = selectedYears;
-    if (removed.length) {
-      const t = setTimeout(() => {
-        setLeavingYears(curr => curr.filter(y => !removed.includes(y)));
-      }, 700);
-      return () => clearTimeout(t);
-    }
-  }, [selectedYears.join(',')]);
+    if (!leavingYears.length) return;
+    const t = setTimeout(() => setEstado(e => (e.chave === chave ? { ...e, saindo: [] } : e)), 700);
+    return () => clearTimeout(t);
+  }, [chave]);
   const displayYears = React.useMemo(
     () => [...new Set([...selectedYears, ...leavingYears])].sort((a,b) => a-b),
-    [selectedYears.join(','), leavingYears.join(',')]
+    [chave, leavingYears.join(',')]
   );
   const isLeaving = (yr) => leavingYears.includes(yr) && !selectedYears.includes(yr);
   return { displayYears, isLeaving };
@@ -173,7 +184,7 @@ const EventDot = ({ cx, cy, r, fill, stroke, strokeWidth, delaySec, ...rest }) =
   }, []); // deps vazio: só roda no mount
   return (
     <circle cx={cx} cy={cy} r={r} fill={fill} stroke={stroke} strokeWidth={strokeWidth}
-      style={{ opacity: vis ? 1 : 0, transition: vis ? 'opacity 0.3s ease-out' : 'none' }}
+      style={{ fillOpacity: vis ? 1 : 0, strokeOpacity: vis ? 1 : 0, transition: vis ? 'fill-opacity 0.3s ease-out, stroke-opacity 0.3s ease-out' : 'none' }}
       {...rest}/>
   );
 };
@@ -200,4 +211,13 @@ function buildBimonthlyStats(bmRows, fieldKey, fromYear, toYear) {
   });
 }
 
-export { MONTHS_PT, EVENTS, EVENTS_US, fmt, fmtCompact, availableYears, buildSeasonal, buildStats, buildBimonthlyStats, latestNonNull, getValue, useTrackedYears, useFadeOut, EventDot };
+// Peso da linha de cada ano no sazonal: o mais novo à vista vem forte e os outros
+// afinam e clareiam com a idade, sem sumir. `peso` ajusta gráficos de linha mais grossa.
+const PESOS = [[2.4, 1], [1.7, .9], [1.45, .8], [1.25, .7], [1.1, .62], [1, .56]]
+function pesoDoAno(yr, anos, peso = 1) {
+  const idade = anos.filter(a => +a > +yr).length
+  const [largura, opacidade] = PESOS[Math.min(idade, PESOS.length - 1)]
+  return { largura: largura * peso, opacidade }
+}
+
+export { pesoDoAno, MARGEM, rotuloEixo, MONTHS_PT, EVENTS, EVENTS_US, fmt, fmtCompact, availableYears, buildSeasonal, buildStats, buildBimonthlyStats, latestNonNull, getValue, useTrackedYears, useFadeOut, EventDot };

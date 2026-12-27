@@ -1,5 +1,11 @@
+import { Logo } from './logo.jsx'
+import { LOGOS } from './logos.js'
+import { BarraPeriodo } from './barra-periodo.jsx'
+import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
-import { MONTHS_PT, fmt, useFadeOut } from './data-utils.jsx'
+import { Lapis, Notas, escalaContinua } from './notas-grafico.jsx'
+import { Cursor, useCursor, useTamanho } from './cursor.jsx'
+import { MONTHS_PT, fmt, useFadeOut, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { ContinuousCard, ContinuousChart, computeMM12, computeMovingAverage } from './continuous-chart.jsx'
 import { WEG_BACKTEST_CHARTS } from './weg-backtest-data.js'
 
@@ -77,19 +83,23 @@ export function Dropdown({ label, children, width = 200 }) {
 }
 
 // ── Gráfico multi-linha diário contínuo ──────────────────────────────────────
-export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey, chartId = 'weg', decimals = 1, onZoom, onResetZoom }) {
-  const W = 1000, H = 340;
-  const padL = 56, padR = 24, padT = 18, padB = 32;
+export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey, chartId = 'weg', decimals = 1, onZoom, onResetZoom, children, notas = null, unidade = '' }) {
+  const cursor = useCursor();
+  const { W, H } = useTamanho(340, cursor);
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 18, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
-  const [hover, setHover] = React.useState(null);
-  const [mouseY, setMouseY] = React.useState(0);
+  const setHover = cursor.definir;
+  const setMouseY = cursor.definirY;
   const dragRef = React.useRef(null); // px inicial do arraste (ou null)
   const selRef  = React.useRef(null); // <rect> da seleção, atualizado imperativamente (sem re-render)
   const { shouldRender: showAreaRender, isLeaving: areaLeaving } = useFadeOut(chartStyle === 'area', 400);
 
   const tOf = React.useCallback(r => r.year + (r.month - 1) / 12 + (r.day - 0.5) / 365.25, []);
+
+  // empresa fixada que sai da seleção solta o destaque
+  React.useLayoutEffect(() => { if (pinnedKey && !peers.some(p => p.key === pinnedKey)) setPinnedKey(null); }, [peers, pinnedKey]);
 
   const geom = React.useMemo(() => {
     if (!rows.length || !peers.length) return null;
@@ -124,7 +134,7 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
       const t = yr + (mo - 1) / 12;
       const x = padL + ((t - tFirst) / span) * chartW;
       const label = stepMons === 6 ? `${MONTHS_PT[mo - 1]}/${String(yr).slice(-2)}` : String(yr);
-      xTicks.push({ x, label });
+      xTicks.push({ v: ord, x, label });
     }
 
     // Paths por série (quebra em nulos)
@@ -142,16 +152,18 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
     const baseY = padT + chartH;
     const areaPaths = {};
     for (const p of peers) {
-      const pts = rows.filter(r => r[p.key] != null);
-      if (!pts.length) { areaPaths[p.key] = ''; continue; }
-      const line = pts.map(r => `${xOf(r).toFixed(1)},${yOf(r[p.key]).toFixed(1)}`).join('L');
-      areaPaths[p.key] = `M${line}L${xOf(pts[pts.length - 1]).toFixed(1)},${baseY.toFixed(1)}L${xOf(pts[0]).toFixed(1)},${baseY.toFixed(1)}Z`;
+      // a mesma linha, sem as quebras, fechada na base
+      const linha = paths[p.key];
+      if (!linha) { areaPaths[p.key] = ''; continue; }
+      const x0 = linha.slice(1, linha.indexOf(','));
+      const ult = linha.slice(Math.max(linha.lastIndexOf('L'), linha.lastIndexOf('M')) + 1);
+      areaPaths[p.key] = `M${linha.slice(1).replace(/M/g, 'L')}L${ult.slice(0, ult.indexOf(','))},${baseY.toFixed(1)}L${x0},${baseY.toFixed(1)}Z`;
     }
     return { vMin, vMax, tFirst, span, xOf, yOf, yTicks, xTicks, paths, areaPaths, baseY };
-  }, [rows, peers, tOf]);
+  }, [rows, peers, tOf, W, H]);
 
   if (!geom) {
-    return <div style={{ height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-dim)', fontSize: 13 }}>Selecione ao menos uma empresa</div>;
+    return <div style={{ height: H + 48, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-dim)', fontSize: 13 }}>Selecione ao menos uma empresa</div>;
   }
   const { xOf, yOf, yTicks, xTicks, paths, areaPaths } = geom;
 
@@ -182,12 +194,11 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
     if (e.button !== 0) return;
     const { px } = pxOf(e);
     dragRef.current = clampX(px);
-    setHover(null);
     drawRect(dragRef.current, dragRef.current);
   };
   const onMove = e => {
     const { px, py } = pxOf(e);
-    if (dragRef.current != null) { drawRect(dragRef.current, clampX(px)); return; }
+    if (dragRef.current != null) { drawRect(dragRef.current, clampX(px)); }
     const t = tAtPx(px);
     let best = null, bestD = Infinity;
     for (const r of rows) { const d = Math.abs(tOf(r) - t); if (d < bestD) { bestD = d; best = r; } }
@@ -210,13 +221,19 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
   const gradId = key => `weg-grad-${chartId}-${key}`;
   const visForTip = pinnedKey ? peers.filter(p => p.key === pinnedKey) : peers;
 
+  const escalaNotas = notas && escalaContinua({
+    linhas: rows, campos: peers, foco: pinnedKey, area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: unidade, casas: decimals, fmt: v => fmt(v, { decimals }),
+    t: tOf, xDe: t => padL + ((t - geom.tFirst) / geom.span) * chartW, tEm: tAtPx,
+    y: yOf, valorEm: py => geom.vMin + (1 - (py - padT) / chartH) * (geom.vMax - geom.vMin),
+  });
+
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp} onMouseLeave={onLeave}
         onDoubleClick={() => onResetZoom && onResetZoom()}>
         <defs>
-          <clipPath id={clipId}><rect x={padL} y={padT} width={chartW} height={chartH + 4}/></clipPath>
+          <clipPath id={clipId}><rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/></clipPath>
           {peers.map(p => (
             <linearGradient key={p.key} id={gradId(p.key)} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={p.color} stopOpacity="0.22"/>
@@ -227,24 +244,22 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
 
         {yTicks.map(v => (
           <g key={v}>
-            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} className="grid-line"/>
-            <text x={padL - 6} y={yOf(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">
-              {fmt(v, { decimals: Math.abs(v) >= 100 ? 0 : decimals })}
+            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v} className="grid-line"/>
+            <text x={W - padR + 8} y={yOf(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
+              {rotuloEixo(yTicks)(v)}
             </text>
           </g>
         ))}
-        {xTicks.map((t, i) => (
+        {(ehCelular() ? rarear(xTicks, chartW, 62) : xTicks).map((t, i) => (
           <g key={i}>
-            <line x1={t.x} x2={t.x} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
-            <text x={t.x} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
+            <text x={t.x} data-x={t.v} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
           </g>
         ))}
 
         {showAreaRender && peers.map(p => (
           areaPaths[p.key] ? (
             <path key={p.key} d={areaPaths[p.key]} fill={`url(#${gradId(p.key)})`}
-              opacity={pinnedKey && pinnedKey !== p.key ? 0 : 1}
-              style={{ transition: 'opacity 0.25s ease' }}
+              style={{ '--rx-area-op': pinnedKey && pinnedKey !== p.key ? 0 : 1, transition:'stroke-opacity 0.25s ease, fill-opacity 0.25s ease, stroke-width 0.25s ease' }}
               className={`rx-area${areaLeaving ? ' rx-area-leaving' : ''}`} clipPath={`url(#${clipId})`}/>
           ) : null
         ))}
@@ -252,8 +267,8 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
         {peers.map(p => (
           paths[p.key] ? (
             <path key={p.key} d={paths[p.key]} fill="none" stroke={p.color} strokeWidth={widthOf(p.key)}
-              strokeLinejoin="round" strokeLinecap="round" opacity={opacityOf(p.key)}
-              style={{ transition: 'opacity 0.25s ease' }} clipPath={`url(#${clipId})`}/>
+              strokeLinejoin="round" strokeLinecap="round" strokeOpacity={opacityOf(p.key)}
+              style={{ transition:'stroke-opacity 0.25s ease, fill-opacity 0.25s ease, stroke-width 0.25s ease' }} clipPath={`url(#${clipId})`}/>
           ) : null
         ))}
 
@@ -262,7 +277,8 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
           fill="var(--accent)" fillOpacity="0.12" stroke="var(--accent)" strokeOpacity="0.5" strokeWidth="1"
           pointerEvents="none" style={{ visibility: 'hidden' }}/>
 
-        {hover && (
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover && (
           <g>
             <line x1={xOf(hover)} x2={xOf(hover)} y1={padT} y2={H - padB}
               stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
@@ -274,13 +290,14 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
                 fill="var(--bg)" stroke={p.color} strokeWidth={2} opacity={dimmed ? 0.3 : 1}/>;
             })}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
         <line x1={padL} x2={padL} y1={padT} y2={H - padB} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
-      {hover && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => hover && (() => {
         const xPos = xOf(hover);
         const isRight = xPos > W * 0.68;
         return (
@@ -294,25 +311,27 @@ export function WegPeersChart({ rows, peers, chartStyle, pinnedKey, setPinnedKey
               {visForTip.map(p => hover[p.key] == null ? null : (
                 <div key={p.key} className="hover-row">
                   <span className="hover-year" style={{ color: p.color }}>{p.label}</span>
-                  <span className="hover-val">{fmt(hover[p.key], { decimals })}</span>
+                  <span className="hover-val" data-v={hover[p.key]}>{fmt(hover[p.key], { decimals })}</span>
                 </div>
               ))}
             </div>
           </div>
         );
-      })()}
+      })()}</Cursor>
 
-      <div className="ciclo-legend" style={{ marginTop: 8 }}>
+      {children}
+      <div className="ciclo-legend is-marcas" style={{ marginTop: 8 }}>
         {peers.map(p => (
           <span key={p.key} className="legend-year"
             style={{
-              userSelect: 'none', padding: '2px 6px', cursor: 'pointer',
+              '--serie': p.color, userSelect: 'none', padding: '2px 6px', cursor: 'pointer',
               opacity: pinnedKey && pinnedKey !== p.key ? 0.3 : 1,
               outline: pinnedKey === p.key ? `1px solid ${p.color}` : 'none', borderRadius: 4,
             }}
             onClick={() => setPinnedKey(k => k === p.key ? null : p.key)}>
             <span className="legend-line" style={{ background: p.color }}/>
-            {p.label}
+            {LOGOS[p.key] && <Logo nome={p.key} cheia/>}
+            <span className={LOGOS[p.key]?.nominal ? 'ms-oculto' : 'ms-nome-marca'}>{p.label}</span>
           </span>
         ))}
       </div>
@@ -458,8 +477,11 @@ function WegPeersCard({ data, metric = 'price' }) {
 
       <WegPeersChart rows={rows} peers={peers} chartStyle={chartStyle}
         pinnedKey={pinnedKey} setPinnedKey={setPinnedKey}
-        chartId={m.chartId} decimals={m.decimals}
-        onZoom={applyZoom} onResetZoom={() => setZoom(null)}/>
+        chartId={m.chartId} decimals={m.decimals} notas={m.cardId} unidade={m.rebase ? 'Base 100' : 'x'}
+        onZoom={applyZoom} onResetZoom={() => setZoom(null)}>
+      <BarraPeriodo linhas={allRows} vista={filtered} campo={(peers[0]?.key || 'weg') + m.suffix} t={tOf}
+        aoMudar={(t0, t1) => setZoom({ t0, t1 })} aoLimpar={() => setZoom(null)}/>
+      </WegPeersChart>
     </section>
   );
 }
@@ -677,11 +699,11 @@ function WegTransformerExportsSection({ data, accent }) {
       <section className="card card-full" data-card-id="card-weg-transformadores-exportacoes">
         <div className="card-head">
           <div>
-            <div className="card-eyebrow">SECEX · Exportações · {mainScopeLabel} · 1.000 US$</div>
+            <div className="card-eyebrow">SECEX · Exportações · {mainScopeLabel} · US$ mil</div>
             <h3 className="card-title">Exportações de Transformadores</h3>
             <div className="card-price">
               <span className="card-value">{fmt(lastRow?.value, { decimals: 0 })}</span>
-              <span className="card-unit">1.000 US$</span>
+              <span className="card-unit">US$ mil</span>
               <span className={`card-delta ${mom == null ? '' : mom >= 0 ? 'is-up' : 'is-down'}`}>
                 {fmtPct(mom)}<span className="card-delta-label"> MoM</span>
               </span>
@@ -718,8 +740,8 @@ function WegTransformerExportsSection({ data, accent }) {
         </div>
 
         <ContinuousChart
-          rows={filteredRows} field={field} accent={accent}
-          unit="1.000 US$" decimals={0} height={390}
+          rows={filteredRows} field={field} accent={accent} notas={`card-weg-transformadores-exportacoes|${mainScope}`}
+          unit="US$ mil" decimals={0} height={390}
           chartStyle={chartStyle}
           mmField="mm12" showMM={showMM} seriesLabel="Exportações"
           endPaddingMonths={0}
@@ -727,7 +749,10 @@ function WegTransformerExportsSection({ data, accent }) {
           connectGaps
           onZoom={applyZoom}
           onResetZoom={() => setZoom(null)}
-        />
+        >
+        <BarraPeriodo linhas={validRows} vista={filteredRows} campo={field} t={ordOf} ano={12}
+          aoMudar={(a, b) => setZoom({ o0: Math.round(a), o1: Math.round(b) })} aoLimpar={() => setZoom(null)}/>
+        </ContinuousChart>
         <BacktestInfoNote chartKey="gtd" text="OBS: No back-test contra a receita da WEG de GTD Mercado Externo (exportado do Brasil) a aderência não foi tão boa."/>
       </section>
     </>
@@ -805,11 +830,11 @@ function WegEieExportsSection({ data, accent }) {
       <section className="card card-full" data-card-id="card-weg-eie-exportacoes">
         <div className="card-head">
           <div>
-            <div className="card-eyebrow">SECEX · Exportações · {mainScopeLabel} · 1.000 US$</div>
+            <div className="card-eyebrow">SECEX · Exportações · {mainScopeLabel} · US$ mil</div>
             <h3 className="card-title">Exportações EIE</h3>
             <div className="card-price">
               <span className="card-value">{fmt(lastRow?.value, { decimals: 0 })}</span>
-              <span className="card-unit">1.000 US$</span>
+              <span className="card-unit">US$ mil</span>
               <span className={`card-delta ${mom == null ? '' : mom >= 0 ? 'is-up' : 'is-down'}`}>
                 {fmtPct(mom)}<span className="card-delta-label"> MoM</span>
               </span>
@@ -846,8 +871,8 @@ function WegEieExportsSection({ data, accent }) {
         </div>
 
         <ContinuousChart
-          rows={filteredRows} field={field} accent={accent}
-          unit="1.000 US$" decimals={0} height={390}
+          rows={filteredRows} field={field} accent={accent} notas={`card-weg-eie-exportacoes|${mainScope}`}
+          unit="US$ mil" decimals={0} height={390}
           chartStyle={chartStyle}
           mmField="mm3" showMM={showMM} mmLabel="MM3M" seriesLabel="Exportações"
           quarterMarkers quarterMarkerField="mm3" quarterMarkerColor="oklch(0.65 0.24 25)"
@@ -856,7 +881,10 @@ function WegEieExportsSection({ data, accent }) {
           connectGaps
           onZoom={applyZoom}
           onResetZoom={() => setZoom(null)}
-        />
+        >
+        <BarraPeriodo linhas={validRows} vista={filteredRows} campo={field} t={ordOf} ano={12}
+          aoMudar={(a, b) => setZoom({ o0: Math.round(a), o1: Math.round(b) })} aoLimpar={() => setZoom(null)}/>
+        </ContinuousChart>
         <BacktestInfoNote chartKey="eie" text="OBS: No back-test contra a receita da WEG de EIE Mercado Externo (exportado do Brasil) a aderência foi boa, ou seja, a soma do valor exportado nos três meses de um trimestre chega próximo da receita da WEG de EIE ME exportado do Brasil."/>
       </section>
     </>
@@ -910,13 +938,13 @@ const WegTab = ({ data, accent, tab }) => {
               accent={accent} data={data} dataset="weg_transformadores"
               field="value" unit="Base 100" decimals={2}
               rebaseBase100
-              enableZoom
+              enableZoom seriesLabel="Preço"
             />
           )}
           {hasSecexPrice && (
             <ContinuousCard
               cardId="card-weg-transformadores-preco-secex"
-              title="Preço Transformadores - SECEX"
+              title="Preço Transformadores · SECEX"
               sub="SECEX · Transformadores Dielétricos Líquido > 10.000 kVA · US$/unid"
               accent={accent} data={cleanData} dataset="weg_transformadores_secex_price"
               field="value" unit="US$/unid" decimals={0}
@@ -927,7 +955,7 @@ const WegTab = ({ data, accent, tab }) => {
           {hasSecexUnits && (
             <ContinuousCard
               cardId="card-weg-transformadores-volume-unitario"
-              title="Volume Unitário Transformadores - SECEX"
+              title="Volume Unitário Transformadores · SECEX"
               sub="SECEX · Transformadores Dielétricos Líquido > 10.000 kVA · Volume unitário"
               accent={accent} data={cleanData} dataset="weg_transformadores_secex_units"
               field="value" unit="unid" decimals={0}

@@ -85,8 +85,8 @@ const RAW_ITEMS = [
   ['agro','algodao','card-agro-cotton-price','Preço do Algodão','algodao cotton cbot barreiras ct1 bacrbarr preco diario usd brl pluma'],
   ['agro','algodao','card-agro-cotton-discount','Desconto do Algodão','algodao cotton desconto discount basis barreiras cbot nominal percentual sazonal continuo'],
   ['weg','transformadores','card-weg-transformadores','Preço de Transformadores','transformador transformadores transformer ppi electric power specialty manufacturing'],
-  ['weg','transformadores','card-weg-transformadores-preco-secex','Preço Transformadores - SECEX','transformador transformadores preco secex us unid'],
-  ['weg','transformadores','card-weg-transformadores-volume-unitario','Volume Unitário Transformadores - SECEX','transformador transformadores volume unitario unidades secex'],
+  ['weg','transformadores','card-weg-transformadores-preco-secex','Preço Transformadores · SECEX','transformador transformadores preco secex us unid'],
+  ['weg','transformadores','card-weg-transformadores-volume-unitario','Volume Unitário Transformadores · SECEX','transformador transformadores volume unitario unidades secex'],
   ['weg','transformadores','card-weg-transformadores-exportacoes','Exportações de Transformadores','transformador transformadores exportacao exportacoes secex sh6 brasil santa catarina sc'],
   ['weg','eie','card-weg-eie-exportacoes','Exportações EIE','eie motores automacao exportacao exportacoes secex sh6 brasil santa catarina sc'],
   ['weg','peers','card-weg-peers','Peers · Comparação de Preço','peers cotacao preco price weg abb nidec regal rexnord eaton siemens schneider ge vernova hitachi hyosung eie gtd'],
@@ -115,7 +115,7 @@ const RAW_ITEMS = [
   ['poultry_br','ipca','card-growth-vol','Growth Volume','growth volume nielsen brf seara'],
   ['poultry_us','precos','us-frango-price','Preço Frango','frango preco price'],
   ['poultry_us','precos','us-feed-grain','Feed Grain','feed grain racao milho soja corn soybean custo'],
-  ['poultry_us','precos','us-spread','Spread · Frango - Ração','spread frango racao feed'],
+  ['poultry_us','precos','us-spread','Spread · Frango − Ração','spread frango racao feed'],
   ['poultry_us','precos','us-poultry-beef','Poultry / Beef','poultry beef ratio razao frango boi'],
   ['poultry_us','precos','us-national-composite','National Composite','national composite whole bird wogs atacado wholesale'],
   ['poultry_us','precos','us-usda-price','Broilers · Preço','broilers preco price usda'],
@@ -143,6 +143,11 @@ const INDEX = RAW_ITEMS.map(([dataset, tab, cardId, label, keywords]) => {
   }
 })
 
+// Em que aba fica cada gráfico: { 'card-carne-mi': { dataset, tab } }
+export const ABA_DO_GRAFICO = Object.fromEntries(INDEX.filter(i => i.cardId).map(i => [i.cardId, { dataset: i.dataset, tab: i.tab }]))
+
+export const graficosDaAba = pertence => INDEX.filter(i => i.cardId && pertence(i))
+
 export function searchDestinations(query) {
   const tokens = normalize(query).split(' ').filter(Boolean)
   if (!tokens.length) return []
@@ -155,14 +160,4 @@ export function searchDestinations(query) {
     }
     return { item, score }
   }).filter(Boolean).sort((a, b) => b.score - a.score).map(result => result.item)
-}
-
-export function dashboardPathForDataset(dataset) {
-  if (dataset === 'macro') return '/macro'
-  if (dataset === 'weg' || dataset === 'tupy') return '/capitalgoods'
-  if (dataset === 'rental') return '/rental'
-  if (dataset === 'transportes') return '/transportes'
-  if (dataset === 'agro') return '/agro'
-  if (dataset === 'software') return '/software'
-  return '/proteinas'
 }

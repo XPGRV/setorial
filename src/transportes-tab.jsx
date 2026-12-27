@@ -4,7 +4,7 @@ import { PriceCard } from './price-card.jsx'
 import { MultiContinuousCard } from './continuous-chart.jsx'
 
 const NO_EVENTS = []
-const LATEST_YEAR_ACCENT = 'oklch(0.82 0.18 155)'
+const LATEST_YEAR_ACCENT = 'var(--accent)'
 const FREIGHT_ACCENT = 'rgb(108 173 223)'
 const FREIGHT_FIELDS = [
   { key: 'sorriso_santos', label: 'Sorriso → Santos', color: 'rgb(60 140 255)', from: 'Sorriso', to: 'Santos' },
@@ -137,10 +137,10 @@ function FreightCharts({ data }) {
       <MultiContinuousCard
         cardId="card-transport-freights"
         title="Preços de Frete"
-        sub="IMEA · Rotas semanais · R$/ton"
+        sub="IMEA · Rotas semanais · R$/t"
         rows={rows}
         fields={FREIGHT_FIELDS}
-        unit="R$/ton"
+        unit="R$/t"
         decimals={1}
         height={330}
         defaultRange="5"
@@ -171,25 +171,25 @@ function GrainCharts({ data, accent }) {
       cardId="card-transport-soy-volume" title="Exportação Soja"
       sub="SECEX · Volume de Soja Exportado."
       accent={LATEST_YEAR_ACCENT} data={data} dataset="transport_grains" field="soy_volume_kt"
-      unit="1000 t" decimals={1} fullWidth events={NO_EVENTS}
+      unit="mil t" decimals={1} fullWidth events={NO_EVENTS}
     />
     <PriceCard
       cardId="card-transport-soy-mt-volume" title="Exportação Soja · MT"
       sub="SECEX · Volume de Soja Exportado · Mato Grosso."
       accent={LATEST_YEAR_ACCENT} data={data} dataset="transport_grains" field="soy_mt_volume_kt"
-      unit="1000 t" decimals={1} fullWidth events={NO_EVENTS}
+      unit="mil t" decimals={1} fullWidth events={NO_EVENTS}
     />
     <PriceCard
       cardId="card-transport-corn-volume" title="Exportação Milho"
       sub="SECEX · Volume de Milho Exportado."
       accent={LATEST_YEAR_ACCENT} data={data} dataset="transport_grains" field="corn_volume_kt"
-      unit="1000 t" decimals={1} fullWidth events={NO_EVENTS}
+      unit="mil t" decimals={1} fullWidth events={NO_EVENTS}
     />
     <PriceCard
       cardId="card-transport-corn-mt-volume" title="Exportação Milho · MT"
       sub="SECEX · Volume de Milho Exportado · Mato Grosso."
       accent={LATEST_YEAR_ACCENT} data={data} dataset="transport_grains" field="corn_mt_volume_kt"
-      unit="1000 t" decimals={1} fullWidth events={NO_EVENTS}
+      unit="mil t" decimals={1} fullWidth events={NO_EVENTS}
     />
   </main>
 }

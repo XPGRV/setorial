@@ -3,7 +3,7 @@ const SB_KEY = process.env.SUPABASE_SERVICE_ROLE;
 
 // Um arquivo por planilha no Storage. O data.json combinado fica como fallback
 // de leitura para datasets que ainda nao foram atualizados no novo formato.
-const DATASET_OBJECTS = {
+export const DATASET_OBJECTS = {
   beef_br: 'data-beef_br.json',
   beef_us: 'data-beef_us.json',
   poultry_br: 'data-poultry_br.json',
@@ -25,7 +25,7 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-async function signObject(object) {
+export async function signObject(object) {
   const response = await fetch(`${SB_URL}/storage/v1/object/sign/dashboard/${object}`, {
     method: 'POST',
     headers: {

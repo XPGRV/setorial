@@ -1,23 +1,16 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { flushSync } from 'react-dom'
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import './reactive.js'
 import HomePage from './home.jsx'
-
-function ProteinasLoading({ label = 'Proteinas' }) {
-  return (
-    <div className="proteinas-loading" role="status" aria-label="Carregando Proteinas">
-      <div className="proteinas-loading-media">
-        <img src="/xp-asset-logo.svg" alt="XP Asset Management" fetchPriority="high" />
-      </div>
-      <div className="proteinas-loading-text">
-        <div className="proteinas-loading-title">{label}</div>
-        <div className="proteinas-loading-sub">Carregando dados...</div>
-      </div>
-      <div className="proteinas-loading-bar" />
-    </div>
-  )
-}
+import { calmo } from './grafico.jsx'
+import { fecharNoBloco } from './abertura.js'
+import { MenuLateral, Carregando, Casca, FalhaPagina, Protecao, useModo } from './casca.jsx'
+import { DATASETS, SETORES, aplicarSetor, guardarDestino, nomeSetor, rotaDe, setorDe } from './setores.js'
+import { chegar, fotografarEspera } from './chegada.js'
+import { runRouteTransition } from './route-transition.js'
+import { FichaDaSerie } from './ficha.jsx'
 
 // ============================================================================
 // Store global de dados — mesclado por dataset (network-first).
@@ -80,6 +73,7 @@ const normalizeDashboardPayload = (data, meta) => {
   return { data, meta: meta || {} }
 }
 
+window.temDados = isDatasetLoaded
 function isDatasetLoaded(ds) {
   const data = window.__dashboardData
   if (!data) return false
@@ -154,6 +148,12 @@ function fetchDatasetOnce(ds) {
   return inflight.get(ds)
 }
 
+// Uma planilha só, para "Meus gráficos" da página inicial
+window.carregarDataset = async ds => {
+  if (!freshDatasets.has(ds)) await fetchDatasetOnce(ds).catch(erro => { if (!isDatasetLoaded(ds)) throw erro })
+  return window.__dashboardData
+}
+
 // Garante dados FRESCOS de uma seção antes de renderizar (network-first):
 // busca cada dataset na rede uma vez por sessão (em paralelo), bloqueando o
 // render até chegar. Se a rede falhar, o cache local segura a tela.
@@ -172,6 +172,9 @@ async function ensureSectionData(section) {
       }
     } catch {}
   }
+
+  // Nada desta seção chegou: a página mostra a falha, com o botão de recarregar
+  if (wanted.length && !wanted.some(isDatasetLoaded)) throw new Error('sem dados: ' + section)
 
   // Modo offline: algum dataset da seção não veio fresco da rede — a UI mostra
   // um aviso de que os dados exibidos são os últimos salvos localmente
@@ -203,8 +206,6 @@ const savedMode = (() => { try { return localStorage.getItem('rx-color-mode') } 
 const sysDark   = window.matchMedia('(prefers-color-scheme: dark)').matches
 const resolved  = (savedMode === 'light' || savedMode === 'dark') ? savedMode : (sysDark ? 'dark' : 'light')
 document.documentElement.dataset.mode = resolved
-document.documentElement.style.setProperty('--accent',
-  resolved === 'light' ? 'oklch(0.55 0.18 155)' : 'oklch(0.82 0.18 155)')
 
 // Cache local → apenas fallback offline; a abertura sempre busca dados frescos
 try {
@@ -221,57 +222,82 @@ try {
   }
 } catch {}
 
-function ProteinasRoute({ initialDataset = 'beef_us', dashboardSection = 'proteinas' }) {
+const DATASET_INICIAL = {
+  proteinas: 'beef_us', macro: 'macro', capitalgoods: 'weg', rental: 'rental',
+  transportes: 'transportes', agro: 'agro', software: 'software',
+}
+
+// Desenhar uma aba inteira ocupa o navegador por um instante. Quando os dados já
+// estão na memória, espera o menu e a abertura do bloco terminarem o movimento.
+const respiro = () => new Promise(ok => setTimeout(ok, calmo() ? 0 : 480))
+
+function SetorRoute({ setor }) {
   const [ready, setReady] = React.useState(null)
+  const [falhou, setFalhou] = React.useState(false)
 
   React.useEffect(() => {
     let active = true
+    aplicarSetor(setor)
+    window.scrollTo(0, 0)
     Promise.all([
       import('./proteinas-entry.jsx'),
-      ensureSectionData(dashboardSection),
+      ensureSectionData(setor),
+      respiro(),
     ]).then(([module, payload]) => {
-      if (active) setReady({ Component: module.default, ...payload })
+      if (!active) return
+      const foto = fotografarEspera()
+      flushSync(() => setReady({ Component: module.default, ...payload }))
+      chegar(foto)
+    }).catch(erro => {
+      console.error(erro)
+      if (active) setFalhou(true)
     })
     return () => { active = false }
-  }, [dashboardSection, initialDataset])
+  }, [setor])
 
-  if (!ready) {
-    const label = dashboardSection === 'macro' ? 'Macro' : dashboardSection === 'capitalgoods' ? 'Capital Goods' : dashboardSection === 'rental' ? 'Rental' : dashboardSection === 'transportes' ? 'Transportes' : dashboardSection === 'agro' ? 'Agro' : dashboardSection === 'software' ? 'Software' : 'Proteinas'
-    return <ProteinasLoading label={label} />
-  }
+  if (falhou) return <SetorEspera setor={setor}><FalhaPagina /></SetorEspera>
+  if (!ready) return <SetorEspera setor={setor} carregando/>
   const { Component } = ready
-  return <Component initialData={ready.data} initialMeta={ready.meta}
-    initialDataset={initialDataset} dashboardSection={dashboardSection} />
+  return (
+    <Protecao reserva={<SetorEspera setor={setor}><FalhaPagina /></SetorEspera>}>
+      <Component initialData={ready.data} initialMeta={ready.meta}
+        initialDataset={DATASET_INICIAL[setor]} dashboardSection={setor} />
+    </Protecao>
+  )
+}
+
+// Mesma casca da página pronta, para o menu não piscar durante a busca
+function SetorEspera({ setor, carregando, children }) {
+  const navigate = useNavigate()
+  // a aba pedida já aparece marcada no menu enquanto os dados chegam
+  const [params] = useSearchParams()
+  const pedido = params.get('dataset')
+  const dataset = DATASETS.includes(pedido) && setorDe(pedido) === setor ? pedido : DATASET_INICIAL[setor]
+  const [modo, alternarModo] = useModo()
+  const ir = destino => runRouteTransition(() => navigate(destino))
+  return (
+    <Casca setor={setor} dataset={dataset} tab={params.get('aba')} carregando={carregando} modo={modo} alternarModo={alternarModo}
+      irPara={d => { guardarDestino(d); ir(rotaDe(d)) }} irInicio={() => { if (!fecharNoBloco(setor, () => navigate('/home'))) ir('/home') }}>
+      <main className="main">{children || <Carregando titulo={nomeSetor(setor)} setor={setor} dataset={dataset}/>}</main>
+    </Casca>
+  )
 }
 
 const root = ReactDOM.createRoot(document.getElementById('root'))
 root.render(
   <BrowserRouter>
-    <Routes>
-      <Route path="/"          element={<Navigate to="/home" replace />} />
-      <Route path="/home"      element={<HomePage />} />
-      <Route path="/proteinas" element={
-        <ProteinasRoute initialDataset="beef_us" dashboardSection="proteinas" />
-      } />
-      <Route path="/macro" element={
-        <ProteinasRoute initialDataset="macro" dashboardSection="macro" />
-      } />
-      <Route path="/capitalgoods" element={
-        <ProteinasRoute initialDataset="weg" dashboardSection="capitalgoods" />
-      } />
-      <Route path="/rental" element={
-        <ProteinasRoute initialDataset="rental" dashboardSection="rental" />
-      } />
-      <Route path="/transportes" element={
-        <ProteinasRoute initialDataset="transportes" dashboardSection="transportes" />
-      } />
-      <Route path="/agro" element={
-        <ProteinasRoute initialDataset="agro" dashboardSection="agro" />
-      } />
-      <Route path="/software" element={
-        <ProteinasRoute initialDataset="software" dashboardSection="software" />
-      } />
-    </Routes>
+    <div className="ms-app">
+      <MenuLateral/>
+      <Routes>
+        <Route path="/"          element={<Navigate to="/home" replace />} />
+        <Route path="/home"      element={<HomePage />} />
+        {SETORES.map(({ id }) => (
+          <Route key={id} path={`/${id}`} element={<SetorRoute key={id} setor={id} />} />
+        ))}
+        <Route path="*"          element={<Navigate to="/home" replace />} />
+      </Routes>
+      <FichaDaSerie/>
+    </div>
   </BrowserRouter>
 )
 
@@ -280,11 +306,15 @@ setTimeout(() => { import('./proteinas-entry.jsx') }, 2500)
 
 // Esconde loading screen após o browser pintar o React
 requestAnimationFrame(() => requestAnimationFrame(() => {
-  setTimeout(() => {
-    const ls = document.getElementById('loading-screen')
+  const ls = document.getElementById('loading-screen')
+  // primeira entrada do dia: o logo termina de se desenhar antes de a página aparecer
+  const falta = document.documentElement.hasAttribute('data-abertura') ? Math.max(120, 1750 - performance.now() + (window.__abertura || 0)) : 120
+  const sai = setTimeout(sair, falta)
+  ls?.addEventListener('pointerdown', () => { clearTimeout(sai); sair() }, { once: true })
+  function sair() {
     if (ls) {
       ls.classList.add('is-hidden')
       ls.addEventListener('transitionend', () => ls.remove(), { once: true })
     }
-  }, 120)
+  }
 }))

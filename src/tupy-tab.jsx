@@ -1,5 +1,9 @@
+import { ehCelular } from './tamanho-grafico.js'
 import React from 'react'
-import { MONTHS_PT, fmt, fmtCompact, useFadeOut } from './data-utils.jsx'
+import { Lapis, Notas, escalaContinua } from './notas-grafico.jsx'
+import { Cursor, useCheio, useCursor, useTamanho } from './cursor.jsx'
+import { registrarTabela } from './tabela.js'
+import { MONTHS_PT, fmt, fmtCompact, useFadeOut, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
 import { ChartControls } from './price-card.jsx'
 import { EdgebeeefChart, EdgebeeefControls } from './beef-us-tab.jsx'
@@ -11,7 +15,7 @@ import { EdgebeeefChart, EdgebeeefControls } from './beef-us-tab.jsx'
 const { useState, useMemo } = React;
 
 // Ano corrente em verde, padrão dos gráficos sazonais da dashboard.
-const TUPY_CHART_ACCENT = 'oklch(0.82 0.18 155)';
+const TUPY_CHART_ACCENT = 'var(--accent)';
 const BAR_COLOR         = 'oklch(0.58 0.12 262)';   // azul Tupy, clareado p/ o tema escuro
 const BAR_COLOR_HOVER   = 'oklch(0.70 0.14 262)';
 const AVG_ALL_COLOR     = 'oklch(0.74 0.14 55)';
@@ -87,8 +91,9 @@ function niceStep(range, target = 5) {
 }
 
 function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRecent, completeTo, unit, seriesLabel = 'Net Orders', patternId = 'tupy-ytd-hatch' }) {
-  const W = 1000, H = 260;
-  const padL = 14, padR = 64, padT = 26, padB = 30;
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 26, padB = 30;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -161,6 +166,11 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
     ? yr => yr >= hoverEvent.from && yr <= hoverEvent.to
     : null;
 
+  registrarTabela(cursor, () => ({
+    cabeca: 'Ano', colunas: [{ nome: seriesLabel, un: unit, casas: 0 }],
+    linhas: [...annual].reverse().map(a => ({ rotulo: String(a.year), copia: String(a.year), valores: [a.value] })),
+  }));
+
   const fmtUn = v => fmt(v, { decimals: 0 });
   const hoverX = hover != null ? xMid(hover) : 0;
   const cardStyle = {
@@ -173,7 +183,7 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg()} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => { setHover(null); setHoverEvent(null); }}>
         <defs>
           <pattern id={patternId} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -185,9 +195,9 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
         <g className="grid">
           {ticks.map(t => (
             <g key={t}>
-              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} className="grid-line"/>
-              <text x={W - padR + 6} y={y(t)} className="tick-label" textAnchor="start" dominantBaseline="middle">
-                {fmtCompact(t, { decimals: 0, big: true })}
+              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} data-y={t} className="grid-line"/>
+              <text x={W - padR + 8} y={y(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">
+                {rotuloEixo(ticks)(t)}
               </text>
             </g>
           ))}
@@ -274,7 +284,7 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
         {/* Eixo X: ano a ano, rótulo a cada 2 anos (o último sempre aparece) */}
         <g className="x-ticks">
           {annual.map(a => (lastYear - a.year) % 2 === 0 && (
-            <text key={a.year} x={xMid(a.year)} y={H - padB + 16} className="tick-label" textAnchor="middle"
+            <text key={a.year} x={xMid(a.year)} data-x={a.year} y={H - padB + 16} className="tick-label" textAnchor="middle"
               style={a.year === hover ? { fill: 'var(--fg)' } : undefined}>
               {a.year}{a.months < 12 ? '*' : ''}
             </text>
@@ -291,7 +301,7 @@ function AnnualBarsChart({ annual, events, showEvents, showAvgs, avgAll, avgRece
           <div className="hover-rows">
             <div className="hover-row">
               <span className="hover-year">{seriesLabel}</span>
-              <span className="hover-val">{fmtUn(hovered.value)}<span className="hover-unit"> {unit}</span></span>
+              <span className="hover-val" data-v={hovered.value}>{fmtUn(hovered.value)}<span className="hover-unit"> {unit}</span></span>
             </div>
             {hovered.prevSame != null && (
               <div className="hover-row">
@@ -434,7 +444,7 @@ function NetOrdersCard({ data, field = 'net_orders', title = 'Net Orders', cardI
   const ytd = annual[annual.length - 1];
   const ytdChg = ytd && ytd.months < 12 ? pct(ytd.value, ytd.prevSame) : null;
 
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
   const deltaCls = v => `card-delta ${v == null ? '' : v >= 0 ? 'is-up' : 'is-down'}`;
 
   const viewToggle = (
@@ -497,8 +507,8 @@ function NetOrdersCard({ data, field = 'net_orders', title = 'Net Orders', cardI
             />
           ) : (
             <div className="ctrl-btn-group">
-              <button className={`ctrl-btn ${showAvgs ? 'is-on' : ''}`} onClick={() => setShowAvgs(v => !v)}>MÉDIAS</button>
-              {hasEvents && <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(v => !v)}>EVENTOS</button>}
+              <button className={`ctrl-btn ${showAvgs ? 'is-on' : ''}`} onClick={() => setShowAvgs(v => !v)}>Médias</button>
+              {hasEvents && <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(v => !v)}>Eventos</button>}
             </div>
           )}
         </div>
@@ -511,7 +521,7 @@ function NetOrdersCard({ data, field = 'net_orders', title = 'Net Orders', cardI
           showStats={showStats} showEvents={showMonthEvents}
           events={monthEvents} chartStyle={chartStyle}
           accent={TUPY_CHART_ACCENT} unit={UNIT} decimals={0}
-          height={260}
+          height={260} notas={cardId}
         />
       ) : (
         <AnnualBarsChart
@@ -531,8 +541,8 @@ function NetOrdersCard({ data, field = 'net_orders', title = 'Net Orders', cardI
 // Contínuo segue o layout do Bloomberg: painel de cima com frete bruto (eixo
 // esquerdo) e diesel (eixo direito); painel de baixo, maior, com o Linehaul.
 const FM = {
-  linehaul:    { key: 'linehaul',    label: 'Linehaul',    color: 'oklch(0.82 0.18 155)', desc: 'frete bruto − diesel' },
-  van_spot:    { key: 'van_spot',    label: 'Frete bruto', color: 'oklch(0.92 0.01 260)', desc: 'WKDTVNRT · spot van' },
+  linehaul:    { key: 'linehaul',    label: 'Linehaul',    color: 'var(--accent)', desc: 'frete bruto − diesel' },
+  van_spot:    { key: 'van_spot',    label: 'Frete bruto', color: 'var(--serie-neutra)', desc: 'WKDTVNRT · spot van' },
   diesel_mile: { key: 'diesel_mile', label: 'Diesel',      color: 'oklch(0.78 0.16 70)',  desc: 'TRUCCHAR · diesel por milha' },
 };
 const FREIGHT_UNIT = 'US$/milha';
@@ -551,14 +561,17 @@ function axisRange(vals, padFrac = 0.08, target = 4) {
   return { min, max, ticks };
 }
 
-function FreightPanels({ rows, showAvg }) {
-  const W = 1000;
-  const padL = 50, padR = 64;
-  const topT = 10, topH = 80, gap = 20, botH = 150, axisH = 26;
+function FreightPanels({ rows, showAvg, notas = null }) {
+  const cursor = useCursor();
+  const { W } = useTamanho(260, cursor), cheia = useCheio(cursor)?.altura;
+  const padL = MARGEM.dupla, padR = MARGEM.dir;
+  // em tela cheia, os dois painéis crescem na mesma proporção
+  const escala = cheia ? Math.max(1, (cheia - 56) / 230) : 1;
+  const topT = 10, topH = 80 * escala, gap = 20, botH = 150 * escala, axisH = 26;
   const botT = topT + topH + gap;
   const H = botT + botH + axisH;
   const chartW = W - padL - padR;
-  const [hover, setHover] = useState(null);
+  const setHover = cursor.definir;
 
   const pts = rows.filter(r => r.linehaul != null);
   if (pts.length < 2) return <div className="chart-wrap" style={{ height: 200 }}/>;
@@ -591,12 +604,20 @@ function FreightPanels({ rows, showAvg }) {
     for (const r of pts) { const d = Math.abs(tOf(r) - t); if (d < bd) { bd = d; best = r; } }
     setHover(best);
   };
-  const hx = hover ? x(tOf(hover)) : 0;
   const gid = 'tupy-linehaul-grad';
+
+  const cima = `${padL} ${topT} ${W - padR} ${topT + topH}`, baixo = `${padL} ${botT} ${W - padR} ${botT + botH}`;
+  const eixoNotas = (m, r, y, area, lado) => ({ chave: m.key, nome: m.label, un: FREIGHT_UNIT, casas: 2, fmt: fmt2, y, area, lado, valorEm: py => r.min + (1 - (py - area[1]) / (area[3] - area[1])) * (r.max - r.min) });
+  const deCima = [padL, topT, W - padR, topT + topH], deBaixo = [padL, botT, W - padR, botT + botH];
+  const escalaNotas = notas && escalaContinua({
+    linhas: pts, campos: [L, { ...B, eixo: 1 }, { ...D, eixo: 2 }], foco: null, area: [padL, topT, W - padR, botT + botH], W, H, fixo: true,
+    t: tOf, xDe: x, tEm: px => t0 + ((px - padL) / chartW) * (t1 - t0),
+    eixos: [eixoNotas(L, rL, yL, deBaixo), eixoNotas(B, rB, yB, deCima, 'e'), eixoNotas(D, rD, yD, deCima)],
+  });
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={baixo} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
@@ -606,26 +627,26 @@ function FreightPanels({ rows, showAvg }) {
         </defs>
 
         {/* Painel de cima: frete bruto (eixo esq.) e diesel (eixo dir.) */}
-        <g className="grid">
+        <g className="grid" data-area={cima}>
           {rB.ticks.map(t => (
             <g key={'b' + t}>
-              <line x1={padL} x2={W - padR} y1={yB(t)} y2={yB(t)} className="grid-line"/>
-              <text x={padL - 6} y={yB(t)} className="tick-label" textAnchor="end" dominantBaseline="middle" style={{ fill: B.color, opacity: 0.75 }}>{fmt2(t)}</text>
+              <line x1={padL} x2={W - padR} y1={yB(t)} y2={yB(t)} data-y={t} data-eixo="b" className="grid-line"/>
+              <text x={padL - 8} y={yB(t)} data-y={t} data-eixo="b" className="tick-label" textAnchor="end" dominantBaseline="middle" style={{ fill: B.color, opacity: 0.75 }}>{rotuloEixo(rB.ticks)(t)}</text>
             </g>
           ))}
           {rD.ticks.map(t => (
-            <text key={'d' + t} x={W - padR + 6} y={yD(t)} className="tick-label" textAnchor="start" dominantBaseline="middle" style={{ fill: D.color, opacity: 0.85 }}>{fmt2(t)}</text>
+            <text key={'d' + t} x={W - padR + 8} y={yD(t)} data-y={t} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle" style={{ fill: D.color, opacity: 0.85 }}>{rotuloEixo(rD.ticks)(t)}</text>
           ))}
         </g>
-        <path d={path(r => r.diesel_mile, yD)} fill="none" stroke={D.color} strokeWidth="1.3" strokeLinejoin="round"/>
-        <path d={path(r => r.van_spot, yB)} fill="none" stroke={B.color} strokeWidth="1.3" strokeLinejoin="round"/>
+        <path data-area={cima} data-eixo="d" d={path(r => r.diesel_mile, yD)} fill="none" stroke={D.color} strokeWidth="1.3" strokeLinejoin="round"/>
+        <path data-area={cima} data-eixo="b" d={path(r => r.van_spot, yB)} fill="none" stroke={B.color} strokeWidth="1.3" strokeLinejoin="round"/>
 
         {/* Painel de baixo: Linehaul */}
         <g className="grid">
           {rL.ticks.map(t => (
             <g key={'l' + t}>
-              <line x1={padL} x2={W - padR} y1={yL(t)} y2={yL(t)} className="grid-line"/>
-              <text x={W - padR + 6} y={yL(t)} className="tick-label" textAnchor="start" dominantBaseline="middle">{fmt2(t)}</text>
+              <line x1={padL} x2={W - padR} y1={yL(t)} y2={yL(t)} data-y={t} className="grid-line"/>
+              <text x={W - padR + 8} y={yL(t)} data-y={t} className="tick-label" textAnchor="start" dominantBaseline="middle">{rotuloEixo(rL.ticks)(t)}</text>
             </g>
           ))}
         </g>
@@ -634,26 +655,28 @@ function FreightPanels({ rows, showAvg }) {
         <path d={lPath} fill="none" stroke={L.color} strokeWidth="1.8" strokeLinejoin="round"/>
         {showAvg && (<>
           <line x1={padL} x2={W - padR} y1={yL(avg)} y2={yL(avg)} stroke="var(--fg)" strokeOpacity="0.45" strokeDasharray="4 4"/>
-          <text x={padL + 4} y={yL(avg) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: 'var(--fg-dim)' }}>média do período · {fmt2(avg)}</text>
+          <text x={padL + 4} y={yL(avg) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fill: 'var(--fg-dim)', stroke: 'var(--bg-panel)', strokeWidth: 4, paintOrder: 'stroke' }}>média do período · {fmt2(avg)}</text>
         </>)}
 
         <g className="x-ticks">
           {xTicks.map(tk => (
-            <text key={tk.t} x={x(tk.t)} y={H - 8} className="tick-label" textAnchor="middle">{tk.label}</text>
+            <text key={tk.t} x={x(tk.t)} data-x={tk.t} y={H - 8} className="tick-label" textAnchor="middle">{tk.label}</text>
           ))}
         </g>
         <line x1={padL} x2={W - padR} y1={botT + botH} y2={botT + botH} className="axis-line"/>
 
-        {hover && (
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
+        <g className="ms-cursor"><Cursor de={cursor}>{hover => { const hx = hover ? x(tOf(hover)) : 0; return hover && (
           <g>
             <line x1={hx} x2={hx} y1={topT} y2={botT + botH} stroke="var(--fg)" strokeOpacity="0.25"/>
             <circle cx={hx} cy={yB(hover.van_spot)} r="3" fill="var(--bg)" stroke={B.color} strokeWidth="1.6"/>
             <circle cx={hx} cy={yD(hover.diesel_mile)} r="3" fill="var(--bg)" stroke={D.color} strokeWidth="1.6"/>
             <circle cx={hx} cy={yL(hover.linehaul)} r="4" fill="var(--bg)" stroke={L.color} strokeWidth="2"/>
           </g>
-        )}
+        ) }}</Cursor></g>
       </svg>
-      {hover && (
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
+      <Cursor de={cursor}>{hover => { const hx = hover ? x(tOf(hover)) : 0; return hover && (
         <div className="hover-card" style={{
           left: `${(hx / W * 100).toFixed(1)}%`, top: Math.round(H * 0.42),
           transform: hx > W * 0.7 ? 'translateX(calc(-100% - 16px))' : 'translateX(16px)',
@@ -663,7 +686,7 @@ function FreightPanels({ rows, showAvg }) {
             {[L, B, D].map(m => (
               <div key={m.key} className="hover-row">
                 <span className="hover-year" style={{ color: m.color }}>{m.label}</span>
-                <span className="hover-val">{fmt2(hover[m.key])}<span className="hover-unit"> {FREIGHT_UNIT}</span></span>
+                <span className="hover-val" data-v={hover[m.key]}>{fmt2(hover[m.key])}<span className="hover-unit"> {FREIGHT_UNIT}</span></span>
               </div>
             ))}
             <div className="hover-row hover-stat">
@@ -672,7 +695,7 @@ function FreightPanels({ rows, showAvg }) {
             </div>
           </div>
         </div>
-      )}
+      ) }}</Cursor>
     </div>
   );
 }
@@ -683,7 +706,7 @@ function FreightCard({ data }) {
   // Sazonal (Linehaul)
   const byYear = useMemo(() => {
     const out = {};
-    for (const r of rows) (out[r.year] = out[r.year] || []).push({ doy: _DOY[r.month - 1] + r.day, value: r.linehaul });
+    for (const r of rows) (out[r.year] = out[r.year] || []).push({ doy: _DOY[r.month - 1] + r.day, mes: r.month, dia: r.day, value: r.linehaul });
     return out;
   }, [rows]);
   const allYears = useMemo(() => Object.keys(byYear).map(Number).sort((a, b) => a - b), [byYear]);
@@ -725,7 +748,7 @@ function FreightCard({ data }) {
   const pct = (a, b) => (a == null || b == null || b === 0) ? null : (a - b) / Math.abs(b);
   const wow = pct(last.linehaul, prevW?.linehaul);
   const yoy = bd < 0.05 ? pct(last.linehaul, ago?.linehaul) : null;
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
   const deltaCls = v => `card-delta ${v == null ? '' : v >= 0 ? 'is-up' : 'is-down'}`;
   const share = last.diesel_mile != null ? Math.round(last.diesel_mile / last.van_spot * 100) : null;
 
@@ -744,7 +767,7 @@ function FreightCard({ data }) {
           </div>
           <div style={{ display: 'flex', gap: 16, marginTop: 6, fontSize: 12, color: 'var(--fg-dim)', fontVariantNumeric: 'tabular-nums' }}>
             <span><span style={{ color: FM.van_spot.color }}>Frete bruto</span> {fmt2(last.van_spot)}</span>
-            <span><span style={{ color: FM.diesel_mile.color }}>Diesel</span> {fmt2(last.diesel_mile)}{share != null && ` (${share}% do frete)`}</span>
+            <span>Diesel {fmt2(last.diesel_mile)}{share != null && ` (${share}% do frete)`}</span>
           </div>
         </div>
         <div className="card-head-right">
@@ -768,7 +791,7 @@ function FreightCard({ data }) {
               ))}
             </div>
             <div className="ctrl-btn-group">
-              <button className={`ctrl-btn ${showAvg ? 'is-on' : ''}`} onClick={() => setShowAvg(v => !v)}>MÉDIA</button>
+              <button className={`ctrl-btn ${showAvg ? 'is-on' : ''}`} onClick={() => setShowAvg(v => !v)}>Média</button>
             </div>
           </>)}
         </div>
@@ -783,10 +806,10 @@ function FreightCard({ data }) {
           showStats={showStats} showEvents={false} events={[]}
           accent={TUPY_CHART_ACCENT}
           unit={FREIGHT_UNIT} decimals={2}
-          chartId="tupy-linehaul"
+          chartId="tupy-linehaul" notas="card-tupy-freight|s"
         />
       ) : (<>
-        <FreightPanels rows={histRows} showAvg={showAvg}/>
+        <FreightPanels rows={histRows} showAvg={showAvg} notas="card-tupy-freight"/>
         <div className="ciclo-legend">
           {[FM.linehaul, FM.van_spot, FM.diesel_mile].map(f => (
             <span key={f.key} className="legend-year" style={{ padding: '2px 6px' }}>
@@ -816,15 +839,18 @@ function niceAxis(maxV, target = 5) {
   return { max, ticks };
 }
 
-function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], height = 260, chartId, actualUntil = null }) {
-  const W = 1000, H = height;
+function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], height = 260, chartId, actualUntil = null, notas = null }) {
+  const cursor = useCursor();
+  const { W, H } = useTamanho(height, cursor);
   const shown = series.filter(s => visible[s.key]);
   const hasRight = shown.some(s => s.axis === 'right');
-  const padL = hasRight ? 58 : 14, padR = 64, padT = 12, padB = 30;
+  const padL = hasRight ? MARGEM.dupla : MARGEM.esq, padR = MARGEM.dir, padT = 12, padB = 30;
   const chartW = W - padL - padR, chartH = H - padT - padB;
-  const [hover, setHover] = useState(null);
+  const setHover = cursor.definir;
 
   const pts = rows.filter(r => shown.some(s => r[s.key] != null));
+  // a entrada das barras é decidida uma vez: trocar o período não as faz nascer de novo
+  const muitas = React.useRef(pts.length > 160).current;
   if (pts.length < 2) return <div className="chart-wrap" style={{ height: 200 }}/>;
   const t0 = tMonth(pts[0]), t1 = tMonth(pts[pts.length - 1]);
   const slot = chartW / ((t1 - t0) * 12 + 1);
@@ -864,70 +890,81 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
     const t = t0 + i / 12;
     setHover(pts.find(r => Math.abs(tMonth(r) - t) < 1 / 24) || null);
   };
-  const hx = hover ? x(tMonth(hover)) : 0;
+  const eixo = (a, f) => f === fmtPctAxis ? v => rotuloEixo(a.ticks.map(t => t * 100), '%')(v * 100) : rotuloEixo(a.ticks);
   const fmtFor = s => s.axis === 'right' ? rightFmt : leftFmt;
+
+  const eixoNotas = (a, f, y, chave, lado) => {
+    const pct = f === fmtPctAxis, mult = pct ? 100 : 1;
+    return { chave, un: pct ? '%' : '', lado, mult, casas: pct ? 3 : f === fmtK ? 0 : 2, fmt: f, y, valorEm: py => (1 - (py - padT) / chartH) * a.max };
+  };
+  const escalaNotas = notas && escalaContinua({
+    linhas: pts, foco: null, area: [padL, padT, W - padR, H - padB], W, H, fixo: true, t: tMonth, xDe: x, tEm: px => t0 + (px - padL - slot / 2) / slot / 12,
+    campos: shown.map(s => ({ ...s, eixo: s.axis === 'right' ? 1 : 0 })),
+    eixos: [eixoNotas(aL, leftFmt, yL, 'esq', hasRight ? 'e' : 'd'), ...(hasRight ? [eixoNotas(aR, rightFmt, yR, 'dir')] : [])],
+  });
 
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <g className="grid">
           {aL.ticks.map(t => (
             <g key={'l' + t}>
-              <line x1={padL} x2={W - padR} y1={yL(t)} y2={yL(t)} className="grid-line"/>
-              <text x={hasRight ? padL - 6 : W - padR + 6} y={yL(t)} className="tick-label"
-                textAnchor={hasRight ? 'end' : 'start'} dominantBaseline="middle">{leftFmt(t, true)}</text>
+              <line x1={padL} x2={W - padR} y1={yL(t)} y2={yL(t)} data-y={t} className="grid-line"/>
+              <text x={hasRight ? padL - 8 : W - padR + 8} y={yL(t)} data-y={t} className="tick-label"
+                textAnchor={hasRight ? 'end' : 'start'} dominantBaseline="middle">{eixo(aL, leftFmt)(t)}</text>
             </g>
           ))}
           {hasRight && aR.ticks.map(t => (
-            <text key={'r' + t} x={W - padR + 6} y={yR(t)} className="tick-label" textAnchor="start" dominantBaseline="middle">{rightFmt(t, true)}</text>
+            <text key={'r' + t} x={W - padR + 8} y={yR(t)} data-y={t} data-eixo="d" className="tick-label" textAnchor="start" dominantBaseline="middle">{eixo(aR, rightFmt)(t)}</text>
           ))}
         </g>
         {bars.map((s, bi) => (
-          <g key={s.key}>
+          <g key={s.key} data-eixo={s.axis === 'right' ? 'd' : undefined}>
             {pts.map(r => r[s.key] != null && (
-              <rect key={tMonth(r)} className="rx-bar" x={x(tMonth(r)) - (bars.length * barW) / 2 + bi * barW} y={yOf(s)(r[s.key])}
+              <rect key={tMonth(r)} className={muitas ? 'rx-bar rx-no-anim' : 'rx-bar'} x={x(tMonth(r)) - (bars.length * barW) / 2 + bi * barW} y={yOf(s)(r[s.key])}
                 width={barW} height={Math.max(0, padT + chartH - yOf(s)(r[s.key]))}
                 fill={s.color} fillOpacity={s.opacity ?? 0.5}/>
             ))}
           </g>
         ))}
         {refLines.map((l, i) => (
-          <g key={i}>
+          <g key={i} data-eixo={l.axis === 'right' ? 'd' : undefined}>
             <line x1={padL} x2={W - padR} y1={(l.axis === 'right' ? yR : yL)(l.value)} y2={(l.axis === 'right' ? yR : yL)(l.value)}
               stroke="var(--fg)" strokeOpacity="0.45" strokeDasharray="4 4"/>
-            <text x={padL + 4} y={(l.axis === 'right' ? yR : yL)(l.value) - 4} style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: 'var(--fg-dim)', stroke: 'var(--bg-panel)', strokeWidth: 3, paintOrder: 'stroke' }}>{l.label}</text>
           </g>
         ))}
         {splitAt && (<>
           <line x1={x(actualUntil)} x2={x(actualUntil)} y1={padT} y2={padT + chartH} stroke="var(--fg)" strokeOpacity="0.3" strokeDasharray="2 3"/>
-          <text x={x(actualUntil) + 5} y={padT + 10} style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: 'var(--fg-dim)' }}>projeção →</text>
+          <text x={x(actualUntil) + (W - padR - x(actualUntil) < (ehCelular() ? 100 : 80) ? -5 : 5)} textAnchor={W - padR - x(actualUntil) < (ehCelular() ? 100 : 80) ? 'end' : 'start'} y={padT + 10} style={{ fontFamily: 'var(--font-mono)', fontSize: ehCelular() ? 15 : 12, fill: 'var(--fg-dim)' }}>projeção →</text>
         </>)}
         {shown.filter(s => s.type === 'line').map(s => splitAt ? (
-          <g key={s.key}>
+          <g key={s.key} data-eixo={s.axis === 'right' ? 'd' : undefined}>
             <path d={linePath(s, 'actual')} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8} strokeLinejoin="round" strokeLinecap="round"/>
             <path d={linePath(s, 'proj')} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8} strokeDasharray="4 4" strokeLinecap="butt"/>
           </g>
         ) : (
-          <path key={s.key} d={linePath(s)} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8}
+          <path key={s.key} data-eixo={s.axis === 'right' ? 'd' : undefined} d={linePath(s)} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8}
             strokeLinejoin="round" strokeLinecap="round"/>
         ))}
         <g className="x-ticks">
           {xTicks.map(yr => (
-            <text key={yr} x={x(yr)} y={H - padB + 16} className="tick-label" textAnchor="middle">{yr}</text>
+            <text key={yr} x={x(yr)} data-x={yr} y={H - padB + 16} className="tick-label" textAnchor="middle">{yr}</text>
           ))}
         </g>
         <line x1={padL} x2={W - padR} y1={padT + chartH} y2={padT + chartH} className="axis-line"/>
-        {hover && (
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
+        <g className="ms-cursor"><Cursor de={cursor}>{hover => { const hx = hover ? x(tMonth(hover)) : 0; return hover && (
           <g>
             <line x1={hx} x2={hx} y1={padT} y2={padT + chartH} stroke="var(--fg)" strokeOpacity="0.25"/>
             {shown.filter(s => s.type === 'line' && hover[s.key] != null).map(s => (
               <circle key={s.key} cx={hx} cy={yOf(s)(hover[s.key])} r="3.5" fill="var(--bg)" stroke={s.color} strokeWidth="1.8"/>
             ))}
           </g>
-        )}
+        ) }}</Cursor></g>
       </svg>
-      {hover && (
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
+      <Cursor de={cursor}>{hover => { const hx = hover ? x(tMonth(hover)) : 0; return hover && (
         <div className="hover-card" style={{
           left: `${(hx / W * 100).toFixed(1)}%`, top: 20,
           transform: hx > W * 0.68 ? 'translateX(calc(-100% - 16px))' : 'translateX(16px)',
@@ -937,12 +974,12 @@ function ComboChart({ rows, series, visible, leftFmt, rightFmt, refLines = [], h
             {shown.map(s => (
               <div key={s.key} className="hover-row">
                 <span className="hover-year" style={{ color: s.color }}>{s.label}</span>
-                <span className="hover-val">{fmtFor(s)(hover[s.key])}</span>
+                <span className="hover-val" data-v={hover[s.key]}>{fmtFor(s)(hover[s.key])}</span>
               </div>
             ))}
           </div>
         </div>
-      )}
+      ) }}</Cursor>
     </div>
   );
 }
@@ -1015,7 +1052,7 @@ function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, re
         </div>
       </div>
       <ComboChart rows={filtered} series={series} visible={visible} leftFmt={leftFmt} rightFmt={rightFmt}
-        refLines={refLines} height={height} chartId={cardId} actualUntil={actualUntil}/>
+        refLines={refLines} height={height} chartId={cardId} actualUntil={actualUntil} notas={cardId}/>
       <div className="ciclo-legend">
         {series.map(s => (
           <span key={s.key} className="legend-year" onClick={() => toggle(s.key)}
@@ -1024,6 +1061,11 @@ function ComboCard({ cardId, title, eyebrow, rows, series, leftFmt, rightFmt, re
               ? <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: s.color, opacity: 0.7 }}/>
               : <span className="legend-line" style={{ background: s.color }}/>}
             {s.label}{s.desc ? ` · ${s.desc}` : ''}
+          </span>
+        ))}
+        {refLines?.map(l => (
+          <span key={l.label} className="legend-year" style={{ padding: '2px 6px' }}>
+            <span style={{ display: 'inline-block', width: 16, borderTop: '2px dashed var(--fg-dim)', verticalAlign: 'middle', marginRight: 6 }}/>{l.label}
           </span>
         ))}
         <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>

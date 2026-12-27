@@ -126,7 +126,7 @@ const PoultryIpcaTab = ({ data, accent }) => {
         title="IPCA Processados"
         sub="Cálculo próprio · Subitens ponderados (Ham = 15,8%, Hot Dog = 7,2%, Sausage = 52,3%, Mortadella = 8,4%, Salami = 1,4%, Margarine = 14,9%)"
         accent={accent} data={data} dataset="processados"
-        field="ipca_base100" unit="Base 100" decimals={1}
+        field="ipca_base100" unit="Base 100" decimals={1} seriesLabel="IPCA Processados"
       />
 
       <BimonthlyCard
@@ -191,8 +191,6 @@ const PoultryBRTab = ({ data, accent, tab }) => {
         sub="Cálculo próprio · 66% Corn - BAINCORN Index + 33% Soybean - BASMSBPA Index"
         unit="R$/kg" decimals={2}
       />
-
-      <div className="section-header"><h2>Spreads</h2></div>
 
       <DailySeasonalCard
         data={data} accent={accent}

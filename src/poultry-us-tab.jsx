@@ -1,5 +1,8 @@
+import { ehCelular, rarear } from './tamanho-grafico.js'
 import React from 'react'
-import { EventDot, MONTHS_PT, fmt, useFadeOut, useTrackedYears } from './data-utils.jsx'
+import { Lapis, Notas, escalaAnual, escalaContinua } from './notas-grafico.jsx'
+import { Cursor, useCursor, useTamanho } from './cursor.jsx'
+import { pesoDoAno, EventDot, MONTHS_PT, fmt, useFadeOut, useTrackedYears, MARGEM, rotuloEixo } from './data-utils.jsx'
 import { SeasonalChart } from './seasonal-chart.jsx'
 import { PriceCard } from './price-card.jsx'
 import { AnnualProductionCard, ProductionCard } from './production-chart.jsx'
@@ -10,11 +13,11 @@ import { MultiContinuousCard } from './continuous-chart.jsx'
 const MONTH_DOY_US = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 
 const FRANGO_US_SERIES = [
-  { key: 'proxy',   label: 'Proxy XPG',       unit: 'USD/Kg', note: '41% BB · 48% Legs · 11% Wings' },
-  { key: 'chic_bb', label: 'Boneless Breast',  unit: 'USD/Kg', ticker: 'CHICNEBB' },
-  { key: 'chic_tn', label: 'Tender',           unit: 'USD/Kg', ticker: 'CHICNETN' },
-  { key: 'chic_lq', label: 'Legs',             unit: 'USD/Kg', ticker: 'CHICNELQ' },
-  { key: 'chic_wi', label: 'Wings',            unit: 'USD/Kg', ticker: 'CHICNEWI' },
+  { key: 'proxy',   label: 'Proxy XPG',       unit: 'US$/kg', note: '41% BB · 48% Legs · 11% Wings' },
+  { key: 'chic_bb', label: 'Boneless Breast',  unit: 'US$/kg', ticker: 'CHICNEBB' },
+  { key: 'chic_tn', label: 'Tender',           unit: 'US$/kg', ticker: 'CHICNETN' },
+  { key: 'chic_lq', label: 'Legs',             unit: 'US$/kg', ticker: 'CHICNELQ' },
+  { key: 'chic_wi', label: 'Wings',            unit: 'US$/kg', ticker: 'CHICNEWI' },
 ];
 
 const EVENTS_FRANGO_US = [
@@ -76,10 +79,11 @@ function buildDailyStatsUS(byYear, histYears) {
 // ── Chart ─────────────────────────────────────────────────────────────────────
 const FrangoUSChart = ({
   byYear, allYears, selectedYears, pinnedYear, setPinnedYear,
-  chartStyle, showStats, showEvents, events, accent, unit, decimals = 3, chartId = 'us',
+  chartStyle, showStats, showEvents, events, accent, unit, decimals = 3, chartId = 'us', notas = null,
 }) => {
-  const W = 1000, H = 260;
-  const padL = 68, padR = 24, padT = 20, padB = 32;
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -90,8 +94,8 @@ const FrangoUSChart = ({
   const { shouldRender: showStatsRender, isLeaving: statsLeaving } = useFadeOut(showStats, 500);
   const { shouldRender: showEventsRender, isLeaving: eventsLeaving } = useFadeOut(showEvents, 400);
 
-  const [hover, setHover] = React.useState(null);
-  const [mouseY, setMouseY] = React.useState(0);
+  const setHover = cursor.definir;
+  const setMouseY = cursor.definirY;
   React.useEffect(() => { setHover(null); }, [selectedYears.join(',')]);
 
   const { vMin, vMax, step } = React.useMemo(() => {
@@ -125,15 +129,15 @@ const FrangoUSChart = ({
   const xFn = doy => padL + ((doy - 1) / 364) * chartW;
   const yFn = v   => padT + (1 - (v - vMin) / (vMax - vMin)) * chartH;
 
-  const LATEST_COLOR = 'oklch(0.82 0.18 155)';
+  const LATEST_COLOR = 'var(--accent)';
   const yearColor = yr => {
-    const palette = ['oklch(0.75 0.15 200)','oklch(0.68 0.16 255)','oklch(0.74 0.15 310)','oklch(0.78 0.17 35)','oklch(0.80 0.15 60)','oklch(0.72 0.16 0)','oklch(0.76 0.13 170)'];
+    const palette = ['var(--ano-1)','var(--ano-2)','var(--ano-3)','var(--ano-4)','var(--ano-5)','var(--ano-6)','var(--ano-7)'];
     const age = latestYear - yr;
-    if (age === 0) return LATEST_COLOR;
-    return age - 1 < palette.length ? palette[age - 1] : 'oklch(0.48 0.01 260)';
+    if (age <= 0) return LATEST_COLOR;
+    return age - 1 < palette.length ? palette[age - 1] : 'var(--ano-antigo)';
   };
-  const seriesOpacity = yr => (!pinnedYear ? (yr === latestYear ? 1 : 0.7) : (yr === pinnedYear ? 1 : 0.1));
-  const seriesWidth   = yr => (pinnedYear ? (yr === pinnedYear ? 2.5 : 1) : (yr === latestYear ? 2 : 1.25));
+  const seriesOpacity = yr => (!pinnedYear ? pesoDoAno(yr, selectedYears).opacidade : (yr === pinnedYear ? 1 : 0.1));
+  const seriesWidth   = yr => (pinnedYear ? (yr === pinnedYear ? 2.5 : 1) : pesoDoAno(yr, selectedYears).largura);
 
   const buildPath = pts =>
     pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xFn(p.doy).toFixed(1)},${yFn(p.value).toFixed(1)}`).join(' ');
@@ -159,7 +163,7 @@ const FrangoUSChart = ({
     return (events||[]).filter(e => selectedYears.includes(e.year) && (!pinnedYear || e.year === pinnedYear));
   }, [showEventsRender, selectedYears, pinnedYear, events]);
 
-  const EVENT_COLOR = 'oklch(0.85 0.18 80)';
+  const EVENT_COLOR = 'var(--evento)';
 
   const getHoverPoint = (yr, doy) => {
     const pts = byYear[yr] || [];
@@ -185,12 +189,19 @@ const FrangoUSChart = ({
 
   const gradId = `frango-us-grad-${chartId}`;
 
+  const escalaNotas = notas && escalaAnual({
+    porAno: byYear, anos: sortedAsc, corDe: yearColor, foco: pinnedYear ? String(pinnedYear) : null,
+    area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: unit, casas: decimals, fmt: v => fmt(v, { decimals }),
+    xDe: xFn, doyEm: px => 1 + ((px - padL) / chartW) * 364,
+    y: yFn, valorEm: py => vMin + (1 - (py - padT) / chartH) * (vMax - vMin),
+  });
+
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true, pinnedYear)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
-          {sortedAsc.map(yr => {
+          {displayYears.map(yr => {
             const pts = byYear[yr] || [];
             const zeroY = yFn(0);
             const extremeY = pts.length ? pts.reduce((best, p) => {
@@ -206,22 +217,21 @@ const FrangoUSChart = ({
             );
           })}
           <clipPath id={`clip-${gradId}`}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
         </defs>
 
         {yTicks.map(v => (
           <g key={v}>
-            <line x1={padL} x2={W-padR} y1={yFn(v)} y2={yFn(v)} className="grid-line"/>
-            <text x={padL-6} y={yFn(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">
-              {fmt(v, {decimals})}
+            <line x1={padL} x2={W-padR} y1={yFn(v)} y2={yFn(v)} data-y={v} className="grid-line"/>
+            <text x={W-padR+8} y={yFn(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
+              {rotuloEixo(yTicks)(v)}
             </text>
           </g>
         ))}
 
         {MONTH_DOY_US.map((doy, mi) => (
           <g key={mi}>
-            <line x1={xFn(doy+1)} x2={xFn(doy+1)} y1={padT} y2={H-padB} className="grid-line" opacity="0.3"/>
             <text x={xFn(doy+16)} y={H-padB+16} className="tick-label" textAnchor="middle">{MONTHS_PT[mi]}</text>
           </g>
         ))}
@@ -239,7 +249,7 @@ const FrangoUSChart = ({
             const pts = byYear[yr] || [];
             if (!pts.length) return null;
             const leaving = isLeaving(yr);
-            return <path key={yr} d={buildArea(pts)} fill={`url(#${gradId}-${yr})`}
+            return <path key={yr} data-ano={yr} d={buildArea(pts)} fill={`url(#${gradId}-${yr})`}
               style={{'--rx-area-op': seriesOpacity(yr)}}
               className={`rx-area ${leaving ? 'rx-leaving' : ''} ${areaLeaving ? 'rx-area-leaving' : ''}`}/>;
           })}
@@ -248,11 +258,11 @@ const FrangoUSChart = ({
             if (!pts.length) return null;
             const leaving = isLeaving(yr);
             return (
-              <g key={yr}>
+              <g key={yr} data-ano={yr}>
                 <path
                   d={buildPath(pts)} fill="none" stroke={yearColor(yr)}
                   strokeWidth={seriesWidth(yr)} strokeLinejoin="round" strokeLinecap="round"
-                  opacity={seriesOpacity(yr)}
+                  strokeOpacity={seriesOpacity(yr)}
                   className={leaving ? 'rx-leaving' : ''}/>
                 {!leaving && (
                   <path d={buildPath(pts)} fill="none" stroke="transparent" strokeWidth={12}
@@ -294,7 +304,7 @@ const FrangoUSChart = ({
           })();
 
           return (
-            <g key={i} className={eventsLeaving ? 'rx-events-leaving' : ''}>
+            <g key={`${ev.year}-${ev.month}-${ev.label}`} data-ano={ev.year} className={eventsLeaving ? 'rx-events-leaving' : ''}>
               <EventDot cx={cx} cy={cy} r={isPinned ? 5 : 3}
                 fill={isPinned ? 'var(--bg)' : EVENT_COLOR} stroke={EVENT_COLOR} strokeWidth={1.5}
                 delaySec={0}/>
@@ -311,14 +321,15 @@ const FrangoUSChart = ({
           );
         })}
 
-        {hover != null && (
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover != null && (
           <g>
             <line x1={xFn(hover)} x2={xFn(hover)} y1={padT} y2={H-padB} stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
             {sortedAsc.map(yr => {
               const pt = getHoverPoint(yr, hover);
               if (!pt) return null;
               return (
-                <circle key={yr} cx={xFn(pt.doy)} cy={yFn(pt.value)}
+                <circle key={yr} data-ano={yr} cx={xFn(pt.doy)} cy={yFn(pt.value)}
                   r={yr === pinnedYear ? 5 : yr === latestYear ? 4 : 3}
                   fill="var(--bg)" stroke={yearColor(yr)}
                   strokeWidth={yr === pinnedYear ? 2.5 : yr === latestYear ? 2 : 1.25}
@@ -328,13 +339,14 @@ const FrangoUSChart = ({
               );
             })}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W-padR} y1={H-padB} y2={H-padB} className="axis-line"/>
         <line x1={padL} x2={padL}   y1={padT}    y2={H-padB} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
-      {hover != null && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => hover != null && (() => {
         const rows = [...sortedAsc].reverse()
           .map(yr => ({ yr, pt: getHoverPoint(yr, hover) }))
           .filter(r => r.pt);
@@ -351,9 +363,9 @@ const FrangoUSChart = ({
             <div className="hover-month">{doyToLabel(hover)}</div>
             <div className="hover-rows">
               {rows.map(({yr, pt}) => (
-                <div key={yr} className="hover-row">
+                <div key={yr} data-ano={yr} className="hover-row">
                   <span className="hover-year" style={{color: yearColor(yr)}}>{yr}</span>
-                  <span className="hover-val">{fmt(pt.value, {decimals})}<span className="hover-unit"> {unit}</span></span>
+                  <span className="hover-val" data-v={pt.value}>{fmt(pt.value, {decimals})}<span className="hover-unit"> {unit}</span></span>
                 </div>
               ))}
               {showStats && statEntry && (
@@ -365,11 +377,11 @@ const FrangoUSChart = ({
             </div>
           </div>
         );
-      })()}
+      })()}</Cursor>
 
       <div className="ciclo-legend">
         {[...selectedYears].sort((a,b)=>b-a).map(yr => (
-          <span key={yr} className="legend-year"
+          <span key={yr} data-ano={yr} className="legend-year"
             onClick={() => setPinnedYear(p => p === yr ? null : yr)}
             style={{
               cursor:'pointer', userSelect:'none', padding:'2px 6px',
@@ -383,15 +395,15 @@ const FrangoUSChart = ({
         ))}
         {showStats && (
           <>
-            <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+            <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
               <span style={{display:'inline-block',width:16,height:2,borderTop:'2px dashed var(--fg)',opacity:0.5,verticalAlign:'middle',marginRight:2}}/>
               Média histórica
             </span>
-            <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+            <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
               <span style={{display:'inline-block',width:16,height:8,background:'var(--fg)',opacity:0.08,verticalAlign:'middle',marginRight:2,borderRadius:1}}/>
               P25–P75
             </span>
-            <span className="legend-year" style={{opacity:0.6, userSelect:'none', padding:'2px 6px'}}>
+            <span className="legend-year" style={{opacity:0.8, userSelect:'none', padding:'2px 6px'}}>
               <span style={{display:'inline-block',width:16,height:8,background:'var(--fg)',opacity:0.05,verticalAlign:'middle',marginRight:2,borderRadius:1}}/>
               Mín–Máx
             </span>
@@ -486,8 +498,8 @@ function FrangoUSControls({
 
       <div className="card-ctrl-row">
         <div className="ctrl-btn-group">
-          <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>MÉDIA + FAIXA</button>
-          <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>EVENTOS</button>
+          <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>Média + faixa</button>
+          <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>Eventos</button>
           <div className="year-drop-wrap" ref={cutDropRef}>
             <button className={`ctrl-btn ${activeCut ? 'is-on' : ''} ${cutDropOpen ? 'is-active' : ''}`}
               onClick={() => setCutDropOpen(o => !o)}>
@@ -586,8 +598,8 @@ function FrangoUSSimpleControls({
       </div>
       <div className="card-ctrl-row">
         <div className="ctrl-btn-group">
-          <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>MÉDIA + FAIXA</button>
-          <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>EVENTOS</button>
+          <button className={`ctrl-btn ${showStats ? 'is-on' : ''}`} onClick={() => setShowStats(s => !s)}>Média + faixa</button>
+          <button className={`ctrl-btn ${showEvents ? 'is-on' : ''}`} onClick={() => setShowEvents(s => !s)}>Eventos</button>
         </div>
         <div style={{marginLeft: 16}}>
           <div className="seg">
@@ -618,7 +630,7 @@ const FrangoUSPriceCard = ({ data, accent }) => {
       const v = r[activeSeries];
       if (v == null) continue;
       if (!out[r.year]) out[r.year] = [];
-      out[r.year].push({ doy: MONTH_DOY_US[r.month - 1] + r.day, value: v });
+      out[r.year].push({ doy: MONTH_DOY_US[r.month - 1] + r.day, mes: r.month, dia: r.day, value: v });
     }
     for (const yr of Object.keys(out)) out[yr].sort((a, b) => a.doy - b.doy);
     return out;
@@ -654,7 +666,7 @@ const FrangoUSPriceCard = ({ data, accent }) => {
   const yoy = latestRaw && yoyRaw
     ? (latestRaw[activeSeries] - yoyRaw[activeSeries]) / Math.abs(yoyRaw[activeSeries])
     : null;
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
 
   return (
     <section className="card card-full" data-card-id="us-frango-price">
@@ -662,7 +674,7 @@ const FrangoUSPriceCard = ({ data, accent }) => {
         <div>
           <div className="card-eyebrow">
             Bloomberg · {seriesMeta.ticker || 'Proxy XPG'} · Preço Frango EUA
-            {seriesMeta.note && <span style={{marginLeft:8,opacity:0.6,fontSize:10}}>{seriesMeta.note}</span>}
+            {seriesMeta.note && <span style={{marginLeft:8,fontSize:10}}>{seriesMeta.note}</span>}
           </div>
           <h3 className="card-title">{seriesMeta.label}</h3>
           <div className="card-price">
@@ -696,7 +708,7 @@ const FrangoUSPriceCard = ({ data, accent }) => {
         events={EVENTS_FRANGO_US}
         accent={accent}
         unit={seriesMeta.unit}
-        chartId="us-frango-price"
+        chartId="us-frango-price" notas={`us-frango-price|${activeSeries}`}
       />
     </section>
   );
@@ -723,7 +735,7 @@ const FrangoUSSimpleCard = ({ data, seriesKey, cardId, title, eyebrow, unit, eve
       const doy = monthly
         ? MONTH_DOY_US[r.month - 1] + 15
         : MONTH_DOY_US[r.month - 1] + r.day;
-      out[r.year].push({ doy, value: v * scale });
+      out[r.year].push({ doy, mes: r.month, dia: monthly ? undefined : r.day, value: v * scale });
     }
     for (const yr of Object.keys(out)) out[yr].sort((a, b) => a.doy - b.doy);
     return out;
@@ -776,7 +788,7 @@ const FrangoUSSimpleCard = ({ data, seriesKey, cardId, title, eyebrow, unit, eve
   const yoy = latestRaw && yoyRaw
     ? (latestRaw[seriesKey] - yoyRaw[seriesKey]) / Math.abs(yoyRaw[seriesKey])
     : null;
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
 
   if (!allYears.length) return null;
 
@@ -820,6 +832,7 @@ const FrangoUSSimpleCard = ({ data, seriesKey, cardId, title, eyebrow, unit, eve
           accent={accent}
           unit={unit}
           decimals={decimals}
+          notas={cardId}
         />
       ) : (
         <FrangoUSChart
@@ -832,7 +845,7 @@ const FrangoUSSimpleCard = ({ data, seriesKey, cardId, title, eyebrow, unit, eve
           accent={accent}
           unit={unit}
           decimals={decimals}
-          chartId={cardId}
+          chartId={cardId} notas={cardId}
         />
       )}
       {obs && (
@@ -846,7 +859,7 @@ const FrangoUSSimpleCard = ({ data, seriesKey, cardId, title, eyebrow, unit, eve
 
 // ── Poultry / Beef Ratio ─────────────────────────────────────────────────────
 
-const RATIO_ACCENT = 'oklch(0.82 0.18 155)';
+const RATIO_ACCENT = 'var(--accent)';
 
 function filterRatioByRange(rows, rangeYears) {
   if (!rows.length || rangeYears === 'all') return rows;
@@ -855,15 +868,16 @@ function filterRatioByRange(rows, rangeYears) {
   return rows.filter(r => r.year * 12 + r.month > cutOrd);
 }
 
-const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT = null }) => {
-  const W = 1000, H = 260;
-  const padL = 64, padR = 24, padT = 20, padB = 32;
+const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, notas = null }) => {
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
   const rows = filteredRows;
-  const [hover, setHover] = React.useState(null);
-  const [mouseY, setMouseY] = React.useState(0);
+  const setHover = cursor.definir;
+  const setMouseY = cursor.definirY;
   const { shouldRender: showAreaRender, isLeaving: areaLeaving } = useFadeOut(chartStyle === 'area', 400);
 
   if (!rows.length) return null;
@@ -882,15 +896,6 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
   const xOf    = r => padL + ((tOf(r) - tFirst) / span) * chartW;
   const yOf    = v => padT + (1 - (v - vMin) / (vMax - vMin)) * chartH;
   const meanY  = yOf(mean);
-
-  // Draw animation: when expanding range, only animate the newly revealed (left) portion
-  const hasPartial   = prevFirstT != null && prevFirstT > tFirst;
-  const clipStartPct = hasPartial
-    ? ((padL + ((prevFirstT - tFirst) / span) * chartW) / W * 100).toFixed(1) + '%'
-    : null;
-  const lineAnim = hasPartial
-    ? 'bm-line-draw-partial 1.2s cubic-bezier(0.4, 0, 0.2, 1) backwards'
-    : 'bm-line-draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) backwards';
 
   // Y ticks
   const vRange   = vMax - vMin;
@@ -916,7 +921,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
     const label = stepMons === 6
       ? `${MONTHS_PT[mo - 1]}/${String(yr).slice(-2)}`
       : String(yr);
-    xTicks.push({ x: xx, label });
+    xTicks.push({ v: ord, x: xx, label });
   }
 
   const linePath = rows.map((r, i) =>
@@ -946,9 +951,15 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
     setMouseY(prev => Math.abs(prev - py) < 16 ? prev : py);
   };
 
+  const escalaNotas = notas && escalaContinua({
+    linhas: rows, campos: [{ key: 'poultry_beef_ratio', label: 'Ratio', color: RATIO_ACCENT }], foco: null, area: [padL, padT, W - padR, H - padB], W, H, fixo: true, casas: 3, fmt: v => fmt(v, { decimals: 3 }),
+    t: tOf, xDe: t => padL + ((t - tFirst) / span) * chartW, tEm: px => tFirst + ((px - padL) / chartW) * span,
+    y: yOf, valorEm: py => vMin + (1 - (py - padT) / chartH) * (vMax - vMin),
+  });
+
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id={gradId} x1="0" x2="0"
@@ -958,22 +969,21 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
             <stop offset="100%"          stopColor={RATIO_ACCENT} stopOpacity="0.28"/>
           </linearGradient>
           <clipPath id={clipId}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
         </defs>
 
         {yTicks.map(v => (
           <g key={v}>
-            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} className="grid-line"/>
-            <text x={padL - 6} y={yOf(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">
-              {fmt(v, {decimals: 2})}
+            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v} className="grid-line"/>
+            <text x={W - padR + 8} y={yOf(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
+              {rotuloEixo(yTicks)(v)}
             </text>
           </g>
         ))}
-        {xTicks.map((t, i) => (
+        {(ehCelular() ? rarear(xTicks, chartW, 62) : xTicks).map((t, i) => (
           <g key={i}>
-            <line x1={t.x} x2={t.x} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
-            <text x={t.x} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
+            <text x={t.x} data-x={t.v} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
           </g>
         ))}
 
@@ -985,26 +995,28 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
 
         <path d={linePath} fill="none" stroke={RATIO_ACCENT} strokeWidth={1.5}
           strokeLinejoin="round" strokeLinecap="round" clipPath={`url(#${clipId})`}
-          style={{'--bm-clip-left': clipStartPct ?? '100%', animation: lineAnim}}/>
+          style={{animation: 'bm-line-draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) backwards'}}/>
 
         {/* Média histórica — linha pontilhada */}
         <line x1={padL} x2={W - padR} y1={meanY} y2={meanY}
           stroke="var(--fg)" strokeOpacity="0.45" strokeWidth={1} strokeDasharray="4 3"/>
 
-        {hover && (
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover && (
           <g>
             <line x1={xOf(hover)} x2={xOf(hover)} y1={padT} y2={H - padB}
               stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
             <circle cx={xOf(hover)} cy={yOf(hover.poultry_beef_ratio)} r={4}
               fill="var(--bg)" stroke={RATIO_ACCENT} strokeWidth={2}/>
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
         <line x1={padL} x2={padL}     y1={padT}     y2={H - padB} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
-      {hover && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => hover && (() => {
         const xPos    = xOf(hover);
         const isRight = xPos > W * 0.75;
         return (
@@ -1017,7 +1029,7 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
             <div className="hover-rows">
               <div className="hover-row">
                 <span className="hover-year" style={{color: RATIO_ACCENT}}>Ratio</span>
-                <span className="hover-val">{fmt(hover.poultry_beef_ratio, {decimals: 3})}</span>
+                <span className="hover-val" data-v={hover.poultry_beef_ratio}>{fmt(hover.poultry_beef_ratio, {decimals: 3})}</span>
               </div>
               <div className="hover-row hover-stat">
                 <span className="hover-year">Média hist.</span>
@@ -1026,14 +1038,14 @@ const PoultryBeefChart = ({ allRows, filteredRows, mean, chartStyle, prevFirstT 
             </div>
           </div>
         );
-      })()}
+      })()}</Cursor>
 
       <div className="ciclo-legend">
         <span className="legend-year" style={{userSelect: 'none', padding: '2px 6px'}}>
           <span className="legend-line" style={{background: RATIO_ACCENT}}/>
           Poultry / Beef
         </span>
-        <span className="legend-year" style={{opacity: 0.6, userSelect: 'none', padding: '2px 6px'}}>
+        <span className="legend-year" style={{opacity: 0.8, userSelect: 'none', padding: '2px 6px'}}>
           <span style={{display:'inline-block',width:16,height:2,borderTop:'2px dashed var(--fg)',opacity:0.5,verticalAlign:'middle',marginRight:2}}/>
           Média histórica
         </span>
@@ -1049,7 +1061,6 @@ const PoultryBeefCard = ({ data }) => {
   );
   const [range, setRange]           = React.useState('5');
   const [chartStyle, setChartStyle] = React.useState('line');
-  const [prevFirstT, setPrevFirstT] = React.useState(null);
 
   const mean = React.useMemo(() => {
     if (!allRows.length) return 0;
@@ -1059,18 +1070,6 @@ const PoultryBeefCard = ({ data }) => {
   const rangeNum     = range === 'all' ? 'all' : parseInt(range);
   const filteredRows = React.useMemo(() => filterRatioByRange(allRows, rangeNum), [allRows, rangeNum]);
 
-  const tOf = r => r.year + (r.month - 1) / 12 + (r.day - 0.5) / 365.25;
-  const changeRange = React.useCallback((val) => {
-    const oldN = range === 'all' ? Infinity : parseInt(range);
-    const newN = val   === 'all' ? Infinity : parseInt(val);
-    if (newN > oldN && filteredRows.length) {
-      setPrevFirstT(tOf(filteredRows[0]));
-    } else {
-      setPrevFirstT(null);
-    }
-    setRange(val);
-  }, [range, filteredRows]);
-
   if (!allRows.length) return null;
 
   const last   = allRows[allRows.length - 1];
@@ -1078,7 +1077,7 @@ const PoultryBeefCard = ({ data }) => {
   const yoy    = yoyRow
     ? (last.poultry_beef_ratio - yoyRow.poultry_beef_ratio) / Math.abs(yoyRow.poultry_beef_ratio)
     : null;
-  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
 
   return (
     <section className="card card-full" data-card-id="us-poultry-beef">
@@ -1102,7 +1101,7 @@ const PoultryBeefCard = ({ data }) => {
               {[['3a','3'],['5a','5'],['10a','10'],['Todos','all']].map(([label, val]) => (
                 <button key={label}
                   className={`year-seg-btn ${range === val ? 'is-on' : ''}`}
-                  onClick={() => changeRange(val)}>
+                  onClick={() => setRange(val)}>
                   {label}
                 </button>
               ))}
@@ -1121,7 +1120,7 @@ const PoultryBeefCard = ({ data }) => {
         filteredRows={filteredRows}
         mean={mean}
         chartStyle={chartStyle}
-        prevFirstT={prevFirstT}
+        notas="us-poultry-beef"
       />
     </section>
   );
@@ -1136,13 +1135,14 @@ const NC_WEEKLY_COLORS = [
   'oklch(0.65 0.18 280)',  // lilás
 ];
 
-function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries }) {
-  const W = 1000, H = 260;
-  const padL = 64, padR = 24, padT = 20, padB = 32;
+function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries, notas = null }) {
+  const cursor = useCursor();
+  const { W, H } = useTamanho(260, cursor);
+  const padL = MARGEM.esq, padR = MARGEM.dir, padT = 20, padB = 32;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
-  const [hover, setHover] = React.useState(null);
-  const [mouseY, setMouseY] = React.useState(0);
+  const setHover = cursor.definir;
+  const setMouseY = cursor.definirY;
 
   const tOf = r => r.year + (r.month - 1) / 12 + (r.day - 1) / 365.25;
 
@@ -1180,7 +1180,7 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
     const label = stepMons === 6
       ? `${MONTHS_PT[mo - 1]}/${String(yr).slice(-2)}`
       : String(yr);
-    xTicks.push({ x: xx, label });
+    xTicks.push({ v: ord, x: xx, label });
   }
 
   const buildPath = key => {
@@ -1216,9 +1216,15 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
     setMouseY(prev => Math.abs(prev - py) < 16 ? prev : py);
   };
 
+  const escalaNotas = notas && escalaContinua({
+    linhas: rows, campos: fields, foco: pinnedSeries, area: [padL, padT, W - padR, H - padB], W, H, fixo: true, un: 'US¢/lb', casas: 2, fmt: v => fmt(v, { decimals: 2 }),
+    t: tOf, xDe: t => padL + ((t - tFirst) / span) * chartW, tEm: px => tFirst + ((px - padL) / chartW) * span,
+    y: yOf, valorEm: py => vMin + (1 - (py - padT) / chartH) * (vMax - vMin),
+  });
+
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
+      <svg {...cursor.svg(true)} data-area={`${padL} ${padT} ${W - padR} ${H - padB}`} viewBox={`0 0 ${W} ${H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet"
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           {fields.map((f, i) => (
@@ -1229,36 +1235,35 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
             </linearGradient>
           ))}
           <clipPath id={clipId}>
-            <rect x={padL} y={padT} width={chartW} height={chartH + 4}/>
+            <rect x={padL} y={padT - 1} width={chartW} height={chartH + 2}/>
           </clipPath>
         </defs>
 
         {yTicks.map((v, i) => (
           <g key={i}>
-            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} className="grid-line"/>
-            <text x={padL - 6} y={yOf(v)} className="tick-label" textAnchor="end" dominantBaseline="middle">
-              {fmt(v, {decimals: 2})}
+            <line x1={padL} x2={W - padR} y1={yOf(v)} y2={yOf(v)} data-y={v} className="grid-line"/>
+            <text x={W - padR + 8} y={yOf(v)} data-y={v} className="tick-label" textAnchor="start" dominantBaseline="middle">
+              {rotuloEixo(yTicks)(v)}
             </text>
           </g>
         ))}
-        {xTicks.map((t, i) => (
+        {(ehCelular() ? rarear(xTicks, chartW, 62) : xTicks).map((t, i) => (
           <g key={i}>
-            <line x1={t.x} x2={t.x} y1={padT} y2={H - padB} className="grid-line" opacity="0.3"/>
-            <text x={t.x} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
+            <text x={t.x} data-x={t.v} y={H - padB + 16} className="tick-label" textAnchor="middle">{t.label}</text>
           </g>
         ))}
 
         <g clipPath={`url(#${clipId})`}>
           {chartStyle === 'area' && fields.map((f, i) => (
             <path key={`area-${f.key}`} d={buildAreaPath(f.key)} fill={`url(#${gradId}-${i})`}
-              opacity={pinnedSeries && pinnedSeries !== f.key ? 0.05 : 1}/>
+              fillOpacity={pinnedSeries && pinnedSeries !== f.key ? 0.05 : 1}/>
           ))}
           {fields.map(f => (
             <g key={f.key}>
               <path d={buildPath(f.key)} fill="none" stroke={f.color}
                 strokeWidth={pinnedSeries === f.key ? 2.5 : 1.5}
                 strokeLinejoin="round" strokeLinecap="round"
-                opacity={pinnedSeries && pinnedSeries !== f.key ? 0.1 : 1}/>
+                strokeOpacity={pinnedSeries && pinnedSeries !== f.key ? 0.1 : 1}/>
               {/* hitbox invisível mais largo para facilitar o clique */}
               <path d={buildPath(f.key)} fill="none" stroke="transparent" strokeWidth={10}
                 style={{cursor:'pointer'}}
@@ -1267,7 +1272,8 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
           ))}
         </g>
 
-        {hover && (
+        {notas && <Notas graf={notas} escala={escalaNotas}/>}
+        <g className="ms-cursor"><Cursor de={cursor}>{(hover, mouseY) => hover && (
           <g>
             <line x1={xOf(hover)} x2={xOf(hover)} y1={padT} y2={H - padB}
               stroke="var(--fg)" strokeOpacity="0.2" strokeWidth="1"/>
@@ -1285,13 +1291,14 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
                 onClick={() => setPinnedSeries(p => p === f.key ? null : f.key)}/>;
             })}
           </g>
-        )}
+        )}</Cursor></g>
 
         <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} className="axis-line"/>
         <line x1={padL} x2={padL}     y1={padT}     y2={H - padB} className="axis-line"/>
       </svg>
+      {notas && <Lapis graf={notas} escala={escalaNotas}/>}
 
-      {hover && (() => {
+      <Cursor de={cursor}>{(hover, mouseY) => hover && (() => {
         const xPos = xOf(hover), isRight = xPos > W * 0.75;
         return (
           <div className="hover-card" style={{
@@ -1309,14 +1316,14 @@ function NcWeeklyChart({ rows, fields, chartStyle, pinnedSeries, setPinnedSeries
                 return (
                   <div key={f.key} className="hover-row">
                     <span className="hover-year" style={{color: f.color}}>{f.label}</span>
-                    <span className="hover-val">{fmt(v, {decimals: 2})}<span className="hover-unit"> USDc/lb</span></span>
+                    <span className="hover-val" data-v={v}>{fmt(v, {decimals: 2})}<span className="hover-unit"> US¢/lb</span></span>
                   </div>
                 );
               })}
             </div>
           </div>
         );
-      })()}
+      })()}</Cursor>
 
       <div className="ciclo-legend">
         {fields.map(f => (
@@ -1377,7 +1384,7 @@ function NcWeeklyCard({ data, modeToggle }) {
                 <span className="card-value" style={{color: f.color}}>
                   {lastRow?.[f.key] != null ? fmt(lastRow[f.key], {decimals:2}) : '—'}
                 </span>
-                <span className="card-unit">USDc/lb</span>
+                <span className="card-unit">US¢/lb</span>
                 <span style={{fontSize:11, color:'var(--fg-dim)', marginLeft:2}}>{f.label}</span>
               </span>
             ))}
@@ -1407,7 +1414,7 @@ function NcWeeklyCard({ data, modeToggle }) {
       </div>
 
       <NcWeeklyChart rows={rows} fields={fields} chartStyle={chartStyle}
-        pinnedSeries={pinnedSeries} setPinnedSeries={setPinnedSeries}/>
+        pinnedSeries={pinnedSeries} setPinnedSeries={setPinnedSeries} notas="us-national-composite|semanal"/>
     </section>
   );
 }
@@ -1431,11 +1438,11 @@ function NationalCompositeSection({ data, accent }) {
       cardId="us-national-composite"
       title="National Composite"
       sub="USDA · National Composite Price"
-      accent="oklch(0.82 0.18 155)"
+      accent="var(--accent)"
       data={data}
       dataset="frango_us_monthly"
       field="national_composite"
-      unit="USDc/lb"
+      unit="US¢/lb"
       decimals={2}
       fullWidth
       events={EVENTS_FRANGO_US}
@@ -1446,7 +1453,7 @@ function NationalCompositeSection({ data, accent }) {
 
 // ── Broiler Production Section ────────────────────────────────────────────────
 function BroilerProductionSection({ data }) {
-  const chartAccent = 'oklch(0.78 0.15 160)';
+  const chartAccent = 'var(--accent)';
   const [pairIdx, setPairIdx] = React.useState(0);
   if (!data.broiler_production?.snapshots?.length) {
     return (
@@ -1468,7 +1475,7 @@ function BroilerProductionSection({ data }) {
         accent={chartAccent}
         productionKey="broiler_production"
         summariesFile="ldp_pdf_summaries_broiler.txt"
-        eyebrow="USDA · Produção Broiler trimestral · 000 lb"
+        eyebrow="USDA · Produção Broiler trimestral · milhões de libras"
         title="Revisão de Forecast"
         cardId="us-broiler-production"
         pairIdx={pairIdx}
@@ -1479,7 +1486,7 @@ function BroilerProductionSection({ data }) {
         data={data}
         accent={chartAccent}
         productionKey="broiler_production"
-        eyebrow="USDA · Produção Broiler anual · 000 lb"
+        eyebrow="USDA · Produção Broiler anual · milhões de libras"
         title="Revisão de Forecast · Anual"
         cardId="us-broiler-annual"
         pairIdx={pairIdx}
@@ -1492,7 +1499,7 @@ function BroilerProductionSection({ data }) {
         data={data}
         dataset="frango_us_monthly"
         field="plantel_matrizes"
-        unit="000 heads"
+        unit="mil cab."
         decimals={0}
         fullWidth
         events={EVENTS_FRANGO_US}
@@ -1506,7 +1513,7 @@ function BroilerProductionSection({ data }) {
         data={data}
         dataset="frango_us_monthly"
         field="produtividade_matrizes"
-        unit="eggs/100 matrizes"
+        unit="ovos/100 matrizes"
         decimals={1}
         fullWidth
         events={EVENTS_FRANGO_US}
@@ -1532,8 +1539,8 @@ function BroilerProductionSection({ data }) {
         seriesKey="ovos_incubados"
         cardId="us-ovos-incubados"
         title="Ovos Incubados"
-        eyebrow="BLOOMBERG · EGGSESUS Index · Broiler Eggs Set In Incubators"
-        unit="000 Eggs"
+        eyebrow="Bloomberg · EGGSESUS Index · Broiler Eggs Set In Incubators"
+        unit="mil ovos"
         decimals={0}
         events={EVENTS_FRANGO_US}
         accent={chartAccent}
@@ -1546,7 +1553,7 @@ function BroilerProductionSection({ data }) {
         seriesKey="hatchability"
         cardId="us-hatchability"
         title="Hatchability"
-        eyebrow="BLOOMBERG · EGGSHCUS Index · Broiler Eggs Hatched Ratio"
+        eyebrow="Bloomberg · EGGSHCUS Index · Broiler Eggs Hatched Ratio"
         unit="%"
         decimals={2}
         scale={100}
@@ -1561,8 +1568,8 @@ function BroilerProductionSection({ data }) {
         seriesKey="chicks_placed"
         cardId="us-chicks-placed"
         title="Chicks Placed"
-        eyebrow="BLOOMBERG · EGGSCPUS Index · Broiler Chicks Placed"
-        unit="000 heads"
+        eyebrow="Bloomberg · EGGSCPUS Index · Broiler Chicks Placed"
+        unit="mil cab."
         decimals={0}
         events={EVENTS_FRANGO_US}
         accent={chartAccent}
@@ -1589,8 +1596,8 @@ function BroilerProductionSection({ data }) {
         seriesKey="abates_frango"
         cardId="us-abates-frango"
         title="Abates de Frango"
-        eyebrow="BLOOMBERG · POSLHDYC Index · Poultry Slaughter Head Count"
-        unit="000 Heads"
+        eyebrow="Bloomberg · POSLHDYC Index · Poultry Slaughter Head Count"
+        unit="mil cab."
         decimals={0}
         events={EVENTS_FRANGO_US}
         accent={chartAccent}
@@ -1602,7 +1609,7 @@ function BroilerProductionSection({ data }) {
         seriesKey="peso_medio"
         cardId="us-peso-medio"
         title="Peso Médio"
-        eyebrow="BLOOMBERG · POLSAWYC Index · Poultry Slaughter Average Weight"
+        eyebrow="Bloomberg · POSLAWYC Index · Poultry Slaughter Average Weight"
         unit="lb"
         decimals={2}
         events={EVENTS_FRANGO_US}
@@ -1616,7 +1623,7 @@ function BroilerProductionSection({ data }) {
         cardId="us-producao"
         title="Produção de Frango"
         eyebrow="Cálculo Próprio · Broiler Production"
-        unit="000 Ton"
+        unit="mil t"
         decimals={0}
         events={EVENTS_FRANGO_US}
         accent={chartAccent}
@@ -1682,7 +1689,7 @@ const PoultryUSTab = ({ data, accent, tab }) => {
           cardId="us-feed-grain"
           title="Feed Grain"
           eyebrow="Bloomberg · Milho + Soja · Custo de Ração EUA"
-          unit="USD/Kg"
+          unit="US$/kg"
           events={EVENTS_FEED_GRAIN}
           accent={accent}
           defaultYears={5}
@@ -1691,9 +1698,9 @@ const PoultryUSTab = ({ data, accent, tab }) => {
           data={data}
           seriesKey="spread"
           cardId="us-spread"
-          title="Spread · Frango - Ração"
+          title="Spread · Frango − Ração"
           eyebrow="Bloomberg · Proxy XPG − Feed Grain · Margem EUA"
-          unit="USD/Kg"
+          unit="US$/kg"
           events={EVENTS_SPREAD}
           accent={accent}
           defaultYears={5}
@@ -1704,11 +1711,11 @@ const PoultryUSTab = ({ data, accent, tab }) => {
             cardId="us-usda-price"
             title="Broilers · Preço"
             sub="USDA · Broilers Composite Wholesale Price"
-            accent="oklch(0.82 0.18 155)"
+            accent="var(--accent)"
             data={data}
             dataset="frango_us_monthly"
             field="usda_wholesale_price"
-            unit="INDEX"
+            unit="índice"
             decimals={2}
             fullWidth
             events={EVENTS_FRANGO_US}
@@ -1717,24 +1724,24 @@ const PoultryUSTab = ({ data, accent, tab }) => {
             cardId="us-usda-feed"
             title="Broilers · Feed Costs"
             sub="USDA · Broilers Feed Costs per Lb"
-            accent="oklch(0.82 0.18 155)"
+            accent="var(--accent)"
             data={data}
             dataset="frango_us_monthly"
             field="usda_feed_cost"
-            unit="INDEX"
+            unit="índice"
             decimals={2}
             fullWidth
             events={EVENTS_FEED_GRAIN}
           />
           <PriceCard
             cardId="us-usda-spread"
-            title="Broilers · Spread · Frango - Ração"
+            title="Broilers · Spread · Frango − Ração"
             sub="USDA · Composite Wholesale Price − Feed Costs"
-            accent="oklch(0.82 0.18 155)"
+            accent="var(--accent)"
             data={data}
             dataset="frango_us_monthly"
             field="usda_spread"
-            unit="INDEX"
+            unit="índice"
             decimals={2}
             fullWidth
             events={EVENTS_SPREAD}
@@ -1744,14 +1751,14 @@ const PoultryUSTab = ({ data, accent, tab }) => {
             <MultiContinuousCard
               cardId="us-price-comparison"
               title="Preços · Comparativo"
-              sub="Bloomberg · USDA · Proxy XPG · Wholesale · National Composite · USD/Kg"
+              sub="Bloomberg · USDA · Proxy XPG · Wholesale · National Composite · US$/kg"
               rows={combinedPriceRows}
               fields={[
                 { key: 'proxy_xpg', label: 'Proxy XPG',          color: 'oklch(0.76 0.20 45)'  },
                 { key: 'wholesale', label: 'Wholesale Composite', color: 'oklch(0.72 0.18 155)' },
                 { key: 'national',  label: 'National Composite',  color: 'oklch(0.65 0.18 280)' },
               ]}
-              unit="USD/Kg"
+              unit="US$/kg"
               decimals={3}
             />
           )}

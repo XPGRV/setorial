@@ -4,12 +4,16 @@
 //                       CARD_SOURCES (src/data-status.js), com o detalhe no hover
 //
 // Os dados vêm de GET /api/status, buscado ao abrir e a cada 5 minutos.
+import { soLeitura } from './cursor.jsx'
 import React from 'react'
 import { createPortal } from 'react-dom'
 import {
   CARD_SOURCES, SOURCES, DATASET_LABELS, DATASET_FILES, DATASET_JOB, STATUS_ORDER,
   cardColor, worstColor,
 } from './data-status.js'
+import { ABA_DO_GRAFICO } from './search-catalog.js'
+import { DATASETS, FOLHAS, folhaAtual, setorDe } from './setores.js'
+import { PlanilhaDaAba, useAtualizar } from './upload.jsx'
 import './status-signal.css'
 
 const POLL_MS = 5 * 60 * 1000
@@ -35,7 +39,7 @@ async function refresh() {
   }
 }
 
-function useDataStatus() {
+export function useDataStatus() {
   const [s, setS] = React.useState(state)
   React.useEffect(() => {
     listeners.add(setS)
@@ -54,7 +58,7 @@ function useDataStatus() {
 // ── Formatação ──────────────────────────────────────────────────────────────
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
-function fmtDataDate(d) {
+export function fmtDataDate(d) {
   if (!d) return '—'
   let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d)
   if (m) return `${m[3]}/${m[2]}/${m[1]}`
@@ -65,7 +69,7 @@ function fmtDataDate(d) {
   return d // snapshot ("out-26")
 }
 
-function fmtWhen(iso) {
+export function fmtWhen(iso) {
   if (!iso) return '—'
   const d = new Date(iso)
   return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
@@ -133,7 +137,7 @@ function SourceRow({ id, s }) {
 // Mantém o elemento montado durante a animação de saída: open=false troca a
 // classe para "is-out" e só desmonta depois de `ms`. Reabrir no meio da saída
 // cancela a desmontagem e volta para "is-in".
-function usePresence(open, ms = 140) {
+export function usePresence(open, ms = 140) {
   const [mounted, setMounted] = React.useState(open)
   React.useEffect(() => {
     if (open) { setMounted(true); return }
@@ -216,7 +220,7 @@ function useCardHosts() {
       })
       setHosts(prev => (prev.length === found.length && prev.every((h, i) => h.host === found[i].host && h.id === found[i].id)) ? prev : found)
     }
-    const obs = new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(scan) })
+    const obs = new MutationObserver(ms => { if (!raf && !ms.every(soLeitura)) raf = requestAnimationFrame(scan) })
     obs.observe(document.body, { childList: true, subtree: true })
     scan()
     return () => { obs.disconnect(); if (raf) cancelAnimationFrame(raf) }
@@ -260,7 +264,7 @@ function PanelLayer({ phase, ...props }) {
   return createPortal(<div className={`ds-panel-layer ${phase}`} style={pos}><PanelBody {...props}/></div>, document.body)
 }
 
-function PanelBody({ status, error, onClose }) {
+function PanelBody({ status, error, onClose, planilha, atualizar }) {
   const ref = React.useRef(null)
   React.useEffect(() => {
     const onDoc = e => { if (ref.current && !ref.current.contains(e.target) && !e.target.closest?.('.ds-badge')) onClose() }
@@ -270,8 +274,9 @@ function PanelBody({ status, error, onClose }) {
     return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey) }
   }, [onClose])
 
+  const daAba = planilha && <PlanilhaDaAba planilha={planilha} atualizar={atualizar}/>
   if (!status) {
-    return <div className="ds-panel" ref={ref}><div className="ds-panel-empty">{error ? `Não foi possível consultar o status: ${error}` : 'Consultando...'}</div></div>
+    return <div className="ds-panel" ref={ref}>{daAba}<div className="ds-panel-empty">{error ? `Não foi possível consultar o status: ${error}` : 'Consultando...'}</div></div>
   }
 
   const entries = Object.entries(status.sources)
@@ -294,6 +299,8 @@ function PanelBody({ status, error, onClose }) {
         <strong>{OVERALL_LABEL[status.overall]}</strong>
         <button className="ds-close" onClick={onClose} aria-label="Fechar">×</button>
       </div>
+
+      {daAba}
 
       <div className="ds-summary">
         <div>
@@ -366,24 +373,64 @@ function PanelBody({ status, error, onClose }) {
   )
 }
 
-export function DataStatusBadge() {
+export function DataStatusBadge({ planilha }) {
+  const atualizar = useAtualizar(planilha)
   const { status, error, loading } = useDataStatus()
   const [open, setOpen] = React.useState(false)
   const color = status?.overall || (error ? 'unknown' : null)
-  const label = loading && !status ? 'Status...' : OVERALL_LABEL[color || 'unknown']
+  const rotulo = loading && !status ? 'Status...' : OVERALL_LABEL[color || 'unknown']
+  const { status: andamento, relativeTime } = atualizar
+  const label = andamento ? { loading: 'Atualizando…', ok: 'Planilha atualizada', err: 'Falha ao atualizar' }[andamento.kind] : rotulo
+  const idade = !andamento && planilha && relativeTime.replace(/(.+) atrás$/, 'há $1')
   const close = React.useCallback(() => setOpen(false), [])
   const anchor = React.useRef(null)
 
   return (
     <div className="ds-wrap">
-      <button ref={anchor} type="button" className={`ds-badge ds-badge-${color || 'loading'}`} onClick={() => setOpen(o => !o)}
-        aria-expanded={open} title="Status das coletas e do Bloomberg">
-        <Dot color={color} size={9} pulse={color === 'red'}/>
-        <span className="ds-badge-label">{label}</span>
+      <button ref={anchor} type="button" className={`ds-badge ds-badge-${color || 'loading'}`} data-andamento={andamento?.kind} onClick={() => setOpen(o => !o)}
+        aria-expanded={open} title="Status dos dados e atualização da planilha">
+        {andamento?.kind === 'loading' ? <i className="ds-gira" aria-hidden="true"/> : <Dot color={andamento?.kind === 'err' ? 'red' : color} size={9} pulse={color === 'red'}/>}
+        <span className="ds-badge-label">{label}{idade && <small> · {idade}</small>}</span>
       </button>
-      <Panel open={open} status={status} error={error} onClose={close} anchor={anchor}/>
+      <Panel open={open} status={status} error={error} onClose={close} anchor={anchor} planilha={planilha} atualizar={atualizar}/>
     </div>
   )
+}
+
+// ── Menu lateral ────────────────────────────────────────────────────────────
+// Mesma regra do painel, reunida por setor, por planilha e por aba. Só entra o
+// que está atrasado ou com erro; o que está em dia não aparece no menu.
+const chaveAba = f => `${f.ds}/${f.tab || ''}`
+const ABAS_DA_FONTE = {}
+for (const [card, fontes] of Object.entries(CARD_SOURCES)) {
+  const onde = ABA_DO_GRAFICO[card]
+  if (!onde) continue
+  for (const id of fontes) (ABAS_DA_FONTE[id] ||= new Set()).add(chaveAba(folhaAtual(onde.dataset, onde.tab)))
+}
+
+export function avisosDoMenu(status) {
+  const avisos = {}
+  const anotar = (onde, s) => {
+    const a = (avisos[onde] ||= { cor: s.color, fontes: [] })
+    a.cor = worstColor([a.cor, s.color])
+    a.fontes.push(s.label)
+  }
+  for (const [id, s] of Object.entries(status?.sources || {})) {
+    if ((s.color !== 'red' && s.color !== 'yellow') || !DATASETS.includes(s.dataset)) continue
+    anotar(setorDe(s.dataset), s)
+    anotar(`${s.dataset}/*`, s)
+    const doDataset = FOLHAS.filter(f => f.ds === s.dataset)
+    // fonte sem gráfico próprio: só dá para apontar a aba se ela for a única
+    const abas = ABAS_DA_FONTE[id] || (doDataset.length === 1 ? [chaveAba(doDataset[0])] : [])
+    abas.forEach(aba => anotar(aba, s))
+    if (!ABAS_DA_FONTE[id] && !abas.length) anotar(`${s.dataset}/sem-aba`, s)
+  }
+  return avisos
+}
+
+export function useAvisosDoMenu() {
+  const { status } = useDataStatus()
+  return React.useMemo(() => avisosDoMenu(status), [status])
 }
 
 // ── Quadro por planilha (Home) ──────────────────────────────────────────────
